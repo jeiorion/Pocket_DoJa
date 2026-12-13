@@ -126,6 +126,10 @@
     <string name="default_bgm">預設背景音樂</string>
     <string name="game_menu">模擬器選單</string>
     <string name="edit_buttons">編輯按鈕</string>
+    <string name="touch_controls">觸控操作</string>
+    <string name="dpad_diagonals">方向鍵斜向輸入</string>
+    <string name="dpad_auto_hide">橫向時閒置隱藏方向鍵</string>
+    <string name="button_opacity_value">按鈕不透明度：%1$d%%</string>
     <string name="edit_buttons_move">移動</string>
     <string name="edit_buttons_resize">調整大小</string>
     <string name="edit_buttons_hide">隱藏</string>

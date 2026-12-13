@@ -126,6 +126,10 @@
     <string name="default_bgm">BGM lalai</string>
     <string name="game_menu">Menu Emulator</string>
     <string name="edit_buttons">Sunting butang</string>
+    <string name="touch_controls">Kawalan Sentuh</string>
+    <string name="dpad_diagonals">Pepenjuru pada D-pad</string>
+    <string name="dpad_auto_hide">Sembunyikan D-pad dalam landskap apabila tidak digunakan</string>
+    <string name="button_opacity_value">Kelegapan butang: %1$d%%</string>
     <string name="edit_buttons_move">Gerak</string>
     <string name="edit_buttons_resize">Ubah saiz</string>
     <string name="edit_buttons_hide">Sembunyi</string>

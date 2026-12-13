@@ -126,6 +126,10 @@
     <string name="default_bgm">Musique par défaut</string>
     <string name="game_menu">Menu de l\'émulateur</string>
     <string name="edit_buttons">Modifier les boutons</string>
+    <string name="touch_controls">Commandes tactiles</string>
+    <string name="dpad_diagonals">Diagonales sur la croix directionnelle</string>
+    <string name="dpad_auto_hide">Masquer la croix en paysage si inutilisée</string>
+    <string name="button_opacity_value">Opacité des boutons : %1$d %%</string>
     <string name="edit_buttons_move">Déplacer</string>
     <string name="edit_buttons_resize">Redimensionner</string>
     <string name="edit_buttons_hide">Masquer</string>

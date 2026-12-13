@@ -126,6 +126,10 @@
     <string name="default_bgm">기본 BGM</string>
     <string name="game_menu">에뮬레이터 메뉴</string>
     <string name="edit_buttons">버튼 편집</string>
+    <string name="touch_controls">터치 컨트롤</string>
+    <string name="dpad_diagonals">D-패드 대각선 입력</string>
+    <string name="dpad_auto_hide">가로 화면에서 사용하지 않을 때 D-패드 숨기기</string>
+    <string name="button_opacity_value">버튼 불투명도: %1$d%%</string>
     <string name="edit_buttons_move">이동</string>
     <string name="edit_buttons_resize">크기 조정</string>
     <string name="edit_buttons_hide">숨기기</string>

@@ -26,6 +26,9 @@ public class DisplayActivity extends Activity {
     static final String KEY_FILTER = "filter";
     static final String KEY_HIDE_KEYPAD = "hideKeypad";
     static final String KEY_SHOW_FPS = "showFps";
+    static final String KEY_DPAD_DIAGONALS = "dpadDiagonals";
+    static final String KEY_DPAD_AUTO_HIDE = "dpadAutoHide";
+    static final String KEY_BUTTON_OPACITY = "buttonOpacity";
     static final String KEY_USE_HARDWARE_RENDERER = "useHardwareRenderer";
     static final String KEY_USE_SYSTEM_KEYBOARD = "useSystemKeyboard";
     static final String KEY_DEBUG = "debugLogging";
@@ -52,6 +55,9 @@ public class DisplayActivity extends Activity {
     private String pendingFilter;
     private String pendingDebug;
     private boolean pendingShowFps;
+    private boolean pendingDpadDiagonals;
+    private boolean pendingDpadAutoHide;
+    private int pendingButtonOpacity;
     private boolean pendingUseHardwareRenderer;
     private boolean pendingUseSystemKeyboard;
     private int pendingHapticIntensity;
@@ -128,6 +134,9 @@ public class DisplayActivity extends Activity {
         }
         pendingDebug = prefs.getString(KEY_DEBUG, "disable");
         pendingShowFps = prefs.getBoolean(KEY_SHOW_FPS, false);
+        pendingDpadDiagonals = prefs.getBoolean(KEY_DPAD_DIAGONALS, true);
+        pendingDpadAutoHide = prefs.getBoolean(KEY_DPAD_AUTO_HIDE, true);
+        pendingButtonOpacity = prefs.getInt(KEY_BUTTON_OPACITY, 100);
         pendingUseHardwareRenderer = prefs.getBoolean(KEY_USE_HARDWARE_RENDERER, true);
         pendingUseSystemKeyboard = prefs.getBoolean(KEY_USE_SYSTEM_KEYBOARD, false);
         pendingHapticIntensity = prefs.getInt(ButtonHaptics.PREF_KEY,
@@ -318,6 +327,57 @@ public class DisplayActivity extends Activity {
                         }
                     });
             root.addView(hapticSeek, matchWrap());
+
+            // On-screen controls: D-pad behaviour and button opacity.
+            TextView sectionTouch = new TextView(this);
+            sectionTouch.setText(R.string.touch_controls);
+            sectionTouch.setTextSize(18f);
+            sectionTouch.setTypeface(Typeface.DEFAULT_BOLD);
+            sectionTouch.setPadding(0, pad, 0, pad / 2);
+            root.addView(sectionTouch, matchWrap());
+
+            android.widget.CheckBox diagonalsCb = new android.widget.CheckBox(this);
+            diagonalsCb.setText(R.string.dpad_diagonals);
+            diagonalsCb.setChecked(pendingDpadDiagonals);
+            diagonalsCb.setOnCheckedChangeListener((b, checked) -> pendingDpadDiagonals = checked);
+            root.addView(diagonalsCb, matchWrap());
+
+            android.widget.CheckBox autoHideCb = new android.widget.CheckBox(this);
+            autoHideCb.setText(R.string.dpad_auto_hide);
+            autoHideCb.setChecked(pendingDpadAutoHide);
+            autoHideCb.setOnCheckedChangeListener((b, checked) -> pendingDpadAutoHide = checked);
+            root.addView(autoHideCb, matchWrap());
+
+            TextView opacityLabel = new TextView(this);
+            opacityLabel.setTextSize(16f);
+            opacityLabel.setPadding(dp(12), dp(12), dp(12), 0);
+            opacityLabel.setText(getString(R.string.button_opacity_value, pendingButtonOpacity));
+            root.addView(opacityLabel, matchWrap());
+
+            // 20-100 %: fully invisible buttons would be impossible to find again.
+            android.widget.SeekBar opacitySeek = new android.widget.SeekBar(this);
+            opacitySeek.setMax(80);
+            opacitySeek.setProgress(Math.max(0, Math.min(80, pendingButtonOpacity - 20)));
+            opacitySeek.setPadding(dp(12), 0, dp(12), dp(4));
+            opacitySeek.setOnSeekBarChangeListener(
+                    new android.widget.SeekBar.OnSeekBarChangeListener() {
+                        @Override
+                        public void onProgressChanged(android.widget.SeekBar seekBar,
+                                                      int progress, boolean fromUser) {
+                            pendingButtonOpacity = progress + 20;
+                            opacityLabel.setText(getString(R.string.button_opacity_value,
+                                    pendingButtonOpacity));
+                        }
+
+                        @Override
+                        public void onStartTrackingTouch(android.widget.SeekBar seekBar) {
+                        }
+
+                        @Override
+                        public void onStopTrackingTouch(android.widget.SeekBar seekBar) {
+                        }
+                    });
+            root.addView(opacitySeek, matchWrap());
         }
 
         if (!perGame) {
@@ -493,6 +553,9 @@ public class DisplayActivity extends Activity {
          if (gameId == null || gameId.isEmpty()) {
              editor.putString(KEY_DEBUG, pendingDebug);
              editor.putBoolean(KEY_SHOW_FPS, pendingShowFps);
+             editor.putBoolean(KEY_DPAD_DIAGONALS, pendingDpadDiagonals);
+             editor.putBoolean(KEY_DPAD_AUTO_HIDE, pendingDpadAutoHide);
+             editor.putInt(KEY_BUTTON_OPACITY, pendingButtonOpacity);
              editor.putBoolean(KEY_USE_HARDWARE_RENDERER, pendingUseHardwareRenderer);
              editor.putBoolean(KEY_USE_SYSTEM_KEYBOARD, pendingUseSystemKeyboard);
              editor.putInt(ButtonHaptics.PREF_KEY, pendingHapticIntensity);

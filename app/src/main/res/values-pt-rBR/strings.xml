@@ -126,6 +126,10 @@
     <string name="default_bgm">Música padrão</string>
     <string name="game_menu">Menu do emulador</string>
     <string name="edit_buttons">Editar botões</string>
+    <string name="touch_controls">Controles de toque</string>
+    <string name="dpad_diagonals">Diagonais no D-pad</string>
+    <string name="dpad_auto_hide">Ocultar o D-pad na horizontal quando não usado</string>
+    <string name="button_opacity_value">Opacidade dos botões: %1$d%%</string>
     <string name="edit_buttons_move">Mover</string>
     <string name="edit_buttons_resize">Redimensionar</string>
     <string name="edit_buttons_hide">Ocultar</string>

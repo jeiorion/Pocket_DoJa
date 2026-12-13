@@ -126,6 +126,10 @@
     <string name="default_bgm">இயல்புநிலை BGM</string>
     <string name="game_menu">எமுலேட்டர் மெனு</string>
     <string name="edit_buttons">பொத்தான்களைத் திருத்து</string>
+    <string name="touch_controls">தொடு கட்டுப்பாடுகள்</string>
+    <string name="dpad_diagonals">D-pad மூலைவிட்டங்கள்</string>
+    <string name="dpad_auto_hide">பயன்படுத்தாதபோது கிடைமட்டத்தில் D-pad ஐ மறை</string>
+    <string name="button_opacity_value">பொத்தான் ஒளிபுகாமை: %1$d%%</string>
     <string name="edit_buttons_move">நகர்த்து</string>
     <string name="edit_buttons_resize">அளவை மாற்று</string>
     <string name="edit_buttons_hide">மறை</string>

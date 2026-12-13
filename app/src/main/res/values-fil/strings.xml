@@ -126,6 +126,10 @@
     <string name="default_bgm">Default BGM</string>
     <string name="game_menu">Menu ng Emulator</string>
     <string name="edit_buttons">I-edit ang mga Button</string>
+    <string name="touch_controls">Mga Touch Control</string>
+    <string name="dpad_diagonals">Mga diagonal sa D-pad</string>
+    <string name="dpad_auto_hide">Itago ang D-pad sa landscape kapag hindi ginagamit</string>
+    <string name="button_opacity_value">Opacity ng button: %1$d%%</string>
     <string name="edit_buttons_move">Ilipat</string>
     <string name="edit_buttons_resize">I-resize</string>
     <string name="edit_buttons_hide">Itago</string>

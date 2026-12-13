@@ -136,6 +136,10 @@ Thank you for your interest in Pocket DoJa!
     <string name="default_bgm">Default BGM</string>
     <string name="game_menu">Emulator Menu</string>
     <string name="edit_buttons">Edit Buttons</string>
+    <string name="touch_controls">Touch Controls</string>
+    <string name="dpad_diagonals">D-pad diagonals</string>
+    <string name="dpad_auto_hide">Hide the D-pad in landscape when unused</string>
+    <string name="button_opacity_value">Button opacity: %1$d%%</string>
     <string name="edit_buttons_move">Move</string>
     <string name="edit_buttons_resize">Resize</string>
     <string name="edit_buttons_hide">Hide</string>

@@ -126,6 +126,10 @@
     <string name="default_bgm">เพลงพื้นหลังเริ่มต้น</string>
     <string name="game_menu">เมนูอีมูเลเตอร์</string>
     <string name="edit_buttons">แก้ไขปุ่ม</string>
+    <string name="touch_controls">ปุ่มสัมผัส</string>
+    <string name="dpad_diagonals">ทิศทแยงบน D-pad</string>
+    <string name="dpad_auto_hide">ซ่อน D-pad ในแนวนอนเมื่อไม่ได้ใช้</string>
+    <string name="button_opacity_value">ความทึบของปุ่ม: %1$d%%</string>
     <string name="edit_buttons_move">ย้าย</string>
     <string name="edit_buttons_resize">ปรับขนาด</string>
     <string name="edit_buttons_hide">ซ่อน</string>

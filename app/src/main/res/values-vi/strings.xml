@@ -126,6 +126,10 @@
     <string name="default_bgm">Nhạc nền mặc định</string>
     <string name="game_menu">Menu giả lập</string>
     <string name="edit_buttons">Chỉnh sửa nút</string>
+    <string name="touch_controls">Điều khiển cảm ứng</string>
+    <string name="dpad_diagonals">Hướng chéo trên D-pad</string>
+    <string name="dpad_auto_hide">Ẩn D-pad khi xoay ngang và không dùng</string>
+    <string name="button_opacity_value">Độ mờ đục của nút: %1$d%%</string>
     <string name="edit_buttons_move">Di chuyển</string>
     <string name="edit_buttons_resize">Đổi kích thước</string>
     <string name="edit_buttons_hide">Ẩn</string>

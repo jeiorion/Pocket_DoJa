@@ -126,6 +126,10 @@
     <string name="default_bgm">Domyślna muzyka</string>
     <string name="game_menu">Menu emulatora</string>
     <string name="edit_buttons">Edytuj przyciski</string>
+    <string name="touch_controls">Sterowanie dotykowe</string>
+    <string name="dpad_diagonals">Skosy na krzyżaku</string>
+    <string name="dpad_auto_hide">Ukrywaj krzyżak w poziomie, gdy nieużywany</string>
+    <string name="button_opacity_value">Krycie przycisków: %1$d%%</string>
     <string name="edit_buttons_move">Przenieś</string>
     <string name="edit_buttons_resize">Zmień rozmiar</string>
     <string name="edit_buttons_hide">Ukryj</string>
