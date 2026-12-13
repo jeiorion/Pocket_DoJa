@@ -127,6 +127,7 @@
     <string name="default_bgm">இயல்புநிலை BGM</string>
     <string name="game_menu">எமுலேட்டர் மெனு</string>
     <string name="edit_buttons">பொத்தான்களைத் திருத்து</string>
+    <string name="orientation_auto">தானியங்கி (சாதனத்துடன் சுழலும்)</string>
     <string name="control_scheme">கட்டுப்பாட்டு அமைப்பு</string>
     <string name="scheme_skin">கைபேசி உறை</string>
     <string name="scheme_classic">பழைய கைபேசி</string>

@@ -22,7 +22,6 @@ android {
 
 dependencies {
     implementation 'net.lingala.zip4j:zip4j:2.11.5'
-    implementation 'com.android.tools:r8:8.5.35'
 }
 
 tasks.withType(JavaCompile).configureEach {

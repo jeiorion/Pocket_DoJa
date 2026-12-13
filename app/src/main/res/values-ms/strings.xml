@@ -127,6 +127,7 @@
     <string name="default_bgm">BGM lalai</string>
     <string name="game_menu">Menu Emulator</string>
     <string name="edit_buttons">Sunting butang</string>
+    <string name="orientation_auto">Automatik (berputar mengikut peranti)</string>
     <string name="control_scheme">Skema kawalan</string>
     <string name="scheme_skin">Kulit telefon</string>
     <string name="scheme_classic">Telefon klasik</string>

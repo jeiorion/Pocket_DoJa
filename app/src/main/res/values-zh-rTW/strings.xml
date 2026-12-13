@@ -127,6 +127,7 @@
     <string name="default_bgm">預設背景音樂</string>
     <string name="game_menu">模擬器選單</string>
     <string name="edit_buttons">編輯按鈕</string>
+    <string name="orientation_auto">自動（隨裝置旋轉）</string>
     <string name="control_scheme">操作配置</string>
     <string name="scheme_skin">手機外殼</string>
     <string name="scheme_classic">經典手機</string>

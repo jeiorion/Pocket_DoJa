@@ -127,6 +127,7 @@
     <string name="default_bgm">Default BGM</string>
     <string name="game_menu">Menu ng Emulator</string>
     <string name="edit_buttons">I-edit ang mga Button</string>
+    <string name="orientation_auto">Awtomatiko (umiikot kasama ng device)</string>
     <string name="control_scheme">Control scheme</string>
     <string name="scheme_skin">Balat ng telepono</string>
     <string name="scheme_classic">Klasikong telepono</string>

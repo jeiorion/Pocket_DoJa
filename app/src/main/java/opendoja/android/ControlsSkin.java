@@ -97,6 +97,15 @@ public final class ControlsSkin {
      */
     public boolean draw(Canvas canvas, String groupId, RectF destination, boolean pressed,
                         int alpha, boolean stretch) {
+        return draw(canvas, groupId, destination, pressed, alpha, stretch, null);
+    }
+
+    /**
+     * As above; {@code labelOverride}, when set, replaces the key's printed
+     * label (used for the soft-key captions a game sets).
+     */
+    public boolean draw(Canvas canvas, String groupId, RectF destination, boolean pressed,
+                        int alpha, boolean stretch, String labelOverride) {
         Group group = groups.get(groupId);
         if (group == null || destination.width() <= 0f || destination.height() <= 0f) {
             return false;
@@ -122,7 +131,7 @@ public final class ControlsSkin {
         bitmapPaint.setAlpha(effectiveAlpha);
         canvas.drawBitmap(bitmap, null, fittedRect, bitmapPaint);
         bitmapPaint.setAlpha(255);
-        drawLabels(canvas, group, fittedRect, effectiveAlpha);
+        drawLabels(canvas, group, fittedRect, effectiveAlpha, labelOverride);
         if (pressed && groupId.startsWith("dpad-")) {
             int overlayAlpha = (int) (0x33 * (effectiveAlpha / 255f));
             pressedOverlay.setColor((overlayAlpha << 24) | 0x00FFFFFF);
@@ -132,8 +141,33 @@ public final class ControlsSkin {
         return true;
     }
 
-    private void drawLabels(Canvas canvas, Group group, RectF destination, int alpha) {
+    private void drawLabels(Canvas canvas, Group group, RectF destination, int alpha,
+                            String override) {
         if (group.labels.isEmpty()) {
+            return;
+        }
+        if (override != null) {
+            // One caption in the style of the first printed label, centred and
+            // shrunk to fit the key.
+            Shape label = group.labels.get(0);
+            labelPaint.reset();
+            labelPaint.setAntiAlias(true);
+            labelPaint.setStyle(Paint.Style.FILL);
+            int color = label.fillColor;
+            int labelAlpha = (Color.alpha(color) * alpha) / 255;
+            labelPaint.setColor((labelAlpha << 24) | (color & 0x00FFFFFF));
+            labelPaint.setTextAlign(Paint.Align.CENTER);
+            labelPaint.setTypeface(label.bold ? SANS_BOLD : SANS);
+            float size = label.textSize * destination.height() / group.bounds.height();
+            labelPaint.setTextSize(size);
+            float width = labelPaint.measureText(override);
+            float max = destination.width() * 0.86f;
+            if (width > max && width > 0f) {
+                labelPaint.setTextSize(Math.max(6f, size * max / width));
+            }
+            Paint.FontMetrics metrics = labelPaint.getFontMetrics();
+            canvas.drawText(override, destination.centerX(),
+                    destination.centerY() - (metrics.ascent + metrics.descent) / 2f, labelPaint);
             return;
         }
         float scaleX = destination.width() / group.bounds.width();

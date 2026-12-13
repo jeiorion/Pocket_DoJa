@@ -1908,6 +1908,26 @@ try {
     }
     }
 
+    /**
+     * Extra rotation for the game image. The activity already asks Android for
+     * the chosen orientation, reverse ones included, so when the device is in
+     * the right orientation nothing more is needed. Rotating a reverse choice
+     * by 180 degrees on top of that undid it (reverse looked like normal).
+     * The 90-degree turn only covers devices that ignore the request.
+     */
+    static int rotationFor(String orientation, boolean devicePortrait) {
+        if (DisplayActivity.ORIENTATION_AUTO.equals(orientation)) {
+            return 0;
+        }
+        boolean desiredPortrait = orientation.startsWith("portrait");
+        boolean reverse = orientation.endsWith("reverse");
+        if (desiredPortrait != devicePortrait) {
+            if (desiredPortrait) return reverse ? 90 : -90;
+            return reverse ? -90 : 90;
+        }
+        return 0;
+    }
+
     public static int getGameRotationAngle(android.content.Context context) {
         String gameId = EntryActivity.gameId;
         String orientation;
@@ -1922,15 +1942,7 @@ try {
         } else {
             orientation = prefs.getString(DisplayActivity.KEY_ORIENTATION, DisplayActivity.ORIENTATION_PORTRAIT);
         }
-        boolean desiredPortrait = orientation.startsWith("portrait");
-        boolean devicePortrait = context.getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT;
-        boolean reverse = orientation.endsWith("reverse");
-        if (desiredPortrait != devicePortrait) {
-            if (desiredPortrait) return reverse ? 90 : -90;
-            return reverse ? -90 : 90;
-        }
-        if (reverse) return 180;
-        return 0;
+        return rotationFor(orientation, context.getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT);
     }
 
     private int computeRotationAngle() {
@@ -1956,15 +1968,7 @@ try {
             }
             orientation = cachedOrientation;
         }
-        boolean desiredPortrait = orientation.startsWith("portrait");
-        boolean devicePortrait = getHeight() >= getWidth();
-        boolean reverse = orientation.endsWith("reverse");
-        if (desiredPortrait != devicePortrait) {
-            if (desiredPortrait) return reverse ? 90 : -90;
-            return reverse ? -90 : 90;
-        }
-        if (reverse) return 180;
-        return 0;
+        return rotationFor(orientation, getHeight() >= getWidth());
     }
 
     private boolean isFullScreenMode() {
@@ -2274,7 +2278,8 @@ try {
                 // redrawn at the final size so they stay undistorted. The
                 // D-pad keeps its fixed cross shape.
                 boolean stretch = !artId.startsWith("dpad-");
-                if (controlsSkin.draw(canvas, artId, rect, pressed, alpha, stretch)) {
+                if (controlsSkin.draw(canvas, artId, rect, pressed, alpha, stretch,
+                        gameSoftLabel(def.id))) {
                     return;
                 }
             }
@@ -2295,13 +2300,45 @@ try {
         canvas.drawRoundRect(rect, radius, radius, keyStrokePaint);
         setPaintColorAndAlpha(keyTextPaint, 0xFFFFFFFF, alphaOverride);
         keyTextPaint.setTextSize(Math.min(rect.height() * 0.42f, rect.width() * 0.5f));
-        float measured = keyTextPaint.measureText(def.label);
+        String text = gameSoftLabel(def.id);
+        if (text == null) {
+            text = def.label;
+        }
+        float measured = keyTextPaint.measureText(text);
         if (measured > rect.width() * 0.9f && measured > 0f) {
             keyTextPaint.setTextSize(keyTextPaint.getTextSize() * (rect.width() * 0.9f / measured));
         }
         if (keyTextPaint.getTextSize() < 8f) keyTextPaint.setTextSize(8f);
-        canvas.drawText(def.label, rect.centerX(),
+        canvas.drawText(text, rect.centerX(),
                 rect.centerY() + keyTextPaint.getTextSize() * 0.34f, keyTextPaint);
+    }
+
+    /**
+     * The caption the running game set for a soft key (Frame.setSoftLabel),
+     * such as "Menu" or "Back", shown on the on-screen SOFT1/SOFT2 buttons
+     * like the label strip of a real handset. Null when the key is not a soft
+     * key, the game set none, hid them, or the button editor is open.
+     */
+    private String gameSoftLabel(int controlId) {
+        if ((controlId != CTRL_SOFT1 && controlId != CTRL_SOFT2) || buttonEditMode) {
+            return null;
+        }
+        try {
+            opendoja.host.DoJaRuntime runtime = opendoja.host.DoJaRuntime.current();
+            Frame frame = runtime == null ? null : runtime.getCurrentFrame();
+            if (frame == null || !frame.isSoftLabelVisible()) {
+                return null;
+            }
+            String label = frame.getSoftLabel(controlId == CTRL_SOFT1
+                    ? Frame.SOFT_KEY_1 : Frame.SOFT_KEY_2);
+            if (label == null) {
+                return null;
+            }
+            label = label.trim();
+            return label.isEmpty() ? null : label;
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     private static void setPaintColorAndAlpha(Paint paint, int color, int alphaOverride) {
@@ -3266,6 +3303,10 @@ try {
             orientation = override.equals(DisplayActivity.INHERIT) ? prefs.getString(DisplayActivity.KEY_ORIENTATION, DisplayActivity.ORIENTATION_PORTRAIT) : override;
         } else {
             orientation = prefs.getString(DisplayActivity.KEY_ORIENTATION, DisplayActivity.ORIENTATION_PORTRAIT);
+        }
+        if (DisplayActivity.ORIENTATION_AUTO.equals(orientation)) {
+            // Follows the sensor: decided by the current shape, not cached.
+            return getWidth() > getHeight();
         }
         boolean landscape = orientation.startsWith("landscape");
         cachedLandscape = landscape;

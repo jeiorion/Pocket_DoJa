@@ -96,7 +96,6 @@ dependencies {
     // so the emulator's host file layer works on Android 7.0/7.1 as well.
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs_nio:2.1.4'
     implementation project(':dexlib')
-    implementation 'com.android.tools:r8:8.5.35'
     implementation 'org.ow2.asm:asm:9.6'
 }
 

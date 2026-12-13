@@ -137,6 +137,7 @@ Thank you for your interest in Pocket DoJa!
     <string name="default_bgm">Default BGM</string>
     <string name="game_menu">Emulator Menu</string>
     <string name="edit_buttons">Edit Buttons</string>
+    <string name="orientation_auto">Automatic (rotate with the device)</string>
     <string name="control_scheme">Control scheme</string>
     <string name="scheme_skin">Phone skin</string>
     <string name="scheme_classic">Classic phone</string>

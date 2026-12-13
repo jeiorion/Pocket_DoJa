@@ -1900,6 +1900,9 @@ public class HomeActivity extends Activity {
             requested = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT;
         } else if (DisplayActivity.ORIENTATION_LANDSCAPE_REV.equals(orientation)) {
             requested = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE;
+        } else if (DisplayActivity.ORIENTATION_AUTO.equals(orientation)) {
+            // All four directions, but the system rotation lock is respected.
+            requested = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER;
         }
 opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: requested=" + requested);
         activity.setRequestedOrientation(requested);

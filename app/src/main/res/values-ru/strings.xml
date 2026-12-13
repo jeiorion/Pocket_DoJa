@@ -127,6 +127,7 @@
     <string name="default_bgm">Музыка по умолчанию</string>
     <string name="game_menu">Меню эмулятора</string>
     <string name="edit_buttons">Редактировать кнопки</string>
+    <string name="orientation_auto">Автоматически (поворот вместе с устройством)</string>
     <string name="control_scheme">Схема управления</string>
     <string name="scheme_skin">Корпус телефона</string>
     <string name="scheme_classic">Классический телефон</string>

@@ -37,6 +37,8 @@ public class DisplayActivity extends Activity {
     static final String ORIENTATION_LANDSCAPE = "landscape";
     static final String ORIENTATION_PORTRAIT_REV = "portrait_reverse";
     static final String ORIENTATION_LANDSCAPE_REV = "landscape_reverse";
+    /** Follows the device's rotation (and the system rotation lock). */
+    static final String ORIENTATION_AUTO = "auto";
 
     static final String MODE_ORIGINAL = "original";
     static final String MODE_FULLSCREEN = "fullscreen";
@@ -227,9 +229,10 @@ public class DisplayActivity extends Activity {
         List<Runnable> refreshers = new ArrayList<>();
         refreshers.add(choiceRow(picture, getString(R.string.orientation),
                 withInherit(getString(R.string.portrait), getString(R.string.landscape),
-                        getString(R.string.portrait_reverse), getString(R.string.landscape_reverse)),
+                        getString(R.string.portrait_reverse), getString(R.string.landscape_reverse),
+                        getString(R.string.orientation_auto)),
                 withInheritValue(ORIENTATION_PORTRAIT, ORIENTATION_LANDSCAPE,
-                        ORIENTATION_PORTRAIT_REV, ORIENTATION_LANDSCAPE_REV),
+                        ORIENTATION_PORTRAIT_REV, ORIENTATION_LANDSCAPE_REV, ORIENTATION_AUTO),
                 () -> pendingOrientation, v -> pendingOrientation = v));
         refreshers.add(choiceRow(picture, getString(R.string.game_screen),
                 withInherit(getString(R.string.original), getString(R.string.full_screen)),

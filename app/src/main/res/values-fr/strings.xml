@@ -127,6 +127,7 @@
     <string name="default_bgm">Musique par défaut</string>
     <string name="game_menu">Menu de l\'émulateur</string>
     <string name="edit_buttons">Modifier les boutons</string>
+    <string name="orientation_auto">Automatique (suit la rotation de l\'appareil)</string>
     <string name="control_scheme">Schéma de commandes</string>
     <string name="scheme_skin">Coque de téléphone</string>
     <string name="scheme_classic">Téléphone classique</string>

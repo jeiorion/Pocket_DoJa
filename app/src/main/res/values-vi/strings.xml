@@ -127,6 +127,7 @@
     <string name="default_bgm">Nhạc nền mặc định</string>
     <string name="game_menu">Menu giả lập</string>
     <string name="edit_buttons">Chỉnh sửa nút</string>
+    <string name="orientation_auto">Tự động (xoay theo thiết bị)</string>
     <string name="control_scheme">Bố cục điều khiển</string>
     <string name="scheme_skin">Vỏ điện thoại</string>
     <string name="scheme_classic">Điện thoại cổ điển</string>

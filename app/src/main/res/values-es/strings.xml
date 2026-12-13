@@ -127,6 +127,7 @@
     <string name="default_bgm">Música predeterminada</string>
     <string name="game_menu">Menú del emulador</string>
     <string name="edit_buttons">Editar botones</string>
+    <string name="orientation_auto">Automática (gira con el dispositivo)</string>
     <string name="control_scheme">Esquema de controles</string>
     <string name="scheme_skin">Carcasa de móvil</string>
     <string name="scheme_classic">Móvil clásico</string>

@@ -127,6 +127,7 @@
     <string name="default_bgm">默认背景音乐</string>
     <string name="game_menu">模拟器菜单</string>
     <string name="edit_buttons">编辑按钮</string>
+    <string name="orientation_auto">自动（随设备旋转）</string>
     <string name="control_scheme">控制方案</string>
     <string name="scheme_skin">手机外壳</string>
     <string name="scheme_classic">经典手机</string>

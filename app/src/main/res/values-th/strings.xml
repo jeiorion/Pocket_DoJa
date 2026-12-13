@@ -127,6 +127,7 @@
     <string name="default_bgm">เพลงพื้นหลังเริ่มต้น</string>
     <string name="game_menu">เมนูอีมูเลเตอร์</string>
     <string name="edit_buttons">แก้ไขปุ่ม</string>
+    <string name="orientation_auto">อัตโนมัติ (หมุนตามอุปกรณ์)</string>
     <string name="control_scheme">รูปแบบปุ่ม</string>
     <string name="scheme_skin">กรอบมือถือ</string>
     <string name="scheme_classic">มือถือคลาสสิก</string>

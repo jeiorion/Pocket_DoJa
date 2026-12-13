@@ -127,6 +127,7 @@
     <string name="default_bgm">기본 BGM</string>
     <string name="game_menu">에뮬레이터 메뉴</string>
     <string name="edit_buttons">버튼 편집</string>
+    <string name="orientation_auto">자동 (기기 방향에 맞춤)</string>
     <string name="control_scheme">컨트롤 배치</string>
     <string name="scheme_skin">휴대폰 외관</string>
     <string name="scheme_classic">클래식 휴대폰</string>
