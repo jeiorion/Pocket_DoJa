@@ -154,7 +154,7 @@ public final class CustomFilePicker {
                 // without touching the screen first.
                 list.setFocusable(true);
                 list.setFocusableInTouchMode(true);
-                list.setSelector(new android.graphics.drawable.ColorDrawable(0x663080FF));
+                list.setSelector(new android.graphics.drawable.ColorDrawable(0x55FFD600));
                 // The selected item fill is the highlight; skip the platform
                 // outline that would otherwise frame the whole list.
                 FocusHighlight.disable(list);

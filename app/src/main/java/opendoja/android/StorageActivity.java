@@ -23,8 +23,8 @@ import java.util.List;
  * free space and a copyable report.
  */
 public class StorageActivity extends Activity {
+    private SettingsUi ui;
     private LinearLayout root;
-    private int pad;
     private StorageUsage usage;
 
     @Override
@@ -34,21 +34,22 @@ public class StorageActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        AppStyle.applyTheme(this);
         super.onCreate(savedInstanceState);
-        pad = (int) (16 * getResources().getDisplayMetrics().density);
-        root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(pad, pad, pad, pad);
-        ScrollView scroll = new ScrollView(this);
-        scroll.addView(root);
-        setContentView(scroll);
+        ui = new SettingsUi(this);
         refresh();
     }
 
+    private LinearLayout newPage() {
+        SettingsUi.Page page = ui.page(getString(R.string.storage_title), this::finish);
+        setContentView(page.root);
+        return page.content;
+    }
+
     private void refresh() {
-        root.removeAllViews();
-        addTitle(getString(R.string.storage_title));
-        addText(getString(R.string.storage_scanning), 16f, false);
+        root = newPage();
+        TextView scanning = ui.note(root, getString(R.string.storage_scanning));
+        scanning.setPadding(ui.dp(12), ui.dp(24), ui.dp(12), ui.dp(12));
         final android.content.Context app = getApplicationContext();
         new Thread(() -> {
             StorageUsage measured = StorageUsage.measure(app);
@@ -62,53 +63,51 @@ public class StorageActivity extends Activity {
     }
 
     private void render() {
-        root.removeAllViews();
-        addTitle(getString(R.string.storage_title));
-        addText(getString(R.string.storage_total, fmt(usage.totalBytes)), 18f, true);
+        root = newPage();
+        ui.headline(root, fmt(usage.totalBytes), getString(R.string.storage_total, fmt(usage.totalBytes)));
 
-        Button copy = new Button(this);
-        copy.setText(R.string.storage_copy_report);
-        copy.setOnClickListener(v -> copyReport());
-        root.addView(copy, matchWrap());
-
-        Button clearAll = new Button(this);
-        clearAll.setText(R.string.storage_clear_cache_all);
-        clearAll.setOnClickListener(v -> {
+        LinearLayout actions = ui.group(root);
+        ui.navRow(actions, getString(R.string.storage_clear_cache_all), null, true, () -> {
             List<File> files = new ArrayList<>();
             for (StorageUsage.Game g : usage.games) {
                 files.addAll(g.cacheFiles);
             }
             confirmDelete(getString(R.string.storage_cache_note), files);
         });
-        root.addView(clearAll, matchWrap());
+        ui.navRow(actions, getString(R.string.storage_copy_report), null, false, this::copyReport);
 
-        addSection(getString(R.string.storage_section_games));
+        ui.sectionLabel(root, getString(R.string.storage_section_games));
+        LinearLayout games = ui.group(root);
         for (StorageUsage.Game g : usage.games) {
-            View row = addRow(g.name + "  —  " + fmt(g.total()),
+            SettingsUi.Row row = ui.navRow(games, g.name + "  —  " + fmt(g.total()),
                     getString(R.string.storage_game_line,
-                            fmt(g.sdBytes), fmt(g.saveBytes), fmt(g.cacheBytes), fmt(g.gameBytes)));
-            row.setOnClickListener(v -> showGameActions(g));
+                            fmt(g.sdBytes), fmt(g.saveBytes), fmt(g.cacheBytes), fmt(g.gameBytes)),
+                    false, () -> showGameActions(g));
+            row.subtitle.setTextSize(12f);
         }
 
         if (!usage.unmatchedSd.isEmpty()) {
-            addSection(getString(R.string.storage_section_unmatched));
-            addText(getString(R.string.storage_unmatched_note), 13f, false);
+            ui.sectionLabel(root, getString(R.string.storage_section_unmatched));
+            ui.note(root, getString(R.string.storage_unmatched_note));
+            LinearLayout unmatched = ui.group(root);
             for (StorageUsage.Entry e : usage.unmatchedSd) {
-                View row = addRow(e.label + "  —  " + fmt(e.bytes), null);
-                row.setOnClickListener(v -> confirmDelete(
-                        getString(R.string.storage_delete_folder_confirm, e.label, fmt(e.bytes)),
-                        java.util.Collections.singletonList(e.file)));
+                ui.navRow(unmatched, e.label + "  —  " + fmt(e.bytes), null, false,
+                        () -> confirmDelete(
+                                getString(R.string.storage_delete_folder_confirm, e.label, fmt(e.bytes)),
+                                java.util.Collections.singletonList(e.file)));
             }
         }
 
-        addSection(getString(R.string.storage_section_other));
+        ui.sectionLabel(root, getString(R.string.storage_section_other));
+        LinearLayout other = ui.group(root);
         for (StorageUsage.Entry e : usage.other) {
-            addRow(e.label + "  —  " + fmt(e.bytes), null);
+            ui.infoRow(other, e.label + "  —  " + fmt(e.bytes), null);
         }
 
-        addSection(getString(R.string.storage_section_largest));
+        ui.sectionLabel(root, getString(R.string.storage_section_largest));
+        LinearLayout largest = ui.group(root);
         for (StorageUsage.Entry e : usage.largest) {
-            addRow(fmt(e.bytes), e.label);
+            ui.infoRow(largest, fmt(e.bytes), e.label);
         }
     }
 
@@ -127,11 +126,7 @@ public class StorageActivity extends Activity {
         if (labels.isEmpty()) {
             return;
         }
-        new AlertDialog.Builder(this)
-                .setTitle(g.name)
-                .setItems(labels.toArray(new String[0]), (d, which) -> actions.get(which).run())
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+        ui.actions(g.name, labels.toArray(new String[0]), which -> actions.get(which).run());
     }
 
     private void confirmDelete(String message, List<File> targets) {
@@ -173,55 +168,6 @@ public class StorageActivity extends Activity {
 
     private String fmt(long bytes) {
         return Formatter.formatShortFileSize(this, Math.max(0L, bytes));
-    }
-
-    private void addTitle(String text) {
-        TextView t = new TextView(this);
-        t.setText(text);
-        t.setTextSize(24f);
-        t.setTypeface(Typeface.DEFAULT_BOLD);
-        root.addView(t, matchWrap());
-    }
-
-    private void addSection(String text) {
-        TextView t = new TextView(this);
-        t.setText(text);
-        t.setTextSize(18f);
-        t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setPadding(0, pad, 0, pad / 2);
-        root.addView(t, matchWrap());
-    }
-
-    private void addText(String text, float size, boolean bold) {
-        TextView t = new TextView(this);
-        t.setText(text);
-        t.setTextSize(size);
-        if (bold) {
-            t.setTypeface(Typeface.DEFAULT_BOLD);
-        }
-        t.setPadding(0, pad / 4, 0, pad / 4);
-        root.addView(t, matchWrap());
-    }
-
-    private View addRow(String title, String subtitle) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.VERTICAL);
-        row.setPadding(0, pad / 2, 0, pad / 2);
-        row.setClickable(true);
-        row.setFocusable(true);
-        TextView t = new TextView(this);
-        t.setText(title);
-        t.setTextSize(15f);
-        row.addView(t);
-        if (subtitle != null) {
-            TextView s = new TextView(this);
-            s.setText(subtitle);
-            s.setTextSize(12f);
-            s.setTextColor(0xFF9A9A9A);
-            row.addView(s);
-        }
-        root.addView(row, matchWrap());
-        return row;
     }
 
     private static LinearLayout.LayoutParams matchWrap() {

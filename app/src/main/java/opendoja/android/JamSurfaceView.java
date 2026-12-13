@@ -66,8 +66,9 @@ public class JamSurfaceView extends View {
     private static final int GROUP_DPAD = 0;
     private static final int GROUP_DIAL = 1;
     private static final int GROUP_SOFT = 2;
-    private static final int GROUP_COUNT = 3;
-    private static final String[] GROUP_PREF_NAMES = {"dpad", "dial", "soft"};
+    /** The game screen itself; it has no keys and cannot be hidden. */
+    private static final int GROUP_SCREEN = 3;
+    private static final int GROUP_COUNT = 4;
 
     private static final int EDIT_TOOL_MOVE = 0;
     private static final int EDIT_TOOL_RESIZE = 1;
@@ -90,7 +91,6 @@ public class JamSurfaceView extends View {
 
     private static final float BUTTON_SCALE_MIN = 0.5f;
     private static final float BUTTON_SCALE_MAX = 2.0f;
-    private static final String BUTTON_PREF_PREFIX = "buttons";
 
     private static final String[] DIAL_LABELS = {
             "1", "2", "3",
@@ -288,13 +288,21 @@ public class JamSurfaceView extends View {
 
     // ---- Edit Buttons state (per game) ----
     private final ButtonLayout[] savedButtonLayouts = {
-            new ButtonLayout(), new ButtonLayout(), new ButtonLayout(),
+            new ButtonLayout(), new ButtonLayout(), new ButtonLayout(), new ButtonLayout(),
     };
     private final ButtonLayout[] editButtonLayouts = {
-            new ButtonLayout(), new ButtonLayout(), new ButtonLayout(),
+            new ButtonLayout(), new ButtonLayout(), new ButtonLayout(), new ButtonLayout(),
     };
-    private final RectF[] groupBaseBounds = {new RectF(), new RectF(), new RectF()};
-    private final RectF[] groupBounds = {new RectF(), new RectF(), new RectF()};
+    private final RectF[] groupBaseBounds = {new RectF(), new RectF(), new RectF(), new RectF()};
+    private final RectF[] groupBounds = {new RectF(), new RectF(), new RectF(), new RectF()};
+    /** False when the game sits inside a drawn phone skin, whose opening is fixed. */
+    private boolean screenEditable = true;
+    /** True while a dragged screen is snapped to the centre line (drawn as a guide). */
+    private boolean editScreenSnappedX;
+    private boolean editScreenSnappedY;
+    private String buttonLayoutOrientation;
+    private ControlSchemes.Scheme activeScheme;
+    private AppStyle.Palette editPalette;
     private final RectF[] editToolbarRects = {
             new RectF(), new RectF(), new RectF(), new RectF(), new RectF(), new RectF(),
     };
@@ -501,7 +509,7 @@ try {
         editToolBorderPaint.setStrokeWidth(2f);
         editLabelPaint.setColor(0xFFFFFFFF);
         editLabelPaint.setTextAlign(Paint.Align.CENTER);
-        editLabelPaint.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        editLabelPaint.setTypeface(AppStyle.pixel(getContext(), true));
         editLabelPaint.setAntiAlias(true);
         editSliderTrackPaint.setStyle(Paint.Style.FILL);
         editSliderTrackPaint.setColor(0xFF444444);
@@ -831,8 +839,10 @@ try {
                 return;
             }
             if (editTool == EDIT_TOOL_HIDE) {
-                ButtonLayout layout = editButtonLayouts[group];
-                layout.hidden = !layout.hidden;
+                if (group != GROUP_SCREEN) {
+                    ButtonLayout layout = editButtonLayouts[group];
+                    layout.hidden = !layout.hidden;
+                }
                 editSelectedGroup = -1;
             } else if (editTool == EDIT_TOOL_MOVE || editTool == EDIT_TOOL_RESIZE) {
                 editSelectedGroup = group;
@@ -897,6 +907,7 @@ try {
         ButtonLayout layout = editButtonLayouts[editSelectedGroup];
         float scale = clamp(layout.scale, BUTTON_SCALE_MIN, BUTTON_SCALE_MAX);
         layout.scale = clamp(scale + direction * 0.05f, BUTTON_SCALE_MIN, BUTTON_SCALE_MAX);
+        limitScreenScale(editSelectedGroup, layout);
         computeZones();
         postInvalidate();
     }
@@ -975,8 +986,8 @@ try {
             dpadVisible = true;
         }
         boolean fullScreen = isFullScreenMode();
-        if (!fullScreen) {
-            // Draw phone-like skin casing (background) in Original mode.
+        if (showPhoneSkin()) {
+            // Draw phone-like skin casing (background) for the "phone skin" scheme.
             boolean landscape = viewWidth >= viewHeight;
             android.graphics.Bitmap skinBmp = getSkinBitmap(cachedSkin, landscape, (int) viewWidth, (int) viewHeight);
             if (skinBmp != null && !skinBmp.isRecycled()) {
@@ -1164,48 +1175,97 @@ try {
         return buttonEditMode ? editButtonLayouts[group] : savedButtonLayouts[group];
     }
 
-    private String buttonPrefKey(String gameId, int group, String suffix) {
-        return gameId + "_" + BUTTON_PREF_PREFIX + "_" + GROUP_PREF_NAMES[group] + "_" + suffix;
+    private String currentLayoutOrientation() {
+        return logicalViewWidth() >= logicalViewHeight() ? "land" : "port";
     }
 
+    /**
+     * Loads the active control scheme for this game and orientation into the
+     * saved layouts. Reloaded when the game, the orientation or the scheme
+     * choice changes ({@link #invalidateControlScheme()}).
+     */
     private void ensureButtonLayoutsLoaded() {
         String gameId = EntryActivity.gameId;
         if (gameId == null) {
             gameId = "";
         }
-        if (buttonLayoutsLoaded && gameId.equals(buttonLayoutGameId)) {
+        String orientation = currentLayoutOrientation();
+        if (buttonLayoutsLoaded && gameId.equals(buttonLayoutGameId)
+                && orientation.equals(buttonLayoutOrientation)) {
             return;
         }
-        android.content.SharedPreferences prefs = getContext().getSharedPreferences(
-                DisplayActivity.PREFS_NAME, android.content.Context.MODE_PRIVATE);
+        activeScheme = ControlSchemes.active(getContext(), gameId);
+        ControlSchemes.Transform[] transforms =
+                activeScheme.forOrientation("land".equals(orientation));
         for (int i = 0; i < GROUP_COUNT; i++) {
             ButtonLayout layout = savedButtonLayouts[i];
-            layout.dx = prefs.getFloat(buttonPrefKey(gameId, i, "dx"), 0f);
-            layout.dy = prefs.getFloat(buttonPrefKey(gameId, i, "dy"), 0f);
-            layout.scale = clamp(prefs.getFloat(buttonPrefKey(gameId, i, "scale"), 1f),
-                    BUTTON_SCALE_MIN, BUTTON_SCALE_MAX);
-            layout.hidden = prefs.getBoolean(buttonPrefKey(gameId, i, "hidden"), false);
+            ControlSchemes.Transform t = transforms[i];
+            layout.dx = t.dx;
+            layout.dy = t.dy;
+            layout.scale = clamp(t.scale, BUTTON_SCALE_MIN, BUTTON_SCALE_MAX);
+            layout.hidden = i != GROUP_SCREEN && t.hidden;
         }
         buttonLayoutGameId = gameId;
+        buttonLayoutOrientation = orientation;
         buttonLayoutsLoaded = true;
     }
 
+    /** Makes the next layout pass re-read the scheme (after a new choice or edit). */
+    public void invalidateControlScheme() {
+        buttonLayoutsLoaded = false;
+        computeZones();
+        postInvalidate();
+    }
+
+    public String activeControlSchemeId() {
+        ensureButtonLayoutsLoaded();
+        return activeScheme == null ? ControlSchemes.ID_CLASSIC : activeScheme.id;
+    }
+
+    private String layoutBase() {
+        return activeScheme == null ? ControlSchemes.BASE_SKIN : activeScheme.base;
+    }
+
+    /** The phone casing shows only with the "phone skin" scheme, outside full-screen mode. */
+    private boolean showPhoneSkin() {
+        return !isFullScreenMode() && ControlSchemes.BASE_SKIN.equals(layoutBase());
+    }
+
+    /**
+     * Stores the edited layout in the active scheme for this orientation. A
+     * built-in scheme is never changed: the edit becomes a new user scheme,
+     * which this game then uses.
+     */
     private void saveButtonLayouts() {
-        String gameId = buttonLayoutGameId;
-        if (gameId == null) {
-            gameId = EntryActivity.gameId == null ? "" : EntryActivity.gameId;
+        String gameId = buttonLayoutGameId != null ? buttonLayoutGameId
+                : (EntryActivity.gameId == null ? "" : EntryActivity.gameId);
+        boolean landscape = "land".equals(buttonLayoutOrientation != null
+                ? buttonLayoutOrientation : currentLayoutOrientation());
+        android.content.Context context = getContext();
+        ControlSchemes.Scheme scheme = activeScheme != null
+                ? activeScheme : ControlSchemes.active(context, gameId);
+        boolean created = false;
+        if (scheme.builtIn) {
+            scheme = ControlSchemes.createFrom(context, scheme);
+            ControlSchemes.setForGame(context, gameId, scheme.id);
+            created = true;
         }
-        android.content.SharedPreferences.Editor editor = getContext().getSharedPreferences(
-                DisplayActivity.PREFS_NAME, android.content.Context.MODE_PRIVATE).edit();
+        ControlSchemes.Transform[] target = scheme.forOrientation(landscape);
         for (int i = 0; i < GROUP_COUNT; i++) {
             ButtonLayout layout = editButtonLayouts[i];
             savedButtonLayouts[i].copyFrom(layout);
-            editor.putFloat(buttonPrefKey(gameId, i, "dx"), layout.dx);
-            editor.putFloat(buttonPrefKey(gameId, i, "dy"), layout.dy);
-            editor.putFloat(buttonPrefKey(gameId, i, "scale"), layout.scale);
-            editor.putBoolean(buttonPrefKey(gameId, i, "hidden"), layout.hidden);
+            target[i].dx = layout.dx;
+            target[i].dy = layout.dy;
+            target[i].scale = layout.scale;
+            target[i].hidden = layout.hidden;
         }
-        editor.commit();
+        ControlSchemes.save(context, scheme);
+        activeScheme = scheme;
+        if (created) {
+            android.widget.Toast.makeText(context,
+                    context.getString(R.string.scheme_saved_as, scheme.name),
+                    android.widget.Toast.LENGTH_LONG).show();
+        }
     }
 
     private void resetEditButtonLayouts() {
@@ -1218,6 +1278,20 @@ try {
         editFocusedTool = EDIT_TOOL_MOVE;
         editFocusedGroup = firstEditableGroup();
         editFocusArea = EDIT_FOCUS_TOOLBAR;
+    }
+
+    /**
+     * Scale actually used for a set. The game screen may not grow past what
+     * fits in the view, so its slider stops where the picture would be cut.
+     */
+    private static float effectiveScale(int group, ButtonLayout layout, RectF base,
+                                        float viewWidth, float viewHeight) {
+        float scale = clamp(layout.scale, BUTTON_SCALE_MIN, BUTTON_SCALE_MAX);
+        if (group == GROUP_SCREEN && base.width() > 0f && base.height() > 0f) {
+            float fit = Math.min(viewWidth / base.width(), viewHeight / base.height());
+            scale = Math.min(scale, Math.max(BUTTON_SCALE_MIN, fit));
+        }
+        return scale;
     }
 
     /**
@@ -1236,10 +1310,16 @@ try {
         for (int group = 0; group < GROUP_COUNT; group++) {
             RectF base = groupBaseBounds[group];
             base.setEmpty();
-            for (KeyDef def : keys) {
-                if (groupForControl(def.id) == group && def.rect.width() > 0f
-                        && def.rect.height() > 0f) {
-                    base.union(def.rect);
+            if (group == GROUP_SCREEN) {
+                if (screenEditable && gameRect.width() > 0f && gameRect.height() > 0f) {
+                    base.set(gameRect);
+                }
+            } else {
+                for (KeyDef def : keys) {
+                    if (groupForControl(def.id) == group && def.rect.width() > 0f
+                            && def.rect.height() > 0f) {
+                        base.union(def.rect);
+                    }
                 }
             }
             ButtonLayout layout = activeButtonLayout(group);
@@ -1247,7 +1327,7 @@ try {
                 groupBounds[group].setEmpty();
                 continue;
             }
-            float scale = clamp(layout.scale, BUTTON_SCALE_MIN, BUTTON_SCALE_MAX);
+            float scale = effectiveScale(group, layout, base, viewWidth, viewHeight);
             float cx = base.centerX();
             float cy = base.centerY();
             float scaledLeft = cx + (base.left - cx) * scale;
@@ -1272,6 +1352,9 @@ try {
                 dy = clamp(dy, minDy, maxDy);
             }
 
+            if (group == GROUP_SCREEN) {
+                gameRect.set(scaledLeft + dx, scaledTop + dy, scaledRight + dx, scaledBottom + dy);
+            }
             for (KeyDef def : keys) {
                 if (groupForControl(def.id) != group) {
                     continue;
@@ -1362,9 +1445,19 @@ try {
     }
 
     private void computeZones() {
+        if (logicalViewWidth() > 0f && logicalViewHeight() > 0f) {
+            ensureButtonLayoutsLoaded();
+        }
         computeBaseZones();
         applyButtonLayouts();
         updateEditGeometry();
+        if (gameRect.width() > 0f && gameRect.height() > 0f) {
+            // Let the software OpenGLES rasterizer match its internal 3D buffer to the
+            // physical size of the game area. Rendering the title's full native
+            // framebuffer into a much smaller area wastes CPU and looks over-sharp.
+            opendoja.host.HostDisplayTarget.set(
+                    Math.round(gameRect.width()), Math.round(gameRect.height()));
+        }
     }
 
     private void computeBaseZones() {
@@ -1374,13 +1467,6 @@ try {
             computeZonesLandscape();
         } else {
             computeZonesPortrait();
-        }
-        if (gameRect.width() > 0f && gameRect.height() > 0f) {
-            // Let the software OpenGLES rasterizer match its internal 3D buffer to the
-            // physical size of the skin opening. Rendering the title's full native
-            // framebuffer into a much smaller LCD area wastes CPU and looks over-sharp.
-            opendoja.host.HostDisplayTarget.set(
-                    Math.round(gameRect.width()), Math.round(gameRect.height()));
         }
     }
 
@@ -1414,6 +1500,164 @@ try {
         }
     }
 
+    // ---- control scheme layouts (no phone skin around the game) ----
+
+    private void placeDpad(float cx, float cy, float size) {
+        float cell = size / 3f;
+        float gridLeft = cx - cell * 1.5f;
+        float gridTop = cy - cell * 1.5f;
+        upKey.rect.set(gridLeft + cell, gridTop, gridLeft + 2f * cell, gridTop + cell);
+        downKey.rect.set(gridLeft + cell, gridTop + 2f * cell, gridLeft + 2f * cell, gridTop + 3f * cell);
+        leftKey.rect.set(gridLeft, gridTop + cell, gridLeft + cell, gridTop + 2f * cell);
+        rightKey.rect.set(gridLeft + 2f * cell, gridTop + cell, gridLeft + 3f * cell, gridTop + 2f * cell);
+        selectKey.rect.set(gridLeft + cell, gridTop + cell, gridLeft + 2f * cell, gridTop + 2f * cell);
+    }
+
+    /** Lays the twelve number keys out as a 3x4 grid filling the box. */
+    private void placeDial(float left, float top, float right, float bottom, float gap) {
+        float cellW = (right - left - 2f * gap) / 3f;
+        float cellH = (bottom - top - 3f * gap) / 4f;
+        for (int i = 0; i < DIAL_LABELS.length; i++) {
+            KeyDef def = keysById.get(CTRL_DIAL_BASE + i);
+            if (def == null) continue;
+            float l = left + (i % 3) * (cellW + gap);
+            float t = top + (i / 3) * (cellH + gap);
+            def.rect.set(l, t, l + cellW, t + cellH);
+        }
+    }
+
+    private void placeKey(int id, float left, float top, float right, float bottom) {
+        KeyDef def = keysById.get(id);
+        if (def != null) {
+            def.rect.set(left, top, right, bottom);
+        }
+    }
+
+    /** Places the game; full-screen portrait games sit at the top, clear of the keys. */
+    private void placeGame(RectF aperture, int gameW, int gameH, boolean fit, boolean alignTop) {
+        apertureRect.set(aperture);
+        applyGameDisplay(apertureRect, gameW, gameH, fit);
+        if (alignTop && fit) {
+            gameRect.offset(0f, aperture.top - gameRect.top);
+        }
+    }
+
+    /**
+     * Portrait without a skin. "classic": soft keys either side of the D-pad
+     * with the number keys across the full width below, like a phone.
+     * "console": a soft-key row, a large D-pad on the left and the number
+     * keys on the right.
+     */
+    private void layoutSchemePortrait(float viewWidth, float viewHeight, int gameW, int gameH,
+                                      boolean fullScreen, boolean fit) {
+        if (!keypadVisible) {
+            placeGame(new RectF(0f, 0f, viewWidth, viewHeight), gameW, gameH, fit, false);
+            padRect.setEmpty();
+            return;
+        }
+        boolean console = ControlSchemes.BASE_CONSOLE.equals(layoutBase());
+        float padHeight = Math.max(viewHeight * 0.40f, viewWidth * 0.82f);
+        padHeight = Math.min(padHeight, viewHeight * 0.55f);
+        float padTop = viewHeight - padHeight;
+        if (fullScreen) {
+            placeGame(new RectF(0f, 0f, viewWidth, viewHeight), gameW, gameH, fit, true);
+        } else {
+            placeGame(new RectF(0f, 0f, viewWidth, padTop), gameW, gameH, fit, false);
+        }
+        padRect.set(0f, padTop, viewWidth, viewHeight);
+
+        float inset = Math.min(viewWidth, padHeight) * 0.04f;
+        float left = inset;
+        float top = padTop + inset;
+        float right = viewWidth - inset;
+        float bottom = viewHeight - inset;
+        float w = right - left;
+        float h = bottom - top;
+        float gap = keyGap();
+        if (console) {
+            float rowH = h * 0.14f;
+            float cellW = (w - 3f * gap) / 4f;
+            int[] row = {CTRL_SOFT1, CTRL_MENU, CTRL_CLEAR, CTRL_SOFT2};
+            for (int i = 0; i < row.length; i++) {
+                float l = left + i * (cellW + gap);
+                placeKey(row[i], l, top, l + cellW, top + rowH);
+            }
+            float areaTop = top + rowH + gap * 2f;
+            float half = (w - gap * 2f) / 2f;
+            float size = Math.min(bottom - areaTop, half) * 0.96f;
+            placeDpad(left + half / 2f, (areaTop + bottom) / 2f, size);
+            placeDial(left + half + gap * 2f, areaTop, right, bottom, gap);
+        } else {
+            float bandH = h * 0.40f;
+            float size = Math.min(bandH, w * 0.42f);
+            placeDpad(left + w / 2f, top + bandH / 2f, size);
+            float sideW = (w - size) / 2f - gap * 2f;
+            float keyH = (bandH - gap) / 2f;
+            placeKey(CTRL_SOFT1, left, top, left + sideW, top + keyH);
+            placeKey(CTRL_MENU, left, top + keyH + gap, left + sideW, top + bandH);
+            placeKey(CTRL_SOFT2, right - sideW, top, right, top + keyH);
+            placeKey(CTRL_CLEAR, right - sideW, top + keyH + gap, right, top + bandH);
+            placeDial(left, top + bandH + gap * 2f, right, bottom, gap);
+        }
+    }
+
+    /**
+     * Landscape without a skin: controls on both sides of the game, like a
+     * handheld. "classic": soft keys above the D-pad (left) and above the
+     * number keys (right). "console": a larger, lower D-pad and smaller
+     * soft-key rows.
+     */
+    private void layoutSchemeLandscape(float viewWidth, float viewHeight, int gameW, int gameH,
+                                       boolean fullScreen, boolean fit) {
+        if (!keypadVisible) {
+            placeGame(new RectF(0f, 0f, viewWidth, viewHeight), gameW, gameH, fit, false);
+            padRect.setEmpty();
+            return;
+        }
+        boolean console = ControlSchemes.BASE_CONSOLE.equals(layoutBase());
+        float density = getResources().getDisplayMetrics().density;
+        float sideW = Math.max(viewWidth * 0.25f, 150f * density);
+        sideW = Math.min(sideW, viewWidth * 0.32f);
+        if (fullScreen) {
+            placeGame(new RectF(0f, 0f, viewWidth, viewHeight), gameW, gameH, fit, false);
+        } else {
+            placeGame(new RectF(sideW, 0f, viewWidth - sideW, viewHeight), gameW, gameH, fit, false);
+        }
+        padRect.set(0f, 0f, viewWidth, viewHeight);
+
+        float inset = Math.max(6f * density, viewHeight * 0.03f);
+        float gap = keyGap();
+        float top = inset;
+        float bottom = viewHeight - inset;
+        float h = bottom - top;
+        float lLeft = inset;
+        float lRight = sideW - inset;
+        float rLeft = viewWidth - sideW + inset;
+        float rRight = viewWidth - inset;
+        float sw = lRight - lLeft;
+        float bandH = h * (console ? 0.15f : 0.26f);
+        float keyH = console ? bandH : (bandH - gap) / 2f;
+        if (console) {
+            float half = (sw - gap) / 2f;
+            placeKey(CTRL_SOFT1, lLeft, top, lLeft + half, top + bandH);
+            placeKey(CTRL_MENU, lLeft + half + gap, top, lRight, top + bandH);
+            placeKey(CTRL_CLEAR, rLeft, top, rLeft + half, top + bandH);
+            placeKey(CTRL_SOFT2, rLeft + half + gap, top, rRight, top + bandH);
+        } else {
+            placeKey(CTRL_SOFT1, lLeft, top, lRight, top + keyH);
+            placeKey(CTRL_MENU, lLeft, top + keyH + gap, lRight, top + bandH);
+            placeKey(CTRL_SOFT2, rLeft, top, rRight, top + keyH);
+            placeKey(CTRL_CLEAR, rLeft, top + keyH + gap, rRight, top + bandH);
+        }
+        float areaTop = top + bandH + gap * 2f;
+        float areaH = bottom - areaTop;
+        float size = Math.min(sw, areaH) * (console ? 1f : 0.92f);
+        float cy = console ? bottom - size / 2f : areaTop + areaH / 2f;
+        placeDpad((lLeft + lRight) / 2f, cy, size);
+        float dialTop = console ? Math.max(areaTop, bottom - areaH * 0.92f) : areaTop;
+        placeDial(rLeft, dialTop, rRight, bottom, gap);
+    }
+
     private void computeZonesPortrait() {
         float viewWidth = rotated ? getHeight() : getWidth();
         float viewHeight = rotated ? getWidth() : getHeight();
@@ -1427,7 +1671,14 @@ try {
         }
         boolean fullScreen = isFullScreenMode();
         boolean fit = useAspectFit();
-        boolean svgSkin = isSvgSkin(cachedSkin, false);
+        // The phone skin is one control scheme; any other scheme lays out its
+        // own buttons with no casing around the game.
+        boolean svgSkin = isSvgSkin(cachedSkin, false) && showPhoneSkin();
+        screenEditable = !svgSkin;
+        if (screenEditable) {
+            layoutSchemePortrait(viewWidth, viewHeight, gameW, gameH, fullScreen, fit);
+            return;
+        }
         if (svgSkin) {
             float vbW = 400f, vbH = 800f;
             float sx = viewWidth / vbW;
@@ -1551,7 +1802,14 @@ try {
         }
         boolean fullScreen = isFullScreenMode();
         boolean fit = useAspectFit();
-        boolean svgSkin = isSvgSkin(cachedSkin, true);
+        // The phone skin is one control scheme; any other scheme lays out its
+        // own buttons with no casing around the game.
+        boolean svgSkin = isSvgSkin(cachedSkin, true) && showPhoneSkin();
+        screenEditable = !svgSkin;
+        if (screenEditable) {
+            layoutSchemeLandscape(viewWidth, viewHeight, gameW, gameH, fullScreen, fit);
+            return;
+        }
         if (svgSkin) {
             float vbW = 800f, vbH = 400f;
             float sx = viewWidth / vbW;
@@ -1986,6 +2244,12 @@ try {
         if (!dpadAutoHide) {
             dpadVisible = true;
         }
+        // The scheme or theme may have been changed elsewhere meanwhile.
+        buttonLayoutsLoaded = false;
+        editPalette = null;
+        if (getWidth() > 0 && getHeight() > 0) {
+            computeZones();
+        }
         postInvalidate();
     }
 
@@ -2090,32 +2354,68 @@ try {
                 canvas.drawRoundRect(focus, radius * 1.4f, radius * 1.4f, editFocusPaint);
             }
         }
+        RectF screenBounds = groupBounds[GROUP_SCREEN];
+        if (!screenBounds.isEmpty()) {
+            float labelSize = Math.max(10f, Math.min(viewWidth, viewHeight) * 0.035f);
+            editLabelPaint.setTextSize(labelSize);
+            canvas.drawText(getContext().getString(R.string.edit_buttons_screen),
+                    screenBounds.centerX(), screenBounds.centerY() + labelSize * 0.35f,
+                    editLabelPaint);
+            editHighlightPaint.setStrokeWidth(Math.max(2f, margin));
+            if (editScreenSnappedX) {
+                canvas.drawLine(viewWidth / 2f, 0f, viewWidth / 2f, viewHeight, editHighlightPaint);
+            }
+            if (editScreenSnappedY) {
+                canvas.drawLine(0f, viewHeight / 2f, viewWidth, viewHeight / 2f, editHighlightPaint);
+            }
+        }
         drawEditToolbar(canvas);
         if (editTool == EDIT_TOOL_RESIZE && editSelectedGroup >= 0) {
             drawEditResizeSlider(canvas);
         }
     }
 
+    private AppStyle.Palette editPalette() {
+        if (editPalette == null) {
+            editPalette = AppStyle.palette(getContext());
+        }
+        return editPalette;
+    }
+
+    /** The editor's tool bar, drawn as a library-style card in the theme's colours. */
     private void drawEditToolbar(Canvas canvas) {
+        AppStyle.Palette pal = editPalette();
         float radius = Math.max(5f, editIconSize * 0.12f);
+        editToolbarBgPaint.setStyle(Paint.Style.FILL);
+        editToolbarBgPaint.setColor((pal.card & 0x00FFFFFF) | 0xF0000000);
+        canvas.drawRoundRect(editToolbarPanel, radius, radius, editToolbarBgPaint);
+        editToolbarBgPaint.setStyle(Paint.Style.STROKE);
+        editToolbarBgPaint.setStrokeWidth(Math.max(1.5f, editIconSize * 0.02f));
+        editToolbarBgPaint.setColor(pal.outline);
         canvas.drawRoundRect(editToolbarPanel, radius, radius, editToolbarBgPaint);
         float labelSize = Math.max(7f, editIconSize * 0.20f);
+        int labelColor = editLabelPaint.getColor();
+        android.graphics.Typeface labelFace = editLabelPaint.getTypeface();
+        editLabelPaint.setColor(pal.text);
+        editLabelPaint.setTypeface(AppStyle.pixel(getContext(), true));
         editLabelPaint.setTextSize(labelSize);
+        float toolRadius = Math.max(3f, editIconSize * 0.10f);
         for (int i = 0; i < EDIT_TOOL_COUNT; i++) {
             RectF r = editToolbarRects[i];
             boolean selected = i == editTool && i <= EDIT_TOOL_HIDE;
             boolean focused = editFocusArea == EDIT_FOCUS_TOOLBAR && i == editFocusedTool;
-            editToolFillPaint.setColor(focused ? (selected ? 0x664A90FF : 0x553B82F6)
-                    : (selected ? 0x3AFFD600 : 0x2A000000));
-            editToolBorderPaint.setColor(focused ? 0xFF60A5FA
-                    : (selected ? 0xFFFFD600 : 0xCCFFFFFF));
-            editToolBorderPaint.setStrokeWidth(focused ? 3f : (selected ? 2.5f : 1.5f));
-            canvas.drawRect(r, editToolFillPaint);
-            canvas.drawRect(r, editToolBorderPaint);
+            // Yellow marks the active tool and the focused one, as in the library.
+            editToolFillPaint.setColor(focused ? 0xFFFFF3A6
+                    : (selected ? 0xFFFFD600 : pal.card));
+            editToolBorderPaint.setColor(focused ? AppStyle.SELECT : pal.outline);
+            editToolBorderPaint.setStrokeWidth(focused ? Math.max(4f, editIconSize * 0.06f)
+                    : Math.max(1.5f, editIconSize * 0.02f));
+            canvas.drawRoundRect(r, toolRadius, toolRadius, editToolFillPaint);
+            canvas.drawRoundRect(r, toolRadius, toolRadius, editToolBorderPaint);
             Drawable icon = editToolIcons == null ? null : editToolIcons[i];
             if (icon != null) {
                 float inset = r.width() * 0.19f;
-                icon.setTint(focused ? 0xFF7CB8FF : (selected ? 0xFFFFD600 : 0xFFFFFFFF));
+                icon.setTint(selected || focused ? 0xFF1A1A1A : pal.text);
                 icon.setBounds(Math.round(r.left + inset), Math.round(r.top + inset),
                         Math.round(r.right - inset), Math.round(r.bottom - inset));
                 icon.draw(canvas);
@@ -2129,6 +2429,8 @@ try {
             }
             canvas.drawText(label, r.centerX(), r.bottom + labelSize * 1.35f, editLabelPaint);
         }
+        editLabelPaint.setColor(labelColor);
+        editLabelPaint.setTypeface(labelFace);
     }
 
     private String editToolLabel(int tool) {
@@ -2515,8 +2817,10 @@ try {
         editFocusedGroup = group;
         if (editTool == EDIT_TOOL_HIDE) {
             editFocusArea = EDIT_FOCUS_GROUP;
-            ButtonLayout layout = editButtonLayouts[group];
-            layout.hidden = !layout.hidden;
+            if (group != GROUP_SCREEN) {
+                ButtonLayout layout = editButtonLayouts[group];
+                layout.hidden = !layout.hidden;
+            }
             editSelectedGroup = -1;
             postInvalidate();
             return true;
@@ -2551,6 +2855,9 @@ try {
         }
         editPressGroup = -1;
         editPressMoved = false;
+        editScreenSnappedX = false;
+        editScreenSnappedY = false;
+        postInvalidate();
     }
 
     private int hitEditToolbar(float x, float y) {
@@ -2645,11 +2952,11 @@ try {
             return;
         }
         ButtonLayout layout = editButtonLayouts[editPressGroup];
-        float scale = clamp(layout.scale, BUTTON_SCALE_MIN, BUTTON_SCALE_MAX);
         RectF base = groupBaseBounds[editPressGroup];
         if (base.isEmpty()) {
             return;
         }
+        float scale = effectiveScale(editPressGroup, layout, base, viewWidth, viewHeight);
         float cx = base.centerX();
         float cy = base.centerY();
         float scaledLeft = cx + (base.left - cx) * scale;
@@ -2677,6 +2984,23 @@ try {
         } else {
             newDy = clamp(newDy, minDy, maxDy);
         }
+        editScreenSnappedX = false;
+        editScreenSnappedY = false;
+        if (editPressGroup == GROUP_SCREEN) {
+            // Pull the screen onto the centre lines when it comes close, so a
+            // centred layout is easy to get back to.
+            float snap = editGridStep() * 1.5f;
+            float centeredDx = (viewWidth - (scaledRight - scaledLeft)) / 2f - scaledLeft;
+            float centeredDy = (viewHeight - (scaledBottom - scaledTop)) / 2f - scaledTop;
+            if (Math.abs(newDx - centeredDx) <= snap) {
+                newDx = centeredDx;
+                editScreenSnappedX = true;
+            }
+            if (Math.abs(newDy - centeredDy) <= snap) {
+                newDy = centeredDy;
+                editScreenSnappedY = true;
+            }
+        }
         layout.dx = newDx / viewWidth;
         layout.dy = newDy / viewHeight;
         computeZones();
@@ -2691,8 +3015,21 @@ try {
         fraction = clamp(fraction, 0f, 1f);
         ButtonLayout layout = editButtonLayouts[editSelectedGroup];
         layout.scale = BUTTON_SCALE_MIN + fraction * (BUTTON_SCALE_MAX - BUTTON_SCALE_MIN);
+        limitScreenScale(editSelectedGroup, layout);
         computeZones();
         postInvalidate();
+    }
+
+    /** Keeps a stored screen scale at the size that still fits, so the slider tells the truth. */
+    private void limitScreenScale(int group, ButtonLayout layout) {
+        if (group != GROUP_SCREEN) {
+            return;
+        }
+        RectF base = groupBaseBounds[GROUP_SCREEN];
+        if (!base.isEmpty()) {
+            layout.scale = effectiveScale(group, layout, base,
+                    logicalViewWidth(), logicalViewHeight());
+        }
     }
 
     private void updatePointer(int pointerId, int control) {

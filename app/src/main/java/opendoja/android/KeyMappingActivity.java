@@ -54,9 +54,11 @@ public class KeyMappingActivity extends Activity {
 
     private final Map<String, Integer> pending = new LinkedHashMap<>();
     private final Map<String, Long> lastTapTime = new HashMap<>();
+    private SettingsUi ui;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        AppStyle.applyTheme(this);
         super.onCreate(savedInstanceState);
         gameId = getIntent() != null ? getIntent().getStringExtra("gameId") : null;
         prefsName = (gameId == null || gameId.isEmpty()) ? PREFS_NAME : PREFS_NAME + "_" + gameId;
@@ -75,69 +77,28 @@ public class KeyMappingActivity extends Activity {
             }
         }
 
-        float density = getResources().getDisplayMetrics().density;
-        int pad = (int) (16 * density);
+        ui = new SettingsUi(this);
+        SettingsUi.Page page = ui.page(getString(R.string.key_mapping_title), this::commitAndFinish);
+        LinearLayout content = page.content;
 
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(pad, pad, pad, pad);
-
-        TextView title = new TextView(this);
-        title.setText(R.string.key_mapping_title);
-        title.setTextSize(24f);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        root.addView(title, matchWrap());
-
-        headerView = new TextView(this);
-        headerView.setTextSize(13f);
-        headerView.setPadding(0, pad / 2, 0, pad);
-        root.addView(headerView, matchWrap());
+        headerView = ui.note(content, "");
+        headerView.setPadding(ui.dp(12), ui.dp(16), ui.dp(12), ui.dp(8));
         updateHeader(null);
 
-        rowsContainer = new LinearLayout(this);
-        rowsContainer.setOrientation(LinearLayout.VERTICAL);
+        rowsContainer = ui.group(content);
         for (HostControlAction action : HostControlAction.values()) {
-            rowsContainer.addView(buildRow(action));
+            buildRow(action);
         }
-        root.addView(rowsContainer, matchWrap());
 
-        LinearLayout buttons = new LinearLayout(this);
-        buttons.setOrientation(LinearLayout.HORIZONTAL);
-        buttons.setGravity(Gravity.END);
-        TextView ok = new TextView(this);
-        ok.setText(R.string.ok);
-        ok.setTextSize(16f);
-        ok.setPadding(dp(16), dp(10), dp(16), dp(10));
-        ok.setOnClickListener(v -> commitAndFinish());
-        makeButtonFocusable(ok);
-        buttons.addView(ok);
-        TextView reset = new TextView(this);
-        reset.setText(R.string.reset);
-        reset.setTextSize(16f);
-        reset.setPadding(dp(16), dp(10), dp(16), dp(10));
-        reset.setOnClickListener(v -> {
+        LinearLayout actions = ui.group(content);
+        ((LinearLayout.LayoutParams) actions.getLayoutParams()).topMargin = ui.dp(16);
+        ui.navRow(actions, getString(R.string.reset), null, false, () -> {
             pending.clear();
             refreshBindings();
             updateHeader(null);
         });
-        makeButtonFocusable(reset);
-        buttons.addView(reset);
-        TextView cancel = new TextView(this);
-        cancel.setText(R.string.cancel);
-        cancel.setTextSize(16f);
-        cancel.setPadding(dp(16), dp(10), dp(16), dp(10));
-        cancel.setOnClickListener(v -> finish());
-        makeButtonFocusable(cancel);
-        buttons.addView(cancel);
-        root.addView(buttons, matchWrap());
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        // Let the individual rows take D-pad focus; otherwise the ScrollView
-        // itself receives focus and the highlight covers the whole list.
-        scroll.setFocusable(false);
-        scroll.addView(root);
-        setContentView(scroll);
+        setContentView(page.root);
         rowsContainer.post(() -> {
             if (rowsContainer.getChildCount() > 0) {
                 rowsContainer.getChildAt(0).requestFocus();
@@ -151,41 +112,24 @@ public class KeyMappingActivity extends Activity {
     }
 
     private View buildRow(HostControlAction action) {
-        float density = getResources().getDisplayMetrics().density;
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding((int) (8 * density), (int) (10 * density), (int) (8 * density), (int) (10 * density));
-
-        TextView name = new TextView(this);
-        name.setText(actionLabel(action));
-        name.setTextSize(16f);
-        row.addView(name, weighted());
-
-        TextView summary = new TextView(this);
-        summary.setText(describeDispatch(this, action));
-        summary.setTextSize(12f);
-        summary.setAlpha(0.7f);
-        row.addView(summary, weighted());
+        SettingsUi.Row r = ui.navRow(rowsContainer, actionLabel(action),
+                describeDispatch(this, action), false, null);
+        LinearLayout row = (LinearLayout) r.view;
 
         TextView binding = new TextView(this);
         binding.setText(bindingLabel(action));
-        binding.setTextSize(14f);
+        binding.setTextSize(15f);
+        binding.setTextColor(SettingsUi.INK);
+        binding.setTypeface(ui.pixel(true));
         binding.setGravity(Gravity.END);
-        row.addView(binding, weighted());
+        row.addView(binding, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         bindingViews.put(action.id(), binding);
 
-        // One row at a time must be focusable so a remote/gamepad can move
-        // through the bindings with the D-pad instead of focusing the whole list.
-        row.setFocusable(true);
         // Not focusable in touch mode, so a single tap clicks the row instead
         // of the first tap only giving it focus.
         row.setFocusableInTouchMode(false);
-        // The row paints its own focus fill; stop the platform from drawing a
-        // second (outline) highlight on top of it.
         FocusHighlight.disable(row);
-        row.setBackgroundColor(Color.TRANSPARENT);
-        row.setOnFocusChangeListener((v, hasFocus) -> updateRowHighlight(v, hasFocus));
 
         row.setOnClickListener(v -> {
             long now = System.currentTimeMillis();
@@ -208,13 +152,6 @@ public class KeyMappingActivity extends Activity {
         });
         row.setTag(action);
         return row;
-    }
-
-    private LinearLayout.LayoutParams weighted() {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        params.rightMargin = (int) (8 * getResources().getDisplayMetrics().density);
-        return params;
     }
 
     private String actionLabel(HostControlAction action) {
@@ -277,7 +214,7 @@ public class KeyMappingActivity extends Activity {
         if (previous != null) {
             updateRowHighlight(previous, previous.isFocused());
         }
-        row.setBackgroundColor(0x803080FF);
+        row.setBackground(ui.captureBackground());
         updateHeader(action);
     }
 
@@ -297,40 +234,16 @@ public class KeyMappingActivity extends Activity {
         if (row == null) {
             return;
         }
-        if (row == capturingRow) {
-            row.setBackgroundColor(0x803080FF);
-        } else if (focused) {
-            row.setBackgroundColor(0x403080FF);
-        } else {
-            row.setBackgroundColor(Color.TRANSPARENT);
-        }
-    }
-
-    private void makeButtonFocusable(TextView button) {
-        button.setFocusable(true);
-        button.setFocusableInTouchMode(false);
-        // Custom fill below; avoid stacking the default focus outline on it.
-        FocusHighlight.disable(button);
-        button.setOnFocusChangeListener((v, hasFocus) -> {
-            if (hasFocus) {
-                android.graphics.drawable.GradientDrawable bg =
-                        new android.graphics.drawable.GradientDrawable();
-                bg.setColor(0x663080FF);
-                bg.setCornerRadius(dp(6));
-                v.setBackground(bg);
-            } else {
-                v.setBackground(null);
-            }
-        });
+        row.setBackground(row == capturingRow ? ui.captureBackground() : ui.rowBackground(false));
     }
 
     private void updateHeader(HostControlAction target) {
         if (target != null) {
             headerView.setText(getString(R.string.binding_capturing, actionLabel(target)));
-            headerView.setTextColor(0x66CCFFFF);
+            headerView.setTextColor(SettingsUi.INK);
         } else {
             headerView.setText(R.string.binding_hint);
-            headerView.setTextColor(0xAAFFFFFF);
+            headerView.setTextColor(SettingsUi.SUBTEXT);
         }
     }
 
@@ -386,7 +299,8 @@ public class KeyMappingActivity extends Activity {
                 return true;
             }
             if (keyCode == android.view.KeyEvent.KEYCODE_BACK) {
-                finish();
+                // Saved on the way out, like Settings.
+                commitAndFinish();
                 return true;
             }
             return super.dispatchKeyEvent(event);

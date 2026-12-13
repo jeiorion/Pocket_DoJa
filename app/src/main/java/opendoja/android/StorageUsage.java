@@ -112,7 +112,7 @@ final class StorageUsage {
 
             game.gameBytes += size(jam) + size(sibling(jam, ".jar"))
                     + size(sibling(jam, ".icon.png")) + size(sibling(jam, ".name.txt"));
-            game.saveBytes += size(sibling(jam, ".sp")) + size(sibling(jam, ".sp.orig"))
+            game.saveBytes += size(sibling(jam, ".sp")) + size(sibling(jam, ".sp.orig")) + size(sibling(jam, SaveBaseline.SUFFIX))
                     + size(sibling(jam, ".sp.undo"))
                     + size(new File(new File(gamesDir, "sp"), base + ".sp"));
             addCache(game, sibling(jam, ".dex"));
@@ -327,6 +327,67 @@ final class StorageUsage {
         }
         int idx = path.indexOf("/Android/data/");
         return idx >= 0 ? path.substring(idx + 1) : path;
+    }
+
+    static long sizeOf(File f) {
+        return size(f);
+    }
+
+    /** Bytes of a game's save files (scratchpad, undo copy and baseline). */
+    static long saveBytesFor(File jam) {
+        return size(sibling(jam, ".sp")) + size(sibling(jam, ".sp.undo"))
+                + size(sibling(jam, SaveBaseline.LEGACY_SUFFIX))
+                + size(sibling(jam, SaveBaseline.SUFFIX));
+    }
+
+    /**
+     * The SD_BIND folders of a game that no other installed game maps to.
+     * Folders are named after AppName/CPName, so two versions of a game can
+     * share one; a shared folder is left alone.
+     */
+    static List<File> sdFoldersOnlyFor(Context context, File jam) {
+        File sdRoot = sdBindRoot(context);
+        List<File> mine = new ArrayList<>();
+        for (String name : sdFolderNames(jam)) {
+            File sd = new File(sdRoot, name);
+            if (sd.isDirectory() && !mine.contains(sd)) {
+                mine.add(sd);
+            }
+        }
+        if (mine.isEmpty()) {
+            return mine;
+        }
+        File[] jams = JamAssets.gamesDir(context)
+                .listFiles((dir, n) -> n.toLowerCase(Locale.ROOT).endsWith(".jam"));
+        if (jams != null) {
+            for (File other : jams) {
+                if (other.getName().equals(jam.getName())) {
+                    continue;
+                }
+                for (String name : sdFolderNames(other)) {
+                    mine.remove(new File(sdRoot, name));
+                }
+            }
+        }
+        return mine;
+    }
+
+    private static Set<String> sdFolderNames(File jam) {
+        Set<String> names = new HashSet<>();
+        Properties props;
+        try {
+            props = JamMetadataResolver.loadJamProperties(jam.toPath());
+        } catch (Exception e) {
+            return names;
+        }
+        for (String key : new String[]{trim(props.getProperty("AppName")),
+                trim(props.getProperty("CPName"))}) {
+            String dirName = key == null ? null : DoJaStorageHost.sanitizeDirectoryName(key);
+            if (dirName != null) {
+                names.add(dirName);
+            }
+        }
+        return names;
     }
 
     private static File sibling(File jam, String ext) {

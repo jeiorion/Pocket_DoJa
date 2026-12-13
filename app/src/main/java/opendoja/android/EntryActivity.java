@@ -80,7 +80,7 @@ private static volatile Thread gameThread;
     public static volatile boolean gameReady = false;
     private static volatile Thread exitThread;
     private volatile boolean gameStopped;
-    private android.app.AlertDialog gameMenu;
+    private android.app.Dialog gameMenu;
     private static final java.util.concurrent.CountDownLatch exitLatch = new java.util.concurrent.CountDownLatch(1);
     private static volatile boolean exitInProgress = false;
     // Audio-handle generation of the game launched by this activity; exit
@@ -110,6 +110,7 @@ private static volatile Thread gameThread;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        AppStyle.applyTheme(this);
         super.onCreate(savedInstanceState);
         // Keep the shipping defaults consistent even for direct game launches.
         DisplayActivity.applyShippingDefaults(this);
@@ -290,6 +291,30 @@ private static volatile Thread gameThread;
     }
 
     /** BACK menu: toggle the on-screen keypad, or quit the game back to HomeActivity. */
+    /** Lets the player pick this game's control scheme, or follow the default. */
+    private void showSchemePicker() {
+        if (surfaceView == null) {
+            return;
+        }
+        java.util.List<ControlSchemes.Scheme> list = ControlSchemes.all(this);
+        String choice = ControlSchemes.gameChoice(this, gameId);
+        ControlSchemes.Scheme fallback = ControlSchemes.find(this, ControlSchemes.defaultId(this));
+        String[] labels = new String[list.size() + 1];
+        labels[0] = getString(R.string.scheme_follow_default,
+                fallback != null ? fallback.name : "");
+        int selected = 0;
+        for (int i = 0; i < list.size(); i++) {
+            labels[i + 1] = list.get(i).name;
+            if (list.get(i).id.equals(choice)) {
+                selected = i + 1;
+            }
+        }
+        new SettingsUi(this).choose(getString(R.string.control_scheme), labels, selected, which -> {
+            ControlSchemes.setForGame(this, gameId, which == 0 ? null : list.get(which - 1).id);
+            surfaceView.invalidateControlScheme();
+        });
+    }
+
     private void showGameMenu() {
         if (gameMenu != null && gameMenu.isShowing()) {
             return;
@@ -301,124 +326,31 @@ private static volatile Thread gameThread;
             return;
         }
         boolean keypadShown = surfaceView.isKeypadVisible();
-
-        float density = getResources().getDisplayMetrics().density;
-        int pad = (int) (16 * density);
-        int btnPadH = (int) (12 * density);
-        int btnPadV = (int) (10 * density);
-        int corner = (int) (8 * density);
-        int minHeight = (int) (48 * density);
-
-        android.graphics.drawable.GradientDrawable normalBg = new android.graphics.drawable.GradientDrawable();
-        normalBg.setColor(0xFF3A3A3A);
-        normalBg.setCornerRadius(corner);
-        android.graphics.drawable.GradientDrawable pressedBg = new android.graphics.drawable.GradientDrawable();
-        pressedBg.setColor(0xFF5A5A5A);
-        pressedBg.setCornerRadius(corner);
-
-        android.widget.LinearLayout root = new android.widget.LinearLayout(this);
-        root.setOrientation(android.widget.LinearLayout.VERTICAL);
-        root.setPadding(pad, pad, pad, pad);
-
-        android.widget.CheckBox hideCheck = new android.widget.CheckBox(this);
-        hideCheck.setText(R.string.hide_keypad);
-        hideCheck.setChecked(!keypadShown);
-        hideCheck.setTextSize(16f);
-        hideCheck.setTypeface(null, android.graphics.Typeface.BOLD);
-        hideCheck.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        hideCheck.setMinHeight(minHeight);
-        hideCheck.setPadding(btnPadH, btnPadV, btnPadH, btnPadV);
-        hideCheck.setBackground(normalBg);
-        hideCheck.setOnTouchListener((v, e) -> {
-            if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) v.setBackground(pressedBg);
-            else if (e.getAction() == android.view.MotionEvent.ACTION_UP || e.getAction() == android.view.MotionEvent.ACTION_CANCEL) v.setBackground(normalBg);
-            return false;
+        SettingsUi ui = new SettingsUi(this);
+        SettingsUi.Sheet sheet = ui.openSheet(getString(R.string.game_menu));
+        ui.sheetSwitch(sheet, getString(R.string.hide_keypad), !keypadShown, hide -> {
+            surfaceView.setKeypadVisible(!hide);
+            persistHideKeypad(hide);
         });
-        hideCheck.setOnCheckedChangeListener((cb, isChecked) -> {
-            surfaceView.setKeypadVisible(!isChecked);
-            persistHideKeypad(isChecked);
-        });
-        root.addView(hideCheck);
-
-        android.widget.TextView editButtons = new android.widget.TextView(this);
-        editButtons.setText(R.string.edit_buttons);
-        editButtons.setTextSize(16f);
-        editButtons.setTypeface(null, android.graphics.Typeface.BOLD);
-        editButtons.setGravity(android.view.Gravity.CENTER);
-        editButtons.setMinHeight(minHeight);
-        editButtons.setPadding(btnPadH, btnPadV, btnPadH, btnPadV);
-        editButtons.setBackground(normalBg);
-        editButtons.setOnTouchListener((v, e) -> {
-            if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) v.setBackground(pressedBg);
-            else if (e.getAction() == android.view.MotionEvent.ACTION_UP || e.getAction() == android.view.MotionEvent.ACTION_CANCEL) v.setBackground(normalBg);
-            return false;
-        });
-        editButtons.setOnClickListener(v -> {
+        ui.sheetRow(sheet, getString(R.string.edit_buttons), null, SettingsUi.TEXT, () -> {
             if (gameMenu != null) gameMenu.dismiss();
             startButtonEditing();
         });
-        android.widget.LinearLayout.LayoutParams editLp = new android.widget.LinearLayout.LayoutParams(
-                android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
-        editLp.topMargin = pad / 2;
-        root.addView(editButtons, editLp);
-
-        android.widget.TextView screenshot = new android.widget.TextView(this);
-        screenshot.setText(R.string.take_screenshot);
-        screenshot.setTextSize(16f);
-        screenshot.setTypeface(null, android.graphics.Typeface.BOLD);
-        screenshot.setGravity(android.view.Gravity.CENTER);
-        screenshot.setMinHeight(minHeight);
-        screenshot.setPadding(btnPadH, btnPadV, btnPadH, btnPadV);
-        screenshot.setBackground(normalBg);
-        screenshot.setOnTouchListener((v, e) -> {
-            if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) v.setBackground(pressedBg);
-            else if (e.getAction() == android.view.MotionEvent.ACTION_UP || e.getAction() == android.view.MotionEvent.ACTION_CANCEL) v.setBackground(normalBg);
-            return false;
+        ui.sheetRow(sheet, getString(R.string.control_scheme), null, SettingsUi.TEXT, () -> {
+            if (gameMenu != null) gameMenu.dismiss();
+            showSchemePicker();
         });
-        screenshot.setOnClickListener(v -> {
+        ui.sheetRow(sheet, getString(R.string.take_screenshot), null, SettingsUi.TEXT, () -> {
             if (gameMenu != null) gameMenu.dismiss();
             takeScreenshot();
         });
-        android.widget.LinearLayout.LayoutParams shotLp = new android.widget.LinearLayout.LayoutParams(
-                android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
-        shotLp.topMargin = pad / 2;
-        root.addView(screenshot, shotLp);
-
-        android.graphics.drawable.GradientDrawable exitNormalBg = new android.graphics.drawable.GradientDrawable();
-        exitNormalBg.setColor(0xFF3A3A3A);
-        exitNormalBg.setCornerRadius(corner);
-        android.graphics.drawable.GradientDrawable exitPressedBg = new android.graphics.drawable.GradientDrawable();
-        exitPressedBg.setColor(0xFF5A5A5A);
-        exitPressedBg.setCornerRadius(corner);
-
-        android.widget.TextView exit = new android.widget.TextView(this);
-        exit.setText(R.string.exit_game);
-        exit.setTextSize(16f);
-        exit.setTypeface(null, android.graphics.Typeface.BOLD);
-        exit.setGravity(android.view.Gravity.CENTER);
-        exit.setMinHeight(minHeight);
-        exit.setPadding(btnPadH, btnPadV, btnPadH, btnPadV);
-        exit.setBackground(exitNormalBg);
-        exit.setOnTouchListener((v, e) -> {
-            if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) v.setBackground(exitPressedBg);
-            else if (e.getAction() == android.view.MotionEvent.ACTION_UP || e.getAction() == android.view.MotionEvent.ACTION_CANCEL) v.setBackground(exitNormalBg);
-            return false;
-        });
-        exit.setOnClickListener(v -> {
+        ui.sheetRow(sheet, getString(R.string.exit_game), null, ui.dangerColor(), () -> {
             if (gameMenu != null) gameMenu.dismiss();
             exitGame();
         });
-android.widget.LinearLayout.LayoutParams exitLp = new android.widget.LinearLayout.LayoutParams(
-                android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
-        exitLp.topMargin = pad / 2;
-        root.addView(exit, exitLp);
-
-        gameMenu = new android.app.AlertDialog.Builder(this)
-                .setTitle(R.string.game_menu)
-                .setView(root)
-                .setOnDismissListener(dialog -> gameMenu = null)
-                .create();
-        gameMenu.show();
+        gameMenu = sheet.dialog;
+        gameMenu.setOnDismissListener(dialog -> gameMenu = null);
+        ui.showSheet(sheet, null);
     }
 
     /**
@@ -1406,35 +1338,42 @@ android.widget.LinearLayout.LayoutParams exitLp = new android.widget.LinearLayou
             String base = stripExtension(jam.getName());
             File spFile = new File(jam.getParentFile(), base + ".sp");
             File spCandidate = new File(new File(jam.getParentFile(), "sp"), base + ".sp");
-            File spOrig = new File(jam.getParentFile(), base + ".sp.orig");
             if (!spFile.exists()) {
                 if (spCandidate.exists()) {
                     copyFileQuietly(spCandidate, spFile);
                     deleteFileQuietly(new File(spFile.getAbsolutePath() + ".undo"));
                 }
             }
-            // Keep a pristine baseline. Prefer the bundled sp/ copy; otherwise capture the
-            // current file once so a later corruption can still be rolled back.
-            if (!spOrig.exists()) {
-                File seed = spCandidate.exists() ? spCandidate : (spFile.exists() ? spFile : null);
-                if (seed != null) {
-                    copyFileQuietly(seed, spOrig);
+            // Keep a pristine baseline for "Reset Game Data". A bundled sp/ copy already
+            // is one, so only capture the current file (once, compressed) when there is
+            // none, so a later corruption can still be rolled back.
+            File gamesDir = jam.getParentFile();
+            SaveBaseline.migrate(gamesDir, base);
+            if (!spCandidate.exists() && spFile.exists()
+                    && !SaveBaseline.exists(gamesDir, base)) {
+                try {
+                    SaveBaseline.create(spFile, gamesDir, base);
+                } catch (IOException e) {
+                    opendoja.host.OpenDoJaLog.warn(EntryActivity.class,
+                            "could not store save baseline: " + e);
                 }
             }
+            long baselineLength = spCandidate.exists() ? spCandidate.length()
+                    : SaveBaseline.length(gamesDir, base);
             // A DoJa scratchpad never changes size (writes are bounded in place), so a size
             // change means the file was corrupted (torn write / bad layout / truncation).
             // Titles gate their offline boot on flags inside it (e.g. Touhou's "deluxe" and
             // update bytes), so a corrupt file makes them demand a network check and show a
             // generic "communication error" until the .sp is replaced. Do not wipe the save
             // silently: ask first.
-            if (spFile.exists() && spOrig.exists() && spFile.length() != spOrig.length()) {
+            if (spFile.exists() && baselineLength >= 0 && spFile.length() != baselineLength) {
                 // A size change is NOT a reliable corruption signal: titles that do not declare
                 // a scratchpad size may grow the file legitimately, and blocking the launch on a
                 // dialog here looked like a black/stuck load. Only log; the user can use
                 // "Reset Game Data" from the game list if a title actually misbehaves.
                 opendoja.host.OpenDoJaLog.warn(EntryActivity.class,
                         "scratchpad " + spFile.getName() + " size " + spFile.length()
-                                + " differs from pristine " + spOrig.length() + " (not resetting automatically)");
+                                + " differs from pristine " + baselineLength + " (not resetting automatically)");
             }
             File jar = opendoja.host.JamGameJarLocator.locate(java.nio.file.Paths.get(jam.getAbsolutePath())).toFile();
             try {

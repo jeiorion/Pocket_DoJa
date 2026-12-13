@@ -7,8 +7,35 @@
         grid, top bar, whole settings list). Replace it with a blue outline.
         Containers that should never show a section-sized highlight opt out via
         FocusHighlight.disable().
+
+        alertDialogTheme gives every AlertDialog the library's card look
+        instead of the old Theme.Black dialogs. AppStyle.applyTheme() picks the
+        dark variant for the Midnight theme.
     -->
     <style name="AppTheme" parent="@android:style/Theme.Black.NoTitleBar.Fullscreen">
         <item name="android:selectableItemBackground">@drawable/focus_highlight</item>
+        <item name="android:alertDialogTheme">@style/AppDialog</item>
+    </style>
+
+    <style name="AppTheme.Dark">
+        <item name="android:alertDialogTheme">@style/AppDialog.Dark</item>
+    </style>
+
+    <style name="AppDialog" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/dialog_card_light</item>
+        <item name="android:colorAccent">#FF2A2E36</item>
+        <item name="android:textColorPrimary">#FF1A1A1A</item>
+        <item name="android:textColorSecondary">#FF5F6670</item>
+        <item name="android:colorControlActivated">#FF2A2E36</item>
+        <item name="android:backgroundDimAmount">0.5</item>
+    </style>
+
+    <style name="AppDialog.Dark" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/dialog_card_dark</item>
+        <item name="android:colorAccent">#FFFFD600</item>
+        <item name="android:textColorPrimary">#FFFFFFFF</item>
+        <item name="android:textColorSecondary">#FFB0BEC5</item>
+        <item name="android:colorControlActivated">#FFFFD600</item>
+        <item name="android:backgroundDimAmount">0.5</item>
     </style>
 </resources>

@@ -167,20 +167,9 @@ public class HomeActivity extends Activity {
 
     // The pixel font is loaded once per process. createFromAsset parses the
     // TTF on every call, so caching avoids re-parsing per game-list row.
-    private static android.graphics.Typeface pixelifyBold;
-    private static android.graphics.Typeface pixelifyRegular;
 
-    private static synchronized android.graphics.Typeface pixelifyTypeface(android.content.Context context, boolean bold) {
-        if (bold) {
-            if (pixelifyBold == null) {
-                pixelifyBold = android.graphics.Typeface.createFromAsset(context.getAssets(), "fonts/PixelifySans-Bold.ttf");
-            }
-            return pixelifyBold;
-        }
-        if (pixelifyRegular == null) {
-            pixelifyRegular = android.graphics.Typeface.createFromAsset(context.getAssets(), "fonts/PixelifySans-Regular.ttf");
-        }
-        return pixelifyRegular;
+    private static android.graphics.Typeface pixelifyTypeface(android.content.Context context, boolean bold) {
+        return AppStyle.pixel(context, bold);
     }
 
     private ScrollView gameScrollView;
@@ -223,7 +212,9 @@ public class HomeActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        AppStyle.applyTheme(this);
         super.onCreate(savedInstanceState);
+        trimOversizedLogs();
         // Tapping the launcher icon while the app's task already exists makes
         // Android push another HomeActivity on top of the current screen (for
         // example a hibernating game) with LAUNCH_MULTIPLE. Reopening from
@@ -292,7 +283,7 @@ public class HomeActivity extends Activity {
 
         emptyView = new TextView(this);
         emptyView.setText("No installed games\nUse the top-right menu to Import .JAM");
-        emptyView.setTextColor(0xFFBBBBBB);
+        emptyView.setTextColor(themeTextColor());
         emptyView.setTextSize(15f);
         emptyView.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams emptyParams = matchWrap();
@@ -778,23 +769,7 @@ public class HomeActivity extends Activity {
     }
 
     private int[] getTopBarGradientColors(String theme) {
-        switch (theme) {
-            case "flow-dream":
-                // Pink gradient for Flow Dream
-                return new int[]{0xFFF8BBD0, 0xFFF48FB1, 0xFFEC407A};
-            case "flow-azure":
-                // Light blue gradient for Flow Azure
-                return new int[]{0xFFB3E5FC, 0xFF81D4FA, 0xFF4FC3F7};
-            case "flow-green":
-                // Light tea green gradient for Flow Green
-                return new int[]{0xFFDCEDC8, 0xFFC5E1A5, 0xFFAED581};
-            case "flow-midnight":
-                // Dark grey/midnight gradient for Flow Midnight
-                return new int[]{0xFF37474F, 0xFF263238, 0xFF1A2327};
-            default:
-                // White/light gradient for Flow
-                return new int[]{0xFFFFFFFF, 0xFFF5F5F5, 0xFFEEEEEE};
-        }
+        return AppStyle.barColors(theme);
     }
 
     private void initStatusIndicators() {
@@ -1427,10 +1402,8 @@ public class HomeActivity extends Activity {
         menu.setOrientation(LinearLayout.VERTICAL);
         menu.setMinimumWidth(dp(180));
         menu.setPadding(dp(4), dp(4), dp(4), dp(4));
-        GradientDrawable panel = new GradientDrawable();
-        panel.setColor(0xF020242E);
-        panel.setCornerRadius(dp(8));
-        menu.setBackground(panel);
+        AppStyle.Palette pal = AppStyle.palette(this);
+        menu.setBackground(AppStyle.card(pal, dp(10), Math.max(1, dp(1))));
 
         for (int i : MENU_DISPLAY_ORDER) {
             if (i >= menuItems.length) {
@@ -1444,8 +1417,9 @@ public class HomeActivity extends Activity {
             String label = menuItems[i];
             TextView item = new TextView(this);
             item.setText(label);
-            item.setTextColor(0xFFE8E8E8);
-            item.setTextSize(16f);
+            item.setTextColor(pal.text);
+            item.setTypeface(AppStyle.pixel(this, false));
+            item.setTextSize(17f);
             item.setGravity(Gravity.CENTER_VERTICAL);
             item.setPadding(dp(18), dp(14), dp(18), dp(14));
             item.setClickable(true);
@@ -1456,7 +1430,8 @@ public class HomeActivity extends Activity {
             item.setOnFocusChangeListener((v, hasFocus) -> {
                 if (hasFocus) {
                     GradientDrawable focused = new GradientDrawable();
-                    focused.setColor(0x663080FF);
+                    focused.setColor(0x33FFD600);
+                    focused.setStroke(dp(3), AppStyle.SELECT);
                     focused.setCornerRadius(dp(6));
                     v.setBackground(focused);
                 } else {
@@ -1464,7 +1439,7 @@ public class HomeActivity extends Activity {
                 }
             });
             item.setForeground(new RippleDrawable(
-                    ColorStateList.valueOf(0x2FFFFFFF), null, null));
+                    ColorStateList.valueOf(pal.pressed), null, null));
             item.setOnClickListener(v -> {
                 if (menuPopup != null) {
                     menuPopup.dismiss();
@@ -1948,6 +1923,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         content.setPadding(dp(16), dp(16), dp(16), dp(16));
 
         android.graphics.Typeface regular = pixelifyTypeface(this, false);
+        AppStyle.Palette pal = AppStyle.palette(this);
 
         TextView title = new TextView(this);
         String versionName = "1.2.0"; // this one doesn't matter, it uses PackageManager versionName.
@@ -1958,7 +1934,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         title.setText("About Pocket DoJa (" + versionName + ")");
         title.setTypeface(regular);
         title.setTextSize(18f);
-        title.setTextColor(0xFFE0E0E0);
+        title.setTextColor(pal.text);
         content.addView(title);
     // About section for Pocket Doja
         TextView body = new TextView(this);
@@ -1975,7 +1951,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                 "If you enjoy Pocket DoJa and would like to support its continued development, you can make a voluntary donation using one of the options below.\n\n");
         body.setTypeface(regular);
         body.setTextSize(15f);
-        body.setTextColor(0xFFE0E0E0);
+        body.setTextColor(pal.text);
         content.addView(body);
 
         // PayPal row
@@ -1984,12 +1960,12 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         TextView paypalLabel = new TextView(this);
         paypalLabel.setText("PayPal: ");
         paypalLabel.setTypeface(regular);
-        paypalLabel.setTextColor(0xFFE0E0E0);
+        paypalLabel.setTextColor(pal.text);
         paypalLabel.setTextSize(15f);
         TextView paypalLink = new TextView(this);
         paypalLink.setText("https://www.paypal.com/ncp/payment/CCLQWPK38LFB4");
         paypalLink.setTypeface(regular);
-        paypalLink.setTextColor(0xFF4FC3F7);
+        paypalLink.setTextColor(pal.ink);
         paypalLink.setTextSize(15f);
         paypalLink.setOnClickListener(v -> {
             android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(android.content.Context.CLIPBOARD_SERVICE);
@@ -2005,7 +1981,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         cryptoInfo.setText("\nCryptocurrency:\nNetwork: ETH, BSC(BEP-20), and POLYGON based networks are supported!\nCurrency: USDT, BNB, ETH, and POLYGON accepted\n");
         cryptoInfo.setTypeface(regular);
         cryptoInfo.setTextSize(15f);
-        cryptoInfo.setTextColor(0xFFE0E0E0);
+        cryptoInfo.setTextColor(pal.text);
         content.addView(cryptoInfo);
 
         // Wallet address row
@@ -2014,12 +1990,12 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         TextView walletLabel = new TextView(this);
         walletLabel.setText("Wallet address: ");
         walletLabel.setTypeface(regular);
-        walletLabel.setTextColor(0xFFE0E0E0);
+        walletLabel.setTextColor(pal.text);
         walletLabel.setTextSize(15f);
         TextView walletAddr = new TextView(this);
         walletAddr.setText("0xB3Edf36f3654779ACdE275744a8cC31C37BE9d6c");
         walletAddr.setTypeface(regular);
-        walletAddr.setTextColor(0xFF4FC3F7);
+        walletAddr.setTextColor(pal.ink);
         walletAddr.setTextSize(15f);
         walletAddr.setOnClickListener(v -> {
             android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(android.content.Context.CLIPBOARD_SERVICE);
@@ -2054,7 +2030,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                 "Unofficial forks are not necessarily affiliated with or endorsed by the original Pocket DoJa project.");
         footer.setTypeface(regular);
         footer.setTextSize(15f);
-        footer.setTextColor(0xFFE0E0E0);
+        footer.setTextColor(pal.text);
         content.addView(footer);
 
         scroll.addView(content);
@@ -2978,6 +2954,24 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         return row;
     }
 
+    /**
+     * Versions before the log cap let the debug log grow without limit, and the
+     * file stayed behind after debugging was turned off. Move any oversized log
+     * aside (and drop it) once per start, off the main thread.
+     */
+    private void trimOversizedLogs() {
+        final java.io.File external = getExternalFilesDir(null);
+        final java.io.File internal = getFilesDir();
+        new Thread(() -> {
+            if (external != null) {
+                opendoja.host.CappedLogStream.trimIfOversized(
+                        new java.io.File(external, "pocketdoja-log.txt"));
+            }
+            opendoja.host.CappedLogStream.trimIfOversized(
+                    new java.io.File(internal, "pocketdoja-log.txt"));
+        }, "log-trim").start();
+    }
+
     private void confirmResetGameData(GameEntry game) {
         new AlertDialog.Builder(this)
                 .setTitle(getString(R.string.reset_data_title))
@@ -2992,16 +2986,17 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         String base = stripExtension(jam.getName());
         File dir = jam.getParentFile();
         File sp = new File(dir, base + ".sp");
-        File orig = new File(dir, base + ".sp.orig");
         // Prefer the pristine import-time snapshot; fall back to the bundled sp/ copy.
-        File source = orig.exists() ? orig : new File(new File(dir, "sp"), base + ".sp");
-        if (!source.exists()) {
+        File bundled = new File(new File(dir, "sp"), base + ".sp");
+        if (!SaveBaseline.exists(dir, base) && !bundled.exists()) {
             Toast.makeText(this, getString(R.string.reset_data_unavailable), Toast.LENGTH_SHORT).show();
             return;
         }
         try {
-            java.nio.file.Files.copy(source.toPath(), sp.toPath(),
-                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            if (!SaveBaseline.restore(dir, base, sp)) {
+                java.nio.file.Files.copy(bundled.toPath(), sp.toPath(),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
             try {
                 java.nio.file.Files.deleteIfExists(new File(sp.getAbsolutePath() + ".undo").toPath());
             } catch (IOException ignored) {
@@ -3042,21 +3037,19 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(20), dp(16), dp(20), dp(16));
-        GradientDrawable panelBackground = new GradientDrawable();
-        panelBackground.setColor(0xF020242E);
-        panelBackground.setCornerRadius(dp(12));
-        panel.setBackground(panelBackground);
+        AppStyle.Palette pal = AppStyle.palette(this);
+        panel.setBackground(AppStyle.card(pal, dp(14), Math.max(1, dp(1))));
 
         TextView title = new TextView(this);
         title.setText(R.string.rename_title);
-        title.setTextColor(themeTextColor());
+        title.setTextColor(pal.text);
         title.setTextSize(20f);
-        title.setTypeface(null, Typeface.BOLD);
+        title.setTypeface(AppStyle.pixel(this, true));
         panel.addView(title, matchWrap());
 
         renameDisplay = new TextView(this);
         renameDisplay.setText(renameText);
-        renameDisplay.setTextColor(0xFFE8E8E8);
+        renameDisplay.setTextColor(pal.text);
         renameDisplay.setTextSize(18f);
         renameDisplay.setSingleLine(true);
         renameDisplay.setEllipsize(TextUtils.TruncateAt.END);
@@ -3227,20 +3220,67 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                     } else if (which == 8) {
                         pickSdDataFolder(game);
                     } else {
-                        File jam = game.jam;
-                        File jar = siblingFile(jam, ".jar");
-                        if (jam.exists()) jam.delete();
-                        if (jar != null && jar.exists()) jar.delete();
-                        File customIcon = new File(jam.getParentFile(), stripExtension(jam.getName()) + ".icon.png");
-                        if (customIcon.exists()) customIcon.delete();
-                        File nameFile = new File(jam.getParentFile(), stripExtension(jam.getName()) + ".name.txt");
-                        if (nameFile.exists()) nameFile.delete();
-                        LibraryStats.delete(jam);
-                        refreshGames();
+                        confirmRemoveGame(game);
                     }
                 })
                 .show();
     }
+    /**
+     * Asks before removing a game. Its conversion cache is always removed with
+     * it; the save and SD data are kept unless the box is ticked, so a game
+     * re-imported later picks up where it left off.
+     */
+    private void confirmRemoveGame(GameEntry game) {
+        File jam = game.jam;
+        java.util.List<File> sdFolders = StorageUsage.sdFoldersOnlyFor(this, jam);
+        long dataBytes = StorageUsage.saveBytesFor(jam);
+        for (File folder : sdFolders) {
+            dataBytes += StorageUsage.sizeOf(folder);
+        }
+        android.widget.CheckBox alsoData = new android.widget.CheckBox(this);
+        alsoData.setText(getString(R.string.remove_game_data,
+                android.text.format.Formatter.formatShortFileSize(this, dataBytes)));
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        android.widget.FrameLayout box = new android.widget.FrameLayout(this);
+        box.setPadding(pad, pad / 2, pad, 0);
+        box.addView(alsoData);
+        new AlertDialog.Builder(this)
+                .setTitle(game.displayName)
+                .setMessage(R.string.remove_game_message)
+                .setView(box)
+                .setPositiveButton(R.string.remove_game_confirm, (d, w) -> {
+                    removeGame(jam, alsoData.isChecked() ? sdFolders : null);
+                    refreshGames();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    /** Removes a game, its cache and, when {@code sdFolders} is non-null, its data. */
+    private void removeGame(File jam, java.util.List<File> sdFolders) {
+        File dir = jam.getParentFile();
+        String base = stripExtension(jam.getName());
+        String[] always = {".jam", ".jar", ".icon.png", ".name.txt", ".dex", ".jar.dex.ok",
+                ".jar.sjisfix.jar"};
+        String[] data = {".sp", ".sp.undo", SaveBaseline.LEGACY_SUFFIX, SaveBaseline.SUFFIX};
+        for (String suffix : always) {
+            File f = new File(dir, base + suffix);
+            if (f.exists()) f.delete();
+        }
+        deleteMatchingRecursive(new File(getCodeCacheDir(), "jam-dex"),
+                base.toLowerCase(java.util.Locale.ROOT));
+        LibraryStats.delete(jam);
+        if (sdFolders != null) {
+            for (String suffix : data) {
+                File f = new File(dir, base + suffix);
+                if (f.exists()) f.delete();
+            }
+            for (File folder : sdFolders) {
+                deleteRecursively(folder);
+            }
+        }
+    }
+
     private void startExportSave(GameEntry game) {
         // Built-in folder picker first: it is fully D-pad navigable. The
         // system CREATE_DOCUMENT screen is only a fallback for devices where
@@ -4556,7 +4596,8 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         }
         if (focused) {
             GradientDrawable highlight = new GradientDrawable();
-            highlight.setColor(0x663080FF);
+            highlight.setColor(0x33FFD600);
+            highlight.setStroke(dp(3), AppStyle.SELECT);
             highlight.setCornerRadius(dp(8));
             button.setForeground(highlight);
         } else {
@@ -4789,6 +4830,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                 if (name.equals(base + ".jam") || name.equals(base + ".jar")
                         || name.equals(base + ".sp") || name.equals(base + ".dex")
                         || name.equals(base + ".sp.undo") || name.equals(base + ".sp.orig")
+                        || name.equals(base + SaveBaseline.SUFFIX)
                         || name.equals(base + ".jar.dex.ok") || name.equals(base + ".jar.sjisfix.jar")) {
                     if (sibling.delete()) {
                         deleted++;

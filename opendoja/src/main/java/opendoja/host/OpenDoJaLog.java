@@ -1,7 +1,6 @@
 package opendoja.host;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.PrintStream;
 import java.util.Locale;
 import java.util.function.Supplier;
@@ -72,7 +71,7 @@ public final class OpenDoJaLog {
             try {
                 File parent = file.getParentFile();
                 if (parent != null) parent.mkdirs();
-                fileStream = new PrintStream(new FileOutputStream(file, append), true);
+                fileStream = new PrintStream(new CappedLogStream(file, append), true);
                 fileLoggingEnabled = true;
             } catch (Exception ignored) {
                 fileStream = null;

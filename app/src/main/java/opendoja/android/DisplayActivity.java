@@ -2,13 +2,9 @@ package opendoja.android;
 
 import android.app.Activity;
 import android.content.SharedPreferences;
-import android.graphics.Typeface;
 import android.os.Bundle;
-import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -67,11 +63,15 @@ public class DisplayActivity extends Activity {
     private boolean pendingUseSystem;
     private String pendingLanguage;
 
-    private final List<OptionRow> orientationRows = new ArrayList<>();
-    private final List<OptionRow> modeRows = new ArrayList<>();
-    private final List<OptionRow> gameDisplayRows = new ArrayList<>();
-    private final List<OptionRow> filterRows = new ArrayList<>();
-    private final List<OptionRow> debugRows = new ArrayList<>();
+    private static final int PAGE_MAIN = 0;
+    private static final int PAGE_DISPLAY = 1;
+    private static final int PAGE_CONTROLS = 2;
+    private static final int PAGE_SYSTEM = 3;
+    private static final int PAGE_SCHEMES = 4;
+
+    private SettingsUi ui;
+    private boolean perGame;
+    private int currentPage = PAGE_MAIN;
 
     /**
      * Applies the shipping defaults once. Preference files survive app updates,
@@ -123,11 +123,12 @@ public class DisplayActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        AppStyle.applyTheme(this);
         super.onCreate(savedInstanceState);
         applyShippingDefaults(this);
         prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         gameId = getIntent() != null ? getIntent().getStringExtra("gameId") : null;
-        boolean perGame = gameId != null && !gameId.isEmpty();
+        perGame = gameId != null && !gameId.isEmpty();
 
         if (perGame) {
             pendingOrientation = prefs.getString(gameId + "_" + KEY_ORIENTATION, INHERIT);
@@ -159,390 +160,400 @@ public class DisplayActivity extends Activity {
         pendingUseSystem = prefs.getBoolean(LocaleHelper.KEY_USE_SYSTEM_LANGUAGE, true);
         pendingLanguage = prefs.getString(LocaleHelper.KEY_LANGUAGE, "en");
 
-        float density = getResources().getDisplayMetrics().density;
-        int pad = (int) (16 * density);
-
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(pad, pad, pad, pad);
-
-        TextView title = new TextView(this);
-        title.setText(perGame ? "Settings: " + gameId : getString(R.string.menu_settings));
-        title.setTextSize(24f);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        root.addView(title, matchWrap());
-
-        TextView section1 = new TextView(this);
-        section1.setText(R.string.orientation);
-        section1.setTextSize(18f);
-        section1.setTypeface(Typeface.DEFAULT_BOLD);
-        section1.setPadding(0, pad, 0, pad / 2);
-        root.addView(section1, matchWrap());
-
+        ui = new SettingsUi(this);
+        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(SettingsUi.BG));
         if (perGame) {
-            addOptionGroup(root, orientationRows,
-                    new String[]{getString(R.string.inherit_global), getString(R.string.portrait), getString(R.string.landscape), getString(R.string.portrait_reverse), getString(R.string.landscape_reverse)},
-                    new String[]{INHERIT, ORIENTATION_PORTRAIT, ORIENTATION_LANDSCAPE, ORIENTATION_PORTRAIT_REV, ORIENTATION_LANDSCAPE_REV},
-                    pendingOrientation,
-                    value -> pendingOrientation = value);
+            showDisplayPage();
         } else {
-            addOptionGroup(root, orientationRows,
-                    new String[]{getString(R.string.portrait), getString(R.string.landscape), getString(R.string.portrait_reverse), getString(R.string.landscape_reverse)},
-                    new String[]{ORIENTATION_PORTRAIT, ORIENTATION_LANDSCAPE, ORIENTATION_PORTRAIT_REV, ORIENTATION_LANDSCAPE_REV},
-                    pendingOrientation,
-                    value -> pendingOrientation = value);
+            showMainPage();
         }
+    }
 
-        TextView section2 = new TextView(this);
-        section2.setText(R.string.game_screen);
-        section2.setTextSize(18f);
-        section2.setTypeface(Typeface.DEFAULT_BOLD);
-        section2.setPadding(0, pad, 0, pad / 2);
-        root.addView(section2, matchWrap());
+    @Override
+    public void onBackPressed() {
+        goBack();
+    }
 
-        if (perGame) {
-            addOptionGroup(root, modeRows,
-                    new String[]{getString(R.string.inherit_global), getString(R.string.original), getString(R.string.full_screen)},
-                    new String[]{INHERIT, MODE_ORIGINAL, MODE_FULLSCREEN},
-                    pendingMode,
-                    value -> pendingMode = value);
+    /** Sub-pages return to the category list; leaving the list saves. */
+    private void goBack() {
+        if (currentPage == PAGE_SCHEMES) {
+            showControlsPage();
+        } else if (currentPage != PAGE_MAIN && !perGame) {
+            showMainPage();
         } else {
-            addOptionGroup(root, modeRows,
-                    new String[]{getString(R.string.original), getString(R.string.full_screen)},
-                    new String[]{MODE_ORIGINAL, MODE_FULLSCREEN},
-                    pendingMode,
-                    value -> pendingMode = value);
+            commitAndFinish();
         }
+    }
 
-        TextView sectionGameDisplay = new TextView(this);
-        sectionGameDisplay.setText(R.string.game_display);
-        sectionGameDisplay.setTextSize(18f);
-        sectionGameDisplay.setTypeface(Typeface.DEFAULT_BOLD);
-        sectionGameDisplay.setPadding(0, pad, 0, pad / 2);
-        root.addView(sectionGameDisplay, matchWrap());
+    // ---- pages ----
+
+    private void showMainPage() {
+        int returningFrom = currentPage;
+        currentPage = PAGE_MAIN;
+        SettingsUi.Page page = ui.page(getString(R.string.menu_settings), this::goBack);
+        LinearLayout group = ui.group(page.content);
+        SettingsUi.Row display = ui.categoryRow(group, SettingsUi.Icon.DISPLAY,
+                getString(R.string.settings_display), getString(R.string.settings_display_sub),
+                this::showDisplayPage);
+        SettingsUi.Row controls = ui.categoryRow(group, SettingsUi.Icon.CONTROLS,
+                getString(R.string.settings_controls), getString(R.string.settings_controls_sub),
+                this::showControlsPage);
+        ui.categoryRow(group, SettingsUi.Icon.APPEARANCE,
+                getString(R.string.menu_theme), getString(R.string.settings_appearance_sub),
+                () -> startActivity(new android.content.Intent(this, ThemeActivity.class)));
+        SettingsUi.Row system = ui.categoryRow(group, SettingsUi.Icon.SYSTEM,
+                getString(R.string.settings_system), getString(R.string.settings_system_sub),
+                this::showSystemPage);
+        ui.categoryRow(group, SettingsUi.Icon.STORAGE,
+                getString(R.string.storage_open), getString(R.string.settings_storage_sub),
+                () -> startActivity(new android.content.Intent(this, StorageActivity.class)));
+        View focus = returningFrom == PAGE_DISPLAY ? display.view
+                : returningFrom == PAGE_CONTROLS ? controls.view
+                : returningFrom == PAGE_SYSTEM ? system.view
+                : display.view;
+        show(page, focus);
+    }
+
+    private void showDisplayPage() {
+        currentPage = PAGE_DISPLAY;
+        String title = perGame
+                ? getString(R.string.menu_settings) + ": " + gameId
+                : getString(R.string.settings_display);
+        SettingsUi.Page page = ui.page(title, this::goBack);
+        LinearLayout content = page.content;
+
+        ui.sectionLabel(content, getString(R.string.settings_section_picture));
+        LinearLayout picture = ui.group(content);
+        List<Runnable> refreshers = new ArrayList<>();
+        refreshers.add(choiceRow(picture, getString(R.string.orientation),
+                withInherit(getString(R.string.portrait), getString(R.string.landscape),
+                        getString(R.string.portrait_reverse), getString(R.string.landscape_reverse)),
+                withInheritValue(ORIENTATION_PORTRAIT, ORIENTATION_LANDSCAPE,
+                        ORIENTATION_PORTRAIT_REV, ORIENTATION_LANDSCAPE_REV),
+                () -> pendingOrientation, v -> pendingOrientation = v));
+        refreshers.add(choiceRow(picture, getString(R.string.game_screen),
+                withInherit(getString(R.string.original), getString(R.string.full_screen)),
+                withInheritValue(MODE_ORIGINAL, MODE_FULLSCREEN),
+                () -> pendingMode, v -> pendingMode = v));
+        refreshers.add(choiceRow(picture, getString(R.string.game_display),
+                withInherit(getString(R.string.fill_screen), getString(R.string.scale_to_fit)),
+                withInheritValue(GAME_DISPLAY_FILL, GAME_DISPLAY_FIT),
+                () -> pendingGameDisplay, v -> pendingGameDisplay = v));
+        refreshers.add(choiceRow(picture, getString(R.string.filter),
+                withInherit(getString(R.string.filter_none), getString(R.string.filter_scanlines),
+                        getString(R.string.filter_lcd_grid), getString(R.string.filter_crt),
+                        getString(R.string.filter_dot_matrix), getString(R.string.filter_gameboy),
+                        getString(R.string.filter_sepia), getString(R.string.filter_grayscale)),
+                withInheritValue(GameFilters.IDS),
+                () -> pendingFilter, v -> pendingFilter = v));
 
         if (perGame) {
-            addOptionGroup(root, gameDisplayRows,
-                    new String[]{getString(R.string.inherit_global), getString(R.string.fill_screen), getString(R.string.scale_to_fit)},
-                    new String[]{INHERIT, GAME_DISPLAY_FILL, GAME_DISPLAY_FIT},
-                    pendingGameDisplay,
-                    value -> pendingGameDisplay = value);
-        } else {
-            addOptionGroup(root, gameDisplayRows,
-                    new String[]{getString(R.string.fill_screen), getString(R.string.scale_to_fit)},
-                    new String[]{GAME_DISPLAY_FILL, GAME_DISPLAY_FIT},
-                    pendingGameDisplay,
-                    value -> pendingGameDisplay = value);
-        }
-
-        // Display filter: global setting and per-game override.
-        TextView sectionFilter = new TextView(this);
-        sectionFilter.setText(R.string.filter);
-        sectionFilter.setTextSize(18f);
-        sectionFilter.setTypeface(Typeface.DEFAULT_BOLD);
-        sectionFilter.setPadding(0, pad, 0, pad / 2);
-        root.addView(sectionFilter, matchWrap());
-
-        String[] filterLabels = {
-                getString(R.string.filter_none),
-                getString(R.string.filter_scanlines),
-                getString(R.string.filter_lcd_grid),
-                getString(R.string.filter_crt),
-                getString(R.string.filter_dot_matrix),
-                getString(R.string.filter_gameboy),
-                getString(R.string.filter_sepia),
-                getString(R.string.filter_grayscale),
-        };
-        if (perGame) {
-            String[] labels = new String[filterLabels.length + 1];
-            String[] values = new String[GameFilters.IDS.length + 1];
-            labels[0] = getString(R.string.inherit_global);
-            values[0] = INHERIT;
-            System.arraycopy(filterLabels, 0, labels, 1, filterLabels.length);
-            System.arraycopy(GameFilters.IDS, 0, values, 1, GameFilters.IDS.length);
-            addOptionGroup(root, filterRows, labels, values,
-                    pendingFilter,
-                    value -> pendingFilter = value);
-        } else {
-            addOptionGroup(root, filterRows, filterLabels, GameFilters.IDS,
-                    pendingFilter,
-                    value -> pendingFilter = value);
-        }
-
-        if (!perGame) {
-            // FPS counter overlay (global): drawn on the game screen itself.
-            TextView sectionFps = new TextView(this);
-            sectionFps.setText(R.string.display_fps);
-            sectionFps.setTextSize(18f);
-            sectionFps.setTypeface(Typeface.DEFAULT_BOLD);
-            sectionFps.setPadding(0, pad, 0, pad / 2);
-            root.addView(sectionFps, matchWrap());
-
-            android.widget.CheckBox showFpsCb = new android.widget.CheckBox(this);
-            showFpsCb.setText(R.string.show_fps);
-            showFpsCb.setChecked(pendingShowFps);
-            showFpsCb.setOnCheckedChangeListener((b, checked) -> pendingShowFps = checked);
-            root.addView(showFpsCb, matchWrap());
-
-            android.widget.CheckBox hideBarsCb = new android.widget.CheckBox(this);
-            hideBarsCb.setText(R.string.hide_system_bars);
-            hideBarsCb.setChecked(pendingHideSystemBars);
-            hideBarsCb.setOnCheckedChangeListener((b, checked) -> pendingHideSystemBars = checked);
-            root.addView(hideBarsCb, matchWrap());
-
-            android.widget.CheckBox hardwareCb = new android.widget.CheckBox(this);
-            hardwareCb.setText(R.string.use_hardware_rendering);
-            hardwareCb.setChecked(pendingUseHardwareRenderer);
-            hardwareCb.setOnCheckedChangeListener((b, checked) ->
-                    pendingUseHardwareRenderer = checked);
-            root.addView(hardwareCb, matchWrap());
-
-            android.widget.CheckBox systemKeyboardCb = new android.widget.CheckBox(this);
-            systemKeyboardCb.setText(R.string.use_system_keyboard);
-            systemKeyboardCb.setChecked(pendingUseSystemKeyboard);
-            systemKeyboardCb.setOnCheckedChangeListener((b, checked) ->
-                    pendingUseSystemKeyboard = checked);
-            root.addView(systemKeyboardCb, matchWrap());
-
-            android.widget.Button storageBtn = new android.widget.Button(this);
-            storageBtn.setText(R.string.storage_open);
-            storageBtn.setOnClickListener(v ->
-                    startActivity(new android.content.Intent(this, StorageActivity.class)));
-            root.addView(storageBtn, matchWrap());
-
-            // Touch haptics for the on-screen controls: 0 = off.
-            TextView hapticLabel = new TextView(this);
-            hapticLabel.setTextSize(16f);
-            hapticLabel.setPadding(dp(12), dp(12), dp(12), 0);
-            hapticLabel.setText(getString(R.string.haptic_feedback_value,
-                    pendingHapticIntensity));
-            root.addView(hapticLabel, matchWrap());
-
-            android.widget.SeekBar hapticSeek = new android.widget.SeekBar(this);
-            hapticSeek.setMax(100);
-            hapticSeek.setProgress(pendingHapticIntensity);
-            hapticSeek.setPadding(dp(12), 0, dp(12), dp(4));
-            hapticSeek.setOnSeekBarChangeListener(
-                    new android.widget.SeekBar.OnSeekBarChangeListener() {
-                        @Override
-                        public void onProgressChanged(android.widget.SeekBar seekBar,
-                                                      int progress, boolean fromUser) {
-                            pendingHapticIntensity = progress;
-                            hapticLabel.setText(getString(
-                                    R.string.haptic_feedback_value, progress));
-                            // Do not vibrate while the finger is dragging: each
-                            // tick would restart the motor before it can spin
-                            // down, so the whole slider feels like one strong,
-                            // unchanging buzz. Preview after release instead.
-                            if (fromUser && !hapticDragging) {
-                                ButtonHaptics.tick(DisplayActivity.this, progress);
-                            }
-                        }
-
-                        @Override
-                        public void onStartTrackingTouch(android.widget.SeekBar seekBar) {
-                            hapticDragging = true;
-                        }
-
-                        @Override
-                        public void onStopTrackingTouch(android.widget.SeekBar seekBar) {
-                            hapticDragging = false;
-                            // Preview the selected strength once the motor has
-                            // had a chance to come to rest.
-                            ButtonHaptics.tick(DisplayActivity.this,
-                                    pendingHapticIntensity);
-                        }
-                    });
-            root.addView(hapticSeek, matchWrap());
-
-            // On-screen controls: D-pad behaviour and button opacity.
-            TextView sectionTouch = new TextView(this);
-            sectionTouch.setText(R.string.touch_controls);
-            sectionTouch.setTextSize(18f);
-            sectionTouch.setTypeface(Typeface.DEFAULT_BOLD);
-            sectionTouch.setPadding(0, pad, 0, pad / 2);
-            root.addView(sectionTouch, matchWrap());
-
-            android.widget.CheckBox diagonalsCb = new android.widget.CheckBox(this);
-            diagonalsCb.setText(R.string.dpad_diagonals);
-            diagonalsCb.setChecked(pendingDpadDiagonals);
-            diagonalsCb.setOnCheckedChangeListener((b, checked) -> pendingDpadDiagonals = checked);
-            root.addView(diagonalsCb, matchWrap());
-
-            android.widget.CheckBox autoHideCb = new android.widget.CheckBox(this);
-            autoHideCb.setText(R.string.dpad_auto_hide);
-            autoHideCb.setChecked(pendingDpadAutoHide);
-            autoHideCb.setOnCheckedChangeListener((b, checked) -> pendingDpadAutoHide = checked);
-            root.addView(autoHideCb, matchWrap());
-
-            TextView opacityLabel = new TextView(this);
-            opacityLabel.setTextSize(16f);
-            opacityLabel.setPadding(dp(12), dp(12), dp(12), 0);
-            opacityLabel.setText(getString(R.string.button_opacity_value, pendingButtonOpacity));
-            root.addView(opacityLabel, matchWrap());
-
-            // 20-100 %: fully invisible buttons would be impossible to find again.
-            android.widget.SeekBar opacitySeek = new android.widget.SeekBar(this);
-            opacitySeek.setMax(80);
-            opacitySeek.setProgress(Math.max(0, Math.min(80, pendingButtonOpacity - 20)));
-            opacitySeek.setPadding(dp(12), 0, dp(12), dp(4));
-            opacitySeek.setOnSeekBarChangeListener(
-                    new android.widget.SeekBar.OnSeekBarChangeListener() {
-                        @Override
-                        public void onProgressChanged(android.widget.SeekBar seekBar,
-                                                      int progress, boolean fromUser) {
-                            pendingButtonOpacity = progress + 20;
-                            opacityLabel.setText(getString(R.string.button_opacity_value,
-                                    pendingButtonOpacity));
-                        }
-
-                        @Override
-                        public void onStartTrackingTouch(android.widget.SeekBar seekBar) {
-                        }
-
-                        @Override
-                        public void onStopTrackingTouch(android.widget.SeekBar seekBar) {
-                        }
-                    });
-            root.addView(opacitySeek, matchWrap());
-        }
-
-        if (!perGame) {
-            // Debugging (global)
-            TextView sectionDebug = new TextView(this);
-            sectionDebug.setText(R.string.debugging);
-            sectionDebug.setTextSize(18f);
-            sectionDebug.setTypeface(Typeface.DEFAULT_BOLD);
-            sectionDebug.setPadding(0, pad, 0, pad / 2);
-            root.addView(sectionDebug, matchWrap());
-            addOptionGroup(root, debugRows,
-                    new String[]{getString(R.string.enable), getString(R.string.disable)},
-                    new String[]{"enable", "disable"},
-                    pendingDebug,
-                    value -> pendingDebug = value);
-        }
-        if (perGame) {
-            TextView reset = new TextView(this);
-            reset.setText(R.string.reset_to_global);
-            reset.setTextSize(16f);
-            reset.setPadding(dp(12), dp(10), dp(12), dp(10));
-            reset.setOnClickListener(v -> {
+            LinearLayout reset = ui.group(content);
+            ui.navRow(reset, getString(R.string.reset_to_global), null, false, () -> {
                 pendingOrientation = INHERIT;
                 pendingMode = INHERIT;
                 pendingGameDisplay = INHERIT;
                 pendingFilter = INHERIT;
-                refreshHighlights();
-            });
-            root.addView(reset, matchWrap());
-        }
-
-        if (!perGame) {
-            // Language section
-            TextView sectionLang = new TextView(this);
-            sectionLang.setText(R.string.language);
-            sectionLang.setTextSize(18f);
-            sectionLang.setTypeface(Typeface.DEFAULT_BOLD);
-            sectionLang.setPadding(0, pad, 0, pad / 2);
-            root.addView(sectionLang, matchWrap());
-
-            android.widget.CheckBox useSystemCb = new android.widget.CheckBox(this);
-            useSystemCb.setText(R.string.use_system_language);
-            useSystemCb.setChecked(pendingUseSystem);
-            useSystemCb.setOnCheckedChangeListener((b, checked) -> pendingUseSystem = checked);
-            root.addView(useSystemCb, matchWrap());
-
-            TextView langRow = new TextView(this);
-            langRow.setTextSize(16f);
-            langRow.setPadding(dp(12), dp(10), dp(12), dp(10));
-            Runnable updateLangLabel = () -> {
-                String name = pendingLanguage;
-                for (int i = 0; i < LocaleHelper.LANGUAGE_TAGS.length; i++) {
-                    if (LocaleHelper.LANGUAGE_TAGS[i].equals(pendingLanguage)) {
-                        name = LocaleHelper.LANGUAGE_NAMES[i];
-                        break;
-                    }
+                for (Runnable r : refreshers) {
+                    r.run();
                 }
-                langRow.setText(name);
-            };
-            updateLangLabel.run();
-            langRow.setOnClickListener(v -> {
+            });
+        } else {
+            ui.sectionLabel(content, getString(R.string.settings_section_in_game));
+            LinearLayout inGame = ui.group(content);
+            ui.switchRow(inGame, getString(R.string.hide_system_bars),
+                    getString(R.string.hide_system_bars_desc), pendingHideSystemBars,
+                    v -> pendingHideSystemBars = v);
+            ui.switchRow(inGame, getString(R.string.show_fps), null, pendingShowFps,
+                    v -> pendingShowFps = v);
+        }
+        show(page, null);
+    }
+
+    private void showControlsPage() {
+        currentPage = PAGE_CONTROLS;
+        SettingsUi.Page page = ui.page(getString(R.string.settings_controls), this::goBack);
+        LinearLayout content = page.content;
+
+        ui.sectionLabel(content, getString(R.string.touch_controls));
+        LinearLayout touch = ui.group(content);
+        ui.switchRow(touch, getString(R.string.dpad_diagonals),
+                getString(R.string.dpad_diagonals_desc), pendingDpadDiagonals,
+                v -> pendingDpadDiagonals = v);
+        ui.switchRow(touch, getString(R.string.dpad_auto_hide), null, pendingDpadAutoHide,
+                v -> pendingDpadAutoHide = v);
+
+        // 20-100 %: fully invisible buttons would be impossible to find again.
+        SettingsUi.Slider opacity = ui.sliderRow(touch,
+                getString(R.string.button_opacity_value, pendingButtonOpacity));
+        opacity.bar.setMax(80);
+        opacity.bar.setProgress(Math.max(0, Math.min(80, pendingButtonOpacity - 20)));
+        opacity.bar.setOnSeekBarChangeListener(new SimpleSeekListener() {
+            @Override
+            public void onProgressChanged(android.widget.SeekBar seekBar, int progress,
+                                          boolean fromUser) {
+                pendingButtonOpacity = progress + 20;
+                opacity.label.setText(getString(R.string.button_opacity_value,
+                        pendingButtonOpacity));
+            }
+        });
+
+        // Touch haptics for the on-screen controls: 0 = off.
+        SettingsUi.Slider haptic = ui.sliderRow(touch,
+                getString(R.string.haptic_feedback_value, pendingHapticIntensity));
+        haptic.bar.setMax(100);
+        haptic.bar.setProgress(pendingHapticIntensity);
+        haptic.bar.setOnSeekBarChangeListener(new SimpleSeekListener() {
+            @Override
+            public void onProgressChanged(android.widget.SeekBar seekBar, int progress,
+                                          boolean fromUser) {
+                pendingHapticIntensity = progress;
+                haptic.label.setText(getString(R.string.haptic_feedback_value, progress));
+                // Do not vibrate while the finger is dragging: each tick would
+                // restart the motor before it can spin down, so the whole
+                // slider feels like one strong, unchanging buzz. Preview after
+                // release instead (or on each D-pad step).
+                if (fromUser && !hapticDragging) {
+                    ButtonHaptics.tick(DisplayActivity.this, progress);
+                }
+            }
+
+            @Override
+            public void onStartTrackingTouch(android.widget.SeekBar seekBar) {
+                hapticDragging = true;
+            }
+
+            @Override
+            public void onStopTrackingTouch(android.widget.SeekBar seekBar) {
+                hapticDragging = false;
+                ButtonHaptics.tick(DisplayActivity.this, pendingHapticIntensity);
+            }
+        });
+
+        ui.sectionLabel(content, getString(R.string.control_scheme));
+        LinearLayout schemes = ui.group(content);
+        java.util.List<ControlSchemes.Scheme> all = ControlSchemes.all(this);
+        String[] schemeNames = new String[all.size()];
+        String[] schemeIds = new String[all.size()];
+        for (int i = 0; i < all.size(); i++) {
+            schemeNames[i] = all.get(i).name;
+            schemeIds[i] = all.get(i).id;
+        }
+        choiceRow(schemes, getString(R.string.scheme_default), schemeNames, schemeIds,
+                () -> ControlSchemes.defaultId(this), id -> ControlSchemes.setDefault(this, id));
+        ui.navRow(schemes, getString(R.string.scheme_manage),
+                getString(R.string.scheme_manage_sub), true, this::showSchemesPage);
+
+        ui.sectionLabel(content, getString(R.string.settings_section_buttons));
+        LinearLayout keys = ui.group(content);
+        ui.navRow(keys, getString(R.string.menu_key_mapping),
+                getString(R.string.settings_key_mapping_sub), true,
+                () -> startActivity(new android.content.Intent(this, KeyMappingActivity.class)));
+        show(page, null);
+    }
+
+    /** The user's own schemes, each of which can be renamed or deleted. */
+    private void showSchemesPage() {
+        currentPage = PAGE_SCHEMES;
+        SettingsUi.Page page = ui.page(getString(R.string.scheme_manage), this::goBack);
+        LinearLayout content = page.content;
+        java.util.List<ControlSchemes.Scheme> custom = new ArrayList<>();
+        for (ControlSchemes.Scheme scheme : ControlSchemes.all(this)) {
+            if (!scheme.builtIn) {
+                custom.add(scheme);
+            }
+        }
+        if (custom.isEmpty()) {
+            android.widget.TextView empty = new android.widget.TextView(this);
+            empty.setText(R.string.scheme_none_custom);
+            empty.setTextColor(SettingsUi.SUBTEXT);
+            empty.setTextSize(15f);
+            empty.setPadding(dp(12), dp(24), dp(12), dp(12));
+            content.addView(empty);
+        } else {
+            LinearLayout group = ui.group(content);
+            for (ControlSchemes.Scheme scheme : custom) {
+                ui.navRow(group, scheme.name, null, true, () -> showSchemeActions(scheme));
+            }
+        }
+        show(page, null);
+    }
+
+    private void showSchemeActions(ControlSchemes.Scheme scheme) {
+        String[] actions = {getString(R.string.scheme_rename), getString(R.string.scheme_delete)};
+        ui.choose(scheme.name, actions, -1, which -> {
+            if (which == 0) {
+                android.widget.EditText input = new android.widget.EditText(this);
+                input.setText(scheme.name);
+                input.setSingleLine(true);
+                input.setSelectAllOnFocus(true);
                 new android.app.AlertDialog.Builder(this)
-                        .setTitle(R.string.language)
-                        .setItems(LocaleHelper.LANGUAGE_NAMES, (d, which) -> {
-                            pendingLanguage = LocaleHelper.LANGUAGE_TAGS[which];
-                            updateLangLabel.run();
+                        .setTitle(R.string.scheme_rename)
+                        .setView(input)
+                        .setPositiveButton(android.R.string.ok, (d, w) -> {
+                            ControlSchemes.rename(this, scheme.id, input.getText().toString());
+                            showSchemesPage();
                         })
+                        .setNegativeButton(android.R.string.cancel, null)
                         .show();
+            } else {
+                new android.app.AlertDialog.Builder(this)
+                        .setMessage(getString(R.string.scheme_delete_confirm, scheme.name))
+                        .setPositiveButton(R.string.scheme_delete, (d, w) -> {
+                            ControlSchemes.delete(this, scheme.id);
+                            showSchemesPage();
+                        })
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show();
+            }
+        });
+    }
+
+    private void showSystemPage() {
+        currentPage = PAGE_SYSTEM;
+        SettingsUi.Page page = ui.page(getString(R.string.settings_system), this::goBack);
+        LinearLayout content = page.content;
+
+        ui.sectionLabel(content, getString(R.string.settings_section_general));
+        LinearLayout general = ui.group(content);
+        ui.switchRow(general, getString(R.string.use_hardware_rendering),
+                getString(R.string.use_hardware_rendering_desc), pendingUseHardwareRenderer,
+                v -> pendingUseHardwareRenderer = v);
+        ui.switchRow(general, getString(R.string.use_system_keyboard),
+                getString(R.string.use_system_keyboard_desc), pendingUseSystemKeyboard,
+                v -> pendingUseSystemKeyboard = v);
+
+        ui.sectionLabel(content, getString(R.string.language));
+        LinearLayout language = ui.group(content);
+        SettingsUi.Row[] langRow = new SettingsUi.Row[1];
+        ui.switchRow(language, getString(R.string.use_system_language), null, pendingUseSystem,
+                v -> {
+                    pendingUseSystem = v;
+                    langRow[0].setEnabled(!v);
+                });
+        langRow[0] = ui.navRow(language, getString(R.string.language),
+                languageName(pendingLanguage), true, () -> {
+                    int selected = 0;
+                    for (int i = 0; i < LocaleHelper.LANGUAGE_TAGS.length; i++) {
+                        if (LocaleHelper.LANGUAGE_TAGS[i].equals(pendingLanguage)) {
+                            selected = i;
+                        }
+                    }
+                    ui.choose(getString(R.string.language), LocaleHelper.LANGUAGE_NAMES,
+                            selected, which -> {
+                                pendingLanguage = LocaleHelper.LANGUAGE_TAGS[which];
+                                langRow[0].setSubtitle(languageName(pendingLanguage));
+                            });
+                });
+        langRow[0].setEnabled(!pendingUseSystem);
+
+        ui.sectionLabel(content, getString(R.string.debugging));
+        LinearLayout debug = ui.group(content);
+        ui.switchRow(debug, getString(R.string.settings_debug_log),
+                getString(R.string.debugging_desc), "enable".equals(pendingDebug),
+                v -> pendingDebug = v ? "enable" : "disable");
+        show(page, null);
+    }
+
+    // ---- helpers ----
+
+    private void show(SettingsUi.Page page, View focus) {
+        setContentView(page.root);
+        // Only D-pad and keyboard users need an initial focus; in touch mode
+        // the rows do not take focus, so nothing is highlighted.
+        View target = focus != null ? focus : firstFocusable(page.content);
+        if (target != null) {
+            target.requestFocus();
+        }
+    }
+
+    private static View firstFocusable(View view) {
+        if (view.isFocusable() && !(view instanceof android.widget.ScrollView)) {
+            return view;
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = firstFocusable(group.getChildAt(i));
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * A row that shows the current choice and opens a bottom-sheet picker.
+     * Returns a refresher that redraws the value after an outside change.
+     */
+    private Runnable choiceRow(LinearLayout group, String title, String[] labels,
+                               String[] values, java.util.function.Supplier<String> current,
+                               java.util.function.Consumer<String> setter) {
+        SettingsUi.Row[] row = new SettingsUi.Row[1];
+        Runnable refresh = () -> row[0].setSubtitle(labelFor(labels, values, current.get()));
+        row[0] = ui.navRow(group, title, null, true, () -> {
+            int selected = indexOf(values, current.get());
+            ui.choose(title, labels, selected, which -> {
+                setter.accept(values[which]);
+                refresh.run();
             });
-            root.addView(langRow, matchWrap());
+        });
+        refresh.run();
+        return refresh;
+    }
+
+    private String[] withInherit(String... labels) {
+        if (!perGame) {
+            return labels;
+        }
+        String[] out = new String[labels.length + 1];
+        out[0] = getString(R.string.inherit_global);
+        System.arraycopy(labels, 0, out, 1, labels.length);
+        return out;
+    }
+
+    private String[] withInheritValue(String... values) {
+        if (!perGame) {
+            return values;
+        }
+        String[] out = new String[values.length + 1];
+        out[0] = INHERIT;
+        System.arraycopy(values, 0, out, 1, values.length);
+        return out;
+    }
+
+    private static int indexOf(String[] values, String value) {
+        for (int i = 0; i < values.length; i++) {
+            if (values[i].equals(value)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static String labelFor(String[] labels, String[] values, String value) {
+        int i = indexOf(values, value);
+        return i >= 0 ? labels[i] : value;
+    }
+
+    private static String languageName(String tag) {
+        for (int i = 0; i < LocaleHelper.LANGUAGE_TAGS.length; i++) {
+            if (LocaleHelper.LANGUAGE_TAGS[i].equals(tag)) {
+                return LocaleHelper.LANGUAGE_NAMES[i];
+            }
+        }
+        return tag;
+    }
+
+    private abstract static class SimpleSeekListener
+            implements android.widget.SeekBar.OnSeekBarChangeListener {
+        @Override
+        public void onStartTrackingTouch(android.widget.SeekBar seekBar) {
         }
 
-        LinearLayout buttons = new LinearLayout(this);
-        buttons.setOrientation(LinearLayout.HORIZONTAL);
-        buttons.setGravity(Gravity.END);
-        TextView ok = new TextView(this);
-        ok.setText(R.string.ok);
-        ok.setTextSize(16f);
-        ok.setPadding(dp(16), dp(10), dp(16), dp(10));
-        ok.setOnClickListener(v -> commitAndFinish());
-        buttons.addView(ok);
-        TextView cancel = new TextView(this);
-        cancel.setText(R.string.cancel);
-        cancel.setTextSize(16f);
-        cancel.setPadding(dp(16), dp(10), dp(16), dp(10));
-        cancel.setOnClickListener(v -> finish());
-        buttons.addView(cancel);
-        root.addView(buttons, matchWrap());
-
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        // The list itself must not draw a screen-sized focus ring; the option
-        // rows and checkboxes show the blue item highlight instead.
-        FocusHighlight.disable(scroll);
-        scroll.addView(root);
-        setContentView(scroll);
-
-        refreshHighlights();
-    }
-
-    private void addOptionGroup(LinearLayout root, List<OptionRow> rows,
-                                String[] labels, String[] values,
-                                String current, java.util.function.Consumer<String> setter) {
-        for (int i = 0; i < labels.length; i++) {
-            final String value = values[i];
-            TextView row = new TextView(this);
-            row.setText(labels[i]);
-            row.setTextSize(16f);
-            row.setPadding(dp(12), dp(10), dp(12), dp(10));
-            // Selection fill and focus outline live in one state list, so a
-            // focused selected row does not stack the platform focus ring on
-            // top of the blue fill.
-            row.setBackgroundResource(R.drawable.option_row_background);
-            row.setOnClickListener(v -> {
-                setter.accept(value);
-                refreshHighlights();
-            });
-            rows.add(new OptionRow(row, value));
-            root.addView(row, matchWrap());
-        }
-    }
-
-    private void refreshHighlights() {
-        refreshRowGroup(orientationRows, pendingOrientation);
-        refreshRowGroup(modeRows, pendingMode);
-        refreshRowGroup(gameDisplayRows, pendingGameDisplay);
-        refreshRowGroup(filterRows, pendingFilter);
-        refreshRowGroup(debugRows, pendingDebug);
-    }
-
-    private void refreshRowGroup(List<OptionRow> rows, String selected) {
-        for (OptionRow row : rows) {
-            boolean isSelected = row.value.equals(selected);
-            // Swap backgrounds instead of using View.setSelected(), because
-            // the platform text color would dim the text of a selected view.
-            row.view.setBackgroundResource(isSelected
-                    ? R.drawable.option_row_selected_background
-                    : R.drawable.option_row_background);
+        @Override
+        public void onStopTrackingTouch(android.widget.SeekBar seekBar) {
         }
     }
 
@@ -601,20 +612,5 @@ public class DisplayActivity extends Activity {
 
     private int dp(int value) {
         return (int) (value * getResources().getDisplayMetrics().density);
-    }
-
-    private static LinearLayout.LayoutParams matchWrap() {
-        return new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-    }
-
-    private static class OptionRow {
-        final TextView view;
-        final String value;
-
-        OptionRow(TextView view, String value) {
-            this.view = view;
-            this.value = value;
-        }
     }
 }

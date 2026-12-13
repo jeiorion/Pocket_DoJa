@@ -82,6 +82,13 @@ public final class JamDexHost {
         }
     }
 
+    private static void deleteQuietly(File file) {
+        try {
+            java.nio.file.Files.deleteIfExists(file.toPath());
+        } catch (Throwable ignored) {
+        }
+    }
+
     private static void writeDexMarker(File jarFile) {
         try (java.io.FileWriter writer = new java.io.FileWriter(dexMarkerFor(jarFile), false)) {
             writer.write(DEX_REWRITE_VERSION + "\n" + jarFile.lastModified() + "\n");
@@ -95,14 +102,16 @@ public final class JamDexHost {
         // cause of slow "Booting..." screens. Reuse the dex once it has been built for this jar
         // and rewrite version; the completion marker guarantees an interrupted conversion is
         // never treated as a valid cache.
+        File rewrittenJar = new File(jarFile.getParentFile(), jarFile.getName() + ".sjisfix.jar");
         if (isDexCacheValid(jarFile, dexFile)) {
+            // Older builds kept the rewritten copy next to the game for good.
+            deleteQuietly(rewrittenJar);
             return dexFile;
         }
         try {
             java.nio.file.Files.deleteIfExists(dexMarkerFor(jarFile).toPath());
         } catch (Throwable ignored) {
         }
-        File rewrittenJar = new File(jarFile.getParentFile(), jarFile.getName() + ".sjisfix.jar");
         rewriteSjisInJar(jarFile, rewrittenJar);
         if (dexFile.exists()) {
             dexFile.delete();
@@ -159,6 +168,10 @@ public final class JamDexHost {
         //noinspection ResultOfMethodCallIgnored
         dexFile.setReadOnly();
         writeDexMarker(jarFile);
+        // The rewritten jar is only dx input: classes now load from the dex and
+        // resources from the original jar, so the copy would just double the
+        // game's size on disk. It is rebuilt if the dex ever needs regenerating.
+        deleteQuietly(rewrittenJar);
         opendoja.host.OpenDoJaLog.info(JamDexHost.class, "jar2dex " + jarFile.getName() + " -> " + dexFile.getName()
                 + " (" + dexFile.length() + " bytes) in " + elapsed + "ms");
         return dexFile;

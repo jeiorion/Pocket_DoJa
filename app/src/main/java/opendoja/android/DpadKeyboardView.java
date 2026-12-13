@@ -116,6 +116,7 @@ final class DpadKeyboardView extends View {
 
     private final Paint backgroundPaint = new Paint();
     private final Paint accentPaint = new Paint();
+    private final AppStyle.Palette palette;
     private final Paint keyFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint keyBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint keyTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -133,13 +134,16 @@ final class DpadKeyboardView extends View {
         setClickable(true);
         setFocusable(false);
         float density = getResources().getDisplayMetrics().density;
-        backgroundPaint.setColor(0xF0101218);
-        accentPaint.setColor(0xFF3B82F6);
+        // Library colours: theme background, light keys with a dark outline,
+        // yellow for the focused key.
+        palette = AppStyle.palette(context);
+        backgroundPaint.setColor(palette.background);
+        accentPaint.setColor(palette.outline);
         keyFillPaint.setStyle(Paint.Style.FILL);
         keyBorderPaint.setStyle(Paint.Style.STROKE);
-        keyTextPaint.setColor(0xFFF5F7FA);
+        keyTextPaint.setColor(palette.text);
         keyTextPaint.setTextAlign(Paint.Align.CENTER);
-        keyTextPaint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+        keyTextPaint.setTypeface(AppStyle.pixel(context, true));
         keyTextPaint.setAntiAlias(true);
         keyBorderPaint.setStrokeWidth(Math.max(1f, density));
     }
@@ -247,9 +251,9 @@ final class DpadKeyboardView extends View {
                 boolean focused = row == focusRow && col == focusCol;
                 boolean toggled = (key.action == ACTION_SHIFT && shifted)
                         || (key.action == ACTION_MODE && symbolMode);
-                keyFillPaint.setColor(focused ? 0x663B82F6 : (toggled ? 0x5534A853 : 0xFF262A33));
-                keyBorderPaint.setColor(focused ? 0xFF60A5FA : 0x55FFFFFF);
-                keyBorderPaint.setStrokeWidth(focused ? Math.max(2f, dp(1.6f)) : Math.max(1f, dp(1f)));
+                keyFillPaint.setColor(focused ? 0xFFFFF3A6 : (toggled ? palette.badge : palette.card));
+                keyBorderPaint.setColor(focused ? AppStyle.SELECT : palette.outline);
+                keyBorderPaint.setStrokeWidth(focused ? Math.max(3f, dp(3f)) : Math.max(1f, dp(1f)));
                 float radius = Math.max(3f, dp(4));
                 canvas.drawRoundRect(keyRect, radius, radius, keyFillPaint);
                 canvas.drawRoundRect(keyRect, radius, radius, keyBorderPaint);
