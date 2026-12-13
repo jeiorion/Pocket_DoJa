@@ -26,6 +26,7 @@ public class DisplayActivity extends Activity {
     static final String KEY_FILTER = "filter";
     static final String KEY_HIDE_KEYPAD = "hideKeypad";
     static final String KEY_SHOW_FPS = "showFps";
+    static final String KEY_HIDE_SYSTEM_BARS = "hideSystemBars";
     static final String KEY_USE_HARDWARE_RENDERER = "useHardwareRenderer";
     static final String KEY_USE_SYSTEM_KEYBOARD = "useSystemKeyboard";
     static final String KEY_DEBUG = "debugLogging";
@@ -52,6 +53,7 @@ public class DisplayActivity extends Activity {
     private String pendingFilter;
     private String pendingDebug;
     private boolean pendingShowFps;
+    private boolean pendingHideSystemBars;
     private boolean pendingUseHardwareRenderer;
     private boolean pendingUseSystemKeyboard;
     private int pendingHapticIntensity;
@@ -93,6 +95,18 @@ public class DisplayActivity extends Activity {
      * the built-in D-pad keyboard. Defaults to false because system IMEs are not
      * reliably navigable with a remote.
      */
+    /**
+     * True when the game screen should hide the status and navigation bars
+     * (immersive mode; swipe from an edge to show them for a moment). On by default.
+     */
+    static boolean isHideSystemBarsEnabled(android.content.Context context) {
+        if (context == null) {
+            return true;
+        }
+        return context.getSharedPreferences(PREFS_NAME, android.content.Context.MODE_PRIVATE)
+                .getBoolean(KEY_HIDE_SYSTEM_BARS, true);
+    }
+
     static boolean isSystemKeyboardEnabled(android.content.Context context) {
         if (context == null) {
             return false;
@@ -128,6 +142,7 @@ public class DisplayActivity extends Activity {
         }
         pendingDebug = prefs.getString(KEY_DEBUG, "disable");
         pendingShowFps = prefs.getBoolean(KEY_SHOW_FPS, false);
+        pendingHideSystemBars = prefs.getBoolean(KEY_HIDE_SYSTEM_BARS, true);
         pendingUseHardwareRenderer = prefs.getBoolean(KEY_USE_HARDWARE_RENDERER, true);
         pendingUseSystemKeyboard = prefs.getBoolean(KEY_USE_SYSTEM_KEYBOARD, false);
         pendingHapticIntensity = prefs.getInt(ButtonHaptics.PREF_KEY,
@@ -259,6 +274,12 @@ public class DisplayActivity extends Activity {
             showFpsCb.setChecked(pendingShowFps);
             showFpsCb.setOnCheckedChangeListener((b, checked) -> pendingShowFps = checked);
             root.addView(showFpsCb, matchWrap());
+
+            android.widget.CheckBox hideBarsCb = new android.widget.CheckBox(this);
+            hideBarsCb.setText(R.string.hide_system_bars);
+            hideBarsCb.setChecked(pendingHideSystemBars);
+            hideBarsCb.setOnCheckedChangeListener((b, checked) -> pendingHideSystemBars = checked);
+            root.addView(hideBarsCb, matchWrap());
 
             android.widget.CheckBox hardwareCb = new android.widget.CheckBox(this);
             hardwareCb.setText(R.string.use_hardware_rendering);
@@ -493,6 +514,7 @@ public class DisplayActivity extends Activity {
          if (gameId == null || gameId.isEmpty()) {
              editor.putString(KEY_DEBUG, pendingDebug);
              editor.putBoolean(KEY_SHOW_FPS, pendingShowFps);
+             editor.putBoolean(KEY_HIDE_SYSTEM_BARS, pendingHideSystemBars);
              editor.putBoolean(KEY_USE_HARDWARE_RENDERER, pendingUseHardwareRenderer);
              editor.putBoolean(KEY_USE_SYSTEM_KEYBOARD, pendingUseSystemKeyboard);
              editor.putInt(ButtonHaptics.PREF_KEY, pendingHapticIntensity);

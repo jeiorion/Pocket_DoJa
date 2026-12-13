@@ -109,6 +109,7 @@
     <string name="filter_grayscale">Skala szarości</string>
     <string name="display_fps">System</string>
     <string name="show_fps">Pokaż FPS</string>
+    <string name="hide_system_bars">Ukryj paski systemowe</string>
     <string name="use_hardware_rendering">Użyj renderowania sprzętowego</string>
     <string name="use_system_keyboard">Użyj klawiatury systemowej</string>
     <string name="reset_to_global">Resetuj do ustawień globalnych</string>

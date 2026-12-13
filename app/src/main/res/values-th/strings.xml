@@ -109,6 +109,7 @@
     <string name="filter_grayscale">โทนสีเทา</string>
     <string name="display_fps">ระบบ</string>
     <string name="show_fps">แสดง FPS</string>
+    <string name="hide_system_bars">ซ่อนแถบระบบ</string>
     <string name="use_hardware_rendering">ใช้การเรนเดอร์ด้วยฮาร์ดแวร์</string>
     <string name="use_system_keyboard">ใช้แป้นพิมพ์ของระบบ</string>
     <string name="reset_to_global">รีเซ็ตเป็นค่าเริ่มต้นทั่วไป</string>

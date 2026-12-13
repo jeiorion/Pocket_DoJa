@@ -109,6 +109,7 @@
     <string name="filter_grayscale">சாம்பல் நிறம்</string>
     <string name="display_fps">சிஸ்டம்</string>
     <string name="show_fps">FPS காட்டு</string>
+    <string name="hide_system_bars">சிஸ்டம் பார்களை மறை</string>
     <string name="use_hardware_rendering">வன்பொருள் ரெண்டரிங்கைப் பயன்படுத்து</string>
     <string name="use_system_keyboard">சிஸ்டம் விசைப்பலகையைப் பயன்படுத்தவும்</string>
     <string name="reset_to_global">உலகளாவிய இயல்புநிலைக்கு மீட்டமை</string>
