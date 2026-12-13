@@ -295,6 +295,12 @@ public class DisplayActivity extends Activity {
                     pendingUseSystemKeyboard = checked);
             root.addView(systemKeyboardCb, matchWrap());
 
+            android.widget.Button storageBtn = new android.widget.Button(this);
+            storageBtn.setText(R.string.storage_open);
+            storageBtn.setOnClickListener(v ->
+                    startActivity(new android.content.Intent(this, StorageActivity.class)));
+            root.addView(storageBtn, matchWrap());
+
             // Touch haptics for the on-screen controls: 0 = off.
             TextView hapticLabel = new TextView(this);
             hapticLabel.setTextSize(16f);

@@ -405,7 +405,11 @@ public final class DoJaStorageHost {
         return sanitized == null ? fallbackName : sanitized;
     }
 
-    private static String sanitizeDirectoryName(String value) {
+    /**
+     * The folder name an AppName (or CPName) gets under {@link #bindingRoot()}, or null
+     * when nothing usable is left. Public so the host UI can match folders to games.
+     */
+    public static String sanitizeDirectoryName(String value) {
         String trimmed = trim(value);
         if (trimmed == null) {
             return null;
