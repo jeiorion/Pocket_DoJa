@@ -154,7 +154,7 @@ Once you have prepared the information:
 - Enable logging in settings in the emulator.
 - Open the game that has issue.
 - Go to settings and disable logging.
-- The log file is saved in \Android\data\com.shibesan.pocketdoja\ folder.
+- The log file is saved in \Android\data\com.taro.pocketdoja\ folder.
 
 ## Project Structure
 

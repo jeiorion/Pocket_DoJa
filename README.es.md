@@ -156,7 +156,7 @@ Escribe el issue en inglés si puedes, para que el autor del proyecto lo entiend
 - Activa el registro en los ajustes del emulador.
 - Abre el juego que tiene el problema.
 - Ve a los ajustes y desactiva el registro.
-- El archivo de registro se guarda en la carpeta \Android\data\com.shibesan.pocketdoja\.
+- El archivo de registro se guarda en la carpeta \Android\data\com.taro.pocketdoja\.
 
 ## Estructura del proyecto
 
