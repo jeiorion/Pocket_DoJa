@@ -109,6 +109,7 @@
     <string name="filter_grayscale">Thang xám</string>
     <string name="display_fps">Hệ thống</string>
     <string name="show_fps">Hiện FPS</string>
+    <string name="hide_system_bars">Ẩn thanh hệ thống</string>
     <string name="use_hardware_rendering">Dùng kết xuất phần cứng</string>
     <string name="use_system_keyboard">Dùng bàn phím hệ thống</string>
     <string name="reset_to_global">Đặt lại về mặc định toàn cục</string>

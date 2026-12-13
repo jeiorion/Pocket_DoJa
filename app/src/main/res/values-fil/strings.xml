@@ -109,6 +109,7 @@
     <string name="filter_grayscale">Grayscale</string>
     <string name="display_fps">System</string>
     <string name="show_fps">Ipakita ang FPS</string>
+    <string name="hide_system_bars">Itago ang mga system bar</string>
     <string name="use_hardware_rendering">Gumamit ng Hardware Rendering</string>
     <string name="use_system_keyboard">Gamitin ang keyboard ng system</string>
     <string name="reset_to_global">I-reset sa Global Defaults</string>

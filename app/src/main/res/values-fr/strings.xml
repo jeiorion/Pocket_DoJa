@@ -109,6 +109,7 @@
     <string name="filter_grayscale">Niveaux de gris</string>
     <string name="display_fps">Système</string>
     <string name="show_fps">Afficher les FPS</string>
+    <string name="hide_system_bars">Masquer les barres système</string>
     <string name="use_hardware_rendering">Utiliser le rendu matériel</string>
     <string name="use_system_keyboard">Utiliser le clavier du système</string>
     <string name="reset_to_global">Réinitialiser aux valeurs globales</string>

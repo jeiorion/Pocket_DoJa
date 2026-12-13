@@ -109,6 +109,7 @@
     <string name="filter_grayscale">灰度</string>
     <string name="display_fps">系统</string>
     <string name="show_fps">显示 FPS</string>
+    <string name="hide_system_bars">隐藏系统栏</string>
     <string name="use_hardware_rendering">使用硬件渲染</string>
     <string name="use_system_keyboard">使用系统键盘</string>
     <string name="reset_to_global">重置为全局默认</string>

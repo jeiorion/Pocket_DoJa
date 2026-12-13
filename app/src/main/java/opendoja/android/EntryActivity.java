@@ -202,7 +202,8 @@ private static volatile Thread gameThread;
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(root);
-        loadingHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+        applySystemBarsPreference();
+        loadingHandler =new android.os.Handler(android.os.Looper.getMainLooper());
         loadingHandler.post(loadingTick);
         firstFramePresented = false;
         startBootStallWatchdog();
@@ -444,6 +445,45 @@ android.widget.LinearLayout.LayoutParams exitLp = new android.widget.LinearLayou
         }
         android.content.SharedPreferences prefs = getSharedPreferences(DisplayActivity.PREFS_NAME, MODE_PRIVATE);
         surfaceView.setShowFps(prefs.getBoolean(DisplayActivity.KEY_SHOW_FPS, false));
+    }
+
+    /**
+     * Hides the status and navigation bars on the game screen when the global
+     * "Hide system bars" setting is on (immersive mode: an edge swipe shows the
+     * bars for a moment over the game, then they hide again).
+     */
+    @SuppressWarnings("deprecation")
+    private void applySystemBarsPreference() {
+        android.view.Window window = getWindow();
+        if (window == null) {
+            return;
+        }
+        boolean hide = DisplayActivity.isHideSystemBarsEnabled(this);
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            android.view.WindowInsetsController controller = window.getInsetsController();
+            if (controller == null) {
+                return;
+            }
+            int bars = android.view.WindowInsets.Type.statusBars()
+                    | android.view.WindowInsets.Type.navigationBars();
+            if (hide) {
+                controller.setSystemBarsBehavior(
+                        android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                controller.hide(bars);
+            } else {
+                controller.show(android.view.WindowInsets.Type.navigationBars());
+            }
+        } else {
+            int flags = hide
+                    ? android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                            | android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                            | android.view.View.SYSTEM_UI_FLAG_FULLSCREEN
+                            | android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                            | android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                            | android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    : 0;
+            window.getDecorView().setSystemUiVisibility(flags);
+        }
     }
 
     /**
@@ -1061,6 +1101,7 @@ android.widget.LinearLayout.LayoutParams exitLp = new android.widget.LinearLayou
         HomeActivity.applyDisplayOrientation(this, gameId);
         applyShowFpsPreference();
         applyRendererPreference();
+        applySystemBarsPreference();
         if (suspended) {
             if (surfaceView != null && surfaceView.isButtonEditMode()) {
                 // The editor is already a deliberate pause; the "-Paused-"
@@ -1077,6 +1118,9 @@ android.widget.LinearLayout.LayoutParams exitLp = new android.widget.LinearLayou
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) {
             HomeActivity.applyDisplayOrientation(this, gameId);
+            // Dialogs (emulator menu, keyboards) can bring the bars back;
+            // hide them again once the game screen has focus.
+            applySystemBarsPreference();
         }
     }
 

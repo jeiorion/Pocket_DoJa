@@ -109,6 +109,7 @@
     <string name="filter_grayscale">그레이스케일</string>
     <string name="display_fps">시스템</string>
     <string name="show_fps">FPS 표시</string>
+    <string name="hide_system_bars">시스템 바 숨기기</string>
     <string name="use_hardware_rendering">하드웨어 렌더링 사용</string>
     <string name="use_system_keyboard">시스템 키보드 사용</string>
     <string name="reset_to_global">전역 기본값으로 초기화</string>
