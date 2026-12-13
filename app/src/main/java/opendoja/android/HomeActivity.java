@@ -112,6 +112,9 @@ public class HomeActivity extends Activity {
     // false hides the menu item entirely; captureDiagnostics() stays in the code.
     private static final boolean SAVE_DIAGNOSTICS_ENABLED = false;
     private static final int MENU_INDEX_SAVE_DIAGNOSTICS = 6;
+    /** Added after the resource array; shown right after Import .JAM. */
+    private static final int MENU_INDEX_SORT = 7;
+    private static final int[] MENU_DISPLAY_ORDER = {0, MENU_INDEX_SORT, 1, 2, 3, 4, 5, 6};
     private GameEntry pendingIconGame;
     private GameEntry pendingSaveGame;
     private String[] menuItems;
@@ -254,7 +257,9 @@ public class HomeActivity extends Activity {
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(themeSurfaceColor()));
         computeGridMetrics();
 
-        menuItems = getResources().getStringArray(R.array.home_menu_items);
+        String[] baseMenu = getResources().getStringArray(R.array.home_menu_items);
+        menuItems = java.util.Arrays.copyOf(baseMenu, baseMenu.length + 1);
+        menuItems[MENU_INDEX_SORT] = getString(R.string.menu_sort);
         gameOptions = getResources().getStringArray(R.array.game_options);
 
         FrameLayout root = new FrameLayout(this);
@@ -350,6 +355,7 @@ public class HomeActivity extends Activity {
         computeGridMetrics();
         applyTopBarScale();
         refreshGames();
+        consumeShortcutLaunch();
         if (glView != null) {
             SharedPreferences themePrefs = getSharedPreferences(ThemeActivity.PREFS_NAME, MODE_PRIVATE);
             String theme = themePrefs.getString(ThemeActivity.KEY_THEME, "flow");
@@ -1426,7 +1432,10 @@ public class HomeActivity extends Activity {
         panel.setCornerRadius(dp(8));
         menu.setBackground(panel);
 
-        for (int i = 0; i < menuItems.length; i++) {
+        for (int i : MENU_DISPLAY_ORDER) {
+            if (i >= menuItems.length) {
+                continue;
+            }
             // Save Diagnostics - Dev use only!! Enable/Disable
             if (!SAVE_DIAGNOSTICS_ENABLED && i == MENU_INDEX_SAVE_DIAGNOSTICS) {
                 continue;
@@ -1499,6 +1508,9 @@ public class HomeActivity extends Activity {
                 break;
             case 4:
                 showAboutDialog();
+                break;
+            case MENU_INDEX_SORT:
+                showSortDialog();
                 break;
             case 5:
                 releaseBgm();
@@ -2381,10 +2393,14 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                 } catch (IOException ignored) {
                 }
             }
-            games.add(new GameEntry(jam, name, loadGameIcon(jam)));
+            games.add(new GameEntry(jam, name, loadGameIcon(jam), LibraryStats.read(jam)));
         }
         games.sort(Comparator.comparingLong((GameEntry e) -> e.jam.lastModified()).reversed());
         applySavedGameOrder(games);
+        // Edit mode rearranges the custom order, so it always shows that order.
+        if (!editMode) {
+            applySortMode(games);
+        }
         if (!searchQuery.isEmpty()) {
             String q = searchQuery.toLowerCase(Locale.ROOT);
             List<GameEntry> filtered = new ArrayList<>();
@@ -2429,6 +2445,151 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         games.addAll(ordered);
     }
 
+    private static final String KEY_SORT_MODE = "sortMode";
+    private static final String SORT_CUSTOM = "custom";
+    private static final String SORT_NAME = "name";
+    private static final String SORT_RECENT = "recent";
+    private static final String SORT_PLAY_TIME = "playTime";
+    private static final String[] SORT_MODES = {SORT_CUSTOM, SORT_NAME, SORT_RECENT, SORT_PLAY_TIME};
+
+    private String sortMode() {
+        return getSharedPreferences(HOME_PREFS, MODE_PRIVATE).getString(KEY_SORT_MODE, SORT_CUSTOM);
+    }
+
+    /**
+     * Orders the library by the chosen sort mode (the custom order already
+     * applied stays as the tie-breaker), then moves favourites to the top.
+     * Both sorts are stable.
+     */
+    private void applySortMode(List<GameEntry> games) {
+        String mode = sortMode();
+        if (SORT_NAME.equals(mode)) {
+            java.text.Collator collator = java.text.Collator.getInstance();
+            games.sort((a, b) -> collator.compare(
+                    a.displayName == null ? "" : a.displayName,
+                    b.displayName == null ? "" : b.displayName));
+        } else if (SORT_RECENT.equals(mode)) {
+            games.sort((a, b) -> Long.compare(b.stats.lastPlayed, a.stats.lastPlayed));
+        } else if (SORT_PLAY_TIME.equals(mode)) {
+            games.sort((a, b) -> Long.compare(b.stats.playMillis, a.stats.playMillis));
+        }
+        games.sort((a, b) -> Boolean.compare(b.stats.favorite, a.stats.favorite));
+    }
+
+    private void showSortDialog() {
+        String current = sortMode();
+        int checked = 0;
+        for (int i = 0; i < SORT_MODES.length; i++) {
+            if (SORT_MODES[i].equals(current)) {
+                checked = i;
+            }
+        }
+        String[] labels = {
+                getString(R.string.sort_custom),
+                getString(R.string.sort_name),
+                getString(R.string.sort_recent),
+                getString(R.string.sort_play_time),
+        };
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.menu_sort)
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    getSharedPreferences(HOME_PREFS, MODE_PRIVATE).edit()
+                            .putString(KEY_SORT_MODE, SORT_MODES[which]).apply();
+                    dialog.dismiss();
+                    refreshGames();
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    /** "2h 05m · 3 days ago" for the list view; empty when never played. */
+    private String playInfo(LibraryStats stats) {
+        if (stats.lastPlayed <= 0L) {
+            return getString(R.string.never_played);
+        }
+        long minutes = stats.playMillis / 60_000L;
+        String time = getString(R.string.play_time_format, minutes / 60L, minutes % 60L);
+        CharSequence when = android.text.format.DateUtils.getRelativeTimeSpanString(
+                stats.lastPlayed, System.currentTimeMillis(),
+                android.text.format.DateUtils.MINUTE_IN_MILLIS);
+        return time + " · " + when;
+    }
+
+    private static String favoriteLabel(GameEntry game) {
+        String name = game.displayName == null ? "" : game.displayName;
+        return game.stats.favorite ? "★ " + name : name;
+    }
+
+    private void toggleFavorite(GameEntry game) {
+        LibraryStats.setFavorite(game.jam, !game.stats.favorite);
+        refreshGames();
+    }
+
+    /** Pins a home-screen shortcut that opens this game directly (Android 8+). */
+    private void addHomeScreenShortcut(GameEntry game) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            Toast.makeText(this, R.string.shortcut_unsupported, Toast.LENGTH_LONG).show();
+            return;
+        }
+        android.content.pm.ShortcutManager sm = getSystemService(android.content.pm.ShortcutManager.class);
+        if (sm == null || !sm.isRequestPinShortcutSupported()) {
+            Toast.makeText(this, R.string.shortcut_unsupported, Toast.LENGTH_LONG).show();
+            return;
+        }
+        Intent launch = new Intent(this, HomeActivity.class);
+        launch.setAction(ACTION_LAUNCH_GAME);
+        launch.putExtra(EXTRA_GAME_FILE, game.jam.getName());
+        String label = game.displayName == null || game.displayName.isEmpty()
+                ? stripExtension(game.jam.getName()) : game.displayName;
+        android.content.pm.ShortcutInfo.Builder info = new android.content.pm.ShortcutInfo.Builder(
+                this, "game:" + game.jam.getName())
+                .setShortLabel(label)
+                .setLongLabel(label)
+                .setIntent(launch);
+        if (game.icon != null && !game.icon.isRecycled()) {
+            info.setIcon(android.graphics.drawable.Icon.createWithBitmap(game.icon));
+        } else {
+            info.setIcon(android.graphics.drawable.Icon.createWithResource(this, getApplicationInfo().icon));
+        }
+        try {
+            sm.requestPinShortcut(info.build(), null);
+        } catch (RuntimeException e) {
+            Toast.makeText(this, R.string.shortcut_unsupported, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    static final String ACTION_LAUNCH_GAME = "opendoja.android.LAUNCH_GAME";
+    static final String EXTRA_GAME_FILE = "gameFile";
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+    }
+
+    /**
+     * Starts the game named by a home-screen shortcut. The extra carries only the
+     * file name, resolved inside the games folder, so the intent cannot point the
+     * emulator at an arbitrary path.
+     */
+    private void consumeShortcutLaunch() {
+        Intent intent = getIntent();
+        if (intent == null || !ACTION_LAUNCH_GAME.equals(intent.getAction())) {
+            return;
+        }
+        String fileName = intent.getStringExtra(EXTRA_GAME_FILE);
+        setIntent(new Intent(this, HomeActivity.class));
+        if (fileName == null || fileName.isEmpty() || fileName.contains("/") || fileName.contains("\\")) {
+            return;
+        }
+        File jam = new File(JamAssets.gamesDir(this), fileName);
+        if (!jam.isFile()) {
+            Toast.makeText(this, R.string.shortcut_game_missing, Toast.LENGTH_LONG).show();
+            return;
+        }
+        launchJam(jam);
+    }
+
     private void persistGameOrder() {
         StringBuilder value = new StringBuilder();
         for (GameEntry game : currentGames) {
@@ -2437,8 +2598,11 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
             }
             value.append(game.jam.getName());
         }
+        // Saving a hand-made order means the user wants to see it: switch the
+        // library back to the custom sort so it is not hidden by another sort.
         getSharedPreferences(HOME_PREFS, MODE_PRIVATE)
-                .edit().putString(KEY_GAME_ORDER, value.toString()).apply();
+                .edit().putString(KEY_GAME_ORDER, value.toString())
+                .putString(KEY_SORT_MODE, SORT_CUSTOM).apply();
     }
 
     private Bitmap loadGameIcon(File jam) {
@@ -2771,14 +2935,24 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         icon.setImageBitmap(game.icon);
         row.addView(icon, new LinearLayout.LayoutParams(dp(40), dp(40)));
 
+        LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        texts.setPadding(dp(8), 0, dp(8), 0);
         TextView name = new TextView(this);
-        name.setText(game.displayName);
+        name.setText(favoriteLabel(game));
         name.setTextColor(themeTextColor());
         name.setTypeface(pixelifyTypeface(this, false));
         name.setTextSize(14f);
-        name.setPadding(dp(8), 0, dp(8), 0);
+        texts.addView(name);
+        TextView info = new TextView(this);
+        info.setText(playInfo(game.stats));
+        info.setTextColor(0xFF888888);
+        info.setTextSize(11f);
+        info.setSingleLine(true);
+        info.setEllipsize(TextUtils.TruncateAt.END);
+        texts.addView(info);
         LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        row.addView(name, nameParams);
+        row.addView(texts, nameParams);
 
         File jar = siblingFile(game.jam, ".jar");
         String sizeText = (jar != null && jar.exists()) ? (jar.length() / 1024) + " KB" : "";
@@ -3010,8 +3184,22 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         if (editMode) {
             return;
         }
+        // Library extras come first; the rest keep their original indices.
+        String[] items = new String[gameOptions.length + 2];
+        items[0] = getString(game.stats.favorite ? R.string.opt_unfavorite : R.string.opt_favorite);
+        items[1] = getString(R.string.opt_add_shortcut);
+        System.arraycopy(gameOptions, 0, items, 2, gameOptions.length);
         new AlertDialog.Builder(this)
-                .setItems(gameOptions, (dialog, which) -> {
+                .setItems(items, (dialog, item) -> {
+                    if (item == 0) {
+                        toggleFavorite(game);
+                        return;
+                    }
+                    if (item == 1) {
+                        addHomeScreenShortcut(game);
+                        return;
+                    }
+                    int which = item - 2;
                     if (which == 0) {
                         // Always use the built-in picker so the flow is identical
                         // on devices with and without DocumentsUI.
@@ -3047,6 +3235,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                         if (customIcon.exists()) customIcon.delete();
                         File nameFile = new File(jam.getParentFile(), stripExtension(jam.getName()) + ".name.txt");
                         if (nameFile.exists()) nameFile.delete();
+                        LibraryStats.delete(jam);
                         refreshGames();
                     }
                 })
@@ -3364,7 +3553,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         cell.addView(icon, new LinearLayout.LayoutParams(iconSizePx, iconSizePx));
 
         TextView name = new TextView(this);
-        name.setText(game.displayName);
+        name.setText(favoriteLabel(game));
         name.setTextColor(themeTextColor());
         name.setTypeface(pixelifyTypeface(this, false));
         name.setTextSize(13f);
@@ -5347,11 +5536,13 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         final File jam;
         final String displayName;
         final Bitmap icon;
+        final LibraryStats stats;
 
-        GameEntry(File jam, String displayName, Bitmap icon) {
+        GameEntry(File jam, String displayName, Bitmap icon, LibraryStats stats) {
             this.jam = jam;
             this.displayName = displayName;
             this.icon = icon;
+            this.stats = stats;
         }
     }
 
