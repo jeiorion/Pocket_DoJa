@@ -7,7 +7,8 @@ import java.io.IOException;
 import java.util.Properties;
 
 /**
- * Per-game library data: favourite flag, last time played and total play time.
+ * Per-game library data: favourite flag, last time played, total play time, the
+ * folder the game was imported from and the phone group picked by hand.
  *
  * Stored in a small properties file next to the game ({@code <name>.stats}) rather
  * than in SharedPreferences, because play time is written by the {@code :game}
@@ -19,17 +20,26 @@ final class LibraryStats {
     private static final String KEY_FAVORITE = "favorite";
     private static final String KEY_LAST_PLAYED = "lastPlayed";
     private static final String KEY_PLAY_MILLIS = "playMillis";
+    private static final String KEY_SOURCE = "source";
+    private static final String KEY_PHONE = "phone";
     private static final Object LOCK = new Object();
 
     final boolean favorite;
     /** Wall-clock time of the last play session, or 0 if never played. */
     final long lastPlayed;
     final long playMillis;
+    /** Absolute path of the folder the game was imported from, or null. */
+    final String source;
+    /** A {@link PhoneSeries} key chosen by the user, or null for automatic. */
+    final String phone;
 
-    private LibraryStats(boolean favorite, long lastPlayed, long playMillis) {
+    private LibraryStats(boolean favorite, long lastPlayed, long playMillis, String source,
+                         String phone) {
         this.favorite = favorite;
         this.lastPlayed = lastPlayed;
         this.playMillis = playMillis;
+        this.source = source;
+        this.phone = phone;
     }
 
     static File fileFor(File jam) {
@@ -45,7 +55,30 @@ final class LibraryStats {
             return new LibraryStats(
                     Boolean.parseBoolean(p.getProperty(KEY_FAVORITE, "false")),
                     parseLong(p.getProperty(KEY_LAST_PLAYED)),
-                    parseLong(p.getProperty(KEY_PLAY_MILLIS)));
+                    parseLong(p.getProperty(KEY_PLAY_MILLIS)),
+                    p.getProperty(KEY_SOURCE),
+                    p.getProperty(KEY_PHONE));
+        }
+    }
+
+    static void setSource(File jam, String folder) {
+        setOrRemove(jam, KEY_SOURCE, folder);
+    }
+
+    /** {@code key} null returns the game to automatic detection. */
+    static void setPhone(File jam, String key) {
+        setOrRemove(jam, KEY_PHONE, key);
+    }
+
+    private static void setOrRemove(File jam, String key, String value) {
+        synchronized (LOCK) {
+            Properties p = load(jam);
+            if (value == null || value.isEmpty()) {
+                p.remove(key);
+            } else {
+                p.setProperty(key, value);
+            }
+            store(jam, p);
         }
     }
 

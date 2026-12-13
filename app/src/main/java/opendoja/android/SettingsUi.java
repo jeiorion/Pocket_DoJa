@@ -733,6 +733,12 @@ final class SettingsUi {
         static final int APPEARANCE = 4;
         static final int SYSTEM = 5;
         static final int STORAGE = 6;
+        static final int FOLDER = 7;
+        static final int GAME_FILE = 8;
+        static final int UP = 9;
+        static final int SD_CARD = 10;
+        static final int DOWNLOAD = 11;
+        static final int HISTORY = 12;
 
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
@@ -848,6 +854,72 @@ final class SettingsUi {
                     c.drawArc(rect, 0, 180, false, paint);
                     rect.set(4, 16.5f, 20, 21.5f);
                     c.drawArc(rect, 0, 180, false, paint);
+                    break;
+                case FOLDER:
+                    path.moveTo(2.5f, 18.5f);
+                    path.lineTo(2.5f, 6);
+                    path.quadTo(2.5f, 4.5f, 4, 4.5f);
+                    path.lineTo(9, 4.5f);
+                    path.lineTo(11, 7);
+                    path.lineTo(20, 7);
+                    path.quadTo(21.5f, 7, 21.5f, 8.5f);
+                    path.lineTo(21.5f, 18.5f);
+                    path.quadTo(21.5f, 20, 20, 20);
+                    path.lineTo(4, 20);
+                    path.quadTo(2.5f, 20, 2.5f, 18.5f);
+                    path.close();
+                    c.drawPath(path, paint);
+                    c.drawLine(2.5f, 10, 21.5f, 10, paint);
+                    break;
+                case GAME_FILE:
+                    rect.set(6, 2.5f, 18, 21.5f);
+                    c.drawRoundRect(rect, 2.5f, 2.5f, paint);
+                    rect.set(8.5f, 5.5f, 15.5f, 11.5f);
+                    c.drawRect(rect, paint);
+                    paint.setStyle(Paint.Style.FILL);
+                    c.drawCircle(10, 16, 1.2f, paint);
+                    c.drawCircle(14, 16, 1.2f, paint);
+                    paint.setStyle(Paint.Style.STROKE);
+                    break;
+                case UP:
+                    path.moveTo(12, 19);
+                    path.lineTo(12, 5);
+                    path.moveTo(6, 11);
+                    path.lineTo(12, 5);
+                    path.lineTo(18, 11);
+                    c.drawPath(path, paint);
+                    break;
+                case SD_CARD:
+                    path.moveTo(9, 2.5f);
+                    path.lineTo(18, 2.5f);
+                    path.quadTo(19.5f, 2.5f, 19.5f, 4);
+                    path.lineTo(19.5f, 20);
+                    path.quadTo(19.5f, 21.5f, 18, 21.5f);
+                    path.lineTo(6, 21.5f);
+                    path.quadTo(4.5f, 21.5f, 4.5f, 20);
+                    path.lineTo(4.5f, 7);
+                    path.close();
+                    c.drawPath(path, paint);
+                    c.drawLine(10, 5.5f, 10, 8.5f, paint);
+                    c.drawLine(13, 5.5f, 13, 8.5f, paint);
+                    c.drawLine(16, 5.5f, 16, 8.5f, paint);
+                    break;
+                case DOWNLOAD:
+                    path.moveTo(12, 3);
+                    path.lineTo(12, 15);
+                    path.moveTo(7, 10);
+                    path.lineTo(12, 15);
+                    path.lineTo(17, 10);
+                    path.moveTo(4, 20.5f);
+                    path.lineTo(20, 20.5f);
+                    c.drawPath(path, paint);
+                    break;
+                case HISTORY:
+                    c.drawCircle(12, 12, 9, paint);
+                    path.moveTo(12, 7);
+                    path.lineTo(12, 12);
+                    path.lineTo(15.5f, 14);
+                    c.drawPath(path, paint);
                     break;
                 default:
                     break;

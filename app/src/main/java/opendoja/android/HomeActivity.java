@@ -67,6 +67,7 @@ import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -175,6 +176,10 @@ public class HomeActivity extends Activity {
     private ScrollView gameScrollView;
     private final List<GameEntry> currentGames = new ArrayList<>();
     private final Map<String, View> gameItemViews = new LinkedHashMap<>();
+    /** Section header shown above a game that starts a phone group. */
+    private final Map<String, View> groupHeaders = new HashMap<>();
+    /** Grid rows as indexes into currentGames, for D-pad moves across groups. */
+    private final List<List<Integer>> gridRows = new ArrayList<>();
     private String selectedGamePath;
     private long lastNavDownTime = 0L;
     private int lastNavDownKey = 0;
@@ -2353,8 +2358,10 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         List<GameEntry> games = new ArrayList<>(jams.length);
         for (File jam : jams) {
             String name = stripExtension(jam.getName());
+            Properties jamProps = null;
             try {
                 Properties properties = JamMetadataResolver.loadJamProperties(java.nio.file.Paths.get(jam.getAbsolutePath()));
+                jamProps = properties;
                 String appName = properties.getProperty("AppName");
                 if (appName != null && !appName.isBlank()) {
                     name = appName.trim();
@@ -2372,7 +2379,9 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                 } catch (IOException ignored) {
                 }
             }
-            games.add(new GameEntry(jam, name, loadGameIcon(jam), LibraryStats.read(jam)));
+            LibraryStats stats = LibraryStats.read(jam);
+            games.add(new GameEntry(jam, name, loadGameIcon(jam), stats,
+                    PhoneSeries.detect(jamProps, stats.source)));
         }
         games.sort(Comparator.comparingLong((GameEntry e) -> e.jam.lastModified()).reversed());
         applySavedGameOrder(games);
@@ -2429,7 +2438,14 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
     private static final String SORT_NAME = "name";
     private static final String SORT_RECENT = "recent";
     private static final String SORT_PLAY_TIME = "playTime";
-    private static final String[] SORT_MODES = {SORT_CUSTOM, SORT_NAME, SORT_RECENT, SORT_PLAY_TIME};
+    private static final String SORT_PHONE = "phone";
+    private static final String[] SORT_MODES = {SORT_CUSTOM, SORT_NAME, SORT_RECENT, SORT_PLAY_TIME,
+            SORT_PHONE};
+
+    /** Library split into phone groups with a header each (not while editing). */
+    private boolean groupedByPhone() {
+        return !editMode && SORT_PHONE.equals(sortMode());
+    }
 
     private String sortMode() {
         return getSharedPreferences(HOME_PREFS, MODE_PRIVATE).getString(KEY_SORT_MODE, SORT_CUSTOM);
@@ -2442,6 +2458,23 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
      */
     private void applySortMode(List<GameEntry> games) {
         String mode = sortMode();
+        if (SORT_PHONE.equals(mode)) {
+            // Oldest handsets first; favourites first inside each group, then by name.
+            java.text.Collator collator = java.text.Collator.getInstance();
+            games.sort((a, b) -> {
+                int byGroup = Integer.compare(PhoneSeries.rank(a.phone), PhoneSeries.rank(b.phone));
+                if (byGroup != 0) {
+                    return byGroup;
+                }
+                int byFavorite = Boolean.compare(b.stats.favorite, a.stats.favorite);
+                if (byFavorite != 0) {
+                    return byFavorite;
+                }
+                return collator.compare(a.displayName == null ? "" : a.displayName,
+                        b.displayName == null ? "" : b.displayName);
+            });
+            return;
+        }
         if (SORT_NAME.equals(mode)) {
             java.text.Collator collator = java.text.Collator.getInstance();
             games.sort((a, b) -> collator.compare(
@@ -2468,6 +2501,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                 getString(R.string.sort_name),
                 getString(R.string.sort_recent),
                 getString(R.string.sort_play_time),
+                getString(R.string.sort_phone),
         };
         new AlertDialog.Builder(this)
                 .setTitle(R.string.menu_sort)
@@ -2823,6 +2857,8 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         gridContainer.removeAllViews();
         currentGames.clear();
         gameItemViews.clear();
+        groupHeaders.clear();
+        gridRows.clear();
         if (games.isEmpty()) {
             selectedGamePath = null;
             emptyView.setVisibility(View.VISIBLE);
@@ -2841,14 +2877,28 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
             int contentWidth = dm.widthPixels - dp(48);
             int cellSize = (contentWidth - (columns + 1) * marginPx) / columns;
             if (cellSize < dp(48)) cellSize = dp(48);
+            boolean grouped = groupedByPhone();
             LinearLayout row = null;
+            int inRow = columns;
+            String group = null;
             for (int i = 0; i < games.size(); i++) {
-                if (i % columns == 0) {
+                if (grouped && !games.get(i).phone.equals(group)) {
+                    group = games.get(i).phone;
+                    View header = groupHeader(group, games, i);
+                    gridContainer.addView(header);
+                    groupHeaders.put(games.get(i).jam.getAbsolutePath(), header);
+                    inRow = columns;
+                }
+                if (inRow >= columns) {
                     row = new LinearLayout(this);
                     row.setOrientation(LinearLayout.HORIZONTAL);
                     row.setGravity(Gravity.START);
                     gridContainer.addView(row, matchWrap());
+                    gridRows.add(new ArrayList<>());
+                    inRow = 0;
                 }
+                inRow++;
+                gridRows.get(gridRows.size() - 1).add(i);
                 LinearLayout.LayoutParams cellParams = new LinearLayout.LayoutParams(cellSize, iconSizePx + dp(56));
                 cellParams.setMargins(marginPx, marginPx, marginPx, marginPx);
                 GameEntry game = games.get(i);
@@ -2858,8 +2908,16 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                 gameItemViews.put(game.jam.getAbsolutePath(), cell);
             }
         } else {
+            boolean grouped = groupedByPhone();
+            String group = null;
             for (int i = 0; i < games.size(); i++) {
                 GameEntry game = games.get(i);
+                if (grouped && !game.phone.equals(group)) {
+                    group = game.phone;
+                    View header = groupHeader(group, games, i);
+                    gridContainer.addView(header);
+                    groupHeaders.put(game.jam.getAbsolutePath(), header);
+                }
                 LinearLayout row = createGameListRow(game, i + 1);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -2889,6 +2947,43 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
             }
             ensureSelectedGameVisible();
         });
+    }
+
+    /** "DoJa 5.1 · 905i / 906i   12" above the first game of a phone group. */
+    private View groupHeader(String key, List<GameEntry> games, int start) {
+        int count = 0;
+        for (int i = start; i < games.size() && games.get(i).phone.equals(key); i++) {
+            count++;
+        }
+        AppStyle.Palette pal = AppStyle.palette(this);
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(dp(8), dp(start == 0 ? 4 : 14), dp(8), dp(4));
+        TextView title = new TextView(this);
+        title.setText(PhoneSeries.label(this, key));
+        title.setTextColor(pal.ink);
+        title.setTextSize(15f);
+        title.setTypeface(AppStyle.pixel(this, true));
+        title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        header.addView(title, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView badge = new TextView(this);
+        badge.setText(String.valueOf(count));
+        badge.setTextColor(pal.text);
+        badge.setTextSize(12f);
+        badge.setPadding(dp(8), dp(2), dp(8), dp(2));
+        GradientDrawable pill = new GradientDrawable();
+        pill.setColor(pal.card);
+        pill.setCornerRadius(dp(10));
+        pill.setStroke(Math.max(1, dp(1)), pal.outline);
+        badge.setBackground(pill);
+        header.addView(badge);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        header.setLayoutParams(lp);
+        return header;
     }
 
     private LinearLayout createGameListRow(GameEntry game, int index) {
@@ -3181,10 +3276,11 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
             return;
         }
         // Library extras come first; the rest keep their original indices.
-        String[] items = new String[gameOptions.length + 2];
+        String[] items = new String[gameOptions.length + 3];
         items[0] = getString(game.stats.favorite ? R.string.opt_unfavorite : R.string.opt_favorite);
         items[1] = getString(R.string.opt_add_shortcut);
-        System.arraycopy(gameOptions, 0, items, 2, gameOptions.length);
+        items[2] = getString(R.string.opt_phone, PhoneSeries.label(this, game.phone));
+        System.arraycopy(gameOptions, 0, items, 3, gameOptions.length);
         new AlertDialog.Builder(this)
                 .setItems(items, (dialog, item) -> {
                     if (item == 0) {
@@ -3195,7 +3291,11 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                         addHomeScreenShortcut(game);
                         return;
                     }
-                    int which = item - 2;
+                    if (item == 2) {
+                        showPhonePicker(game);
+                        return;
+                    }
+                    int which = item - 3;
                     if (which == 0) {
                         // Always use the built-in picker so the flow is identical
                         // on devices with and without DocumentsUI.
@@ -3228,6 +3328,28 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                 })
                 .show();
     }
+    /**
+     * Lets the user put a game in a phone group by hand, or return it to the
+     * group found automatically.
+     */
+    private void showPhonePicker(GameEntry game) {
+        boolean manual = PhoneSeries.isKnownKey(game.stats.phone);
+        String[] labels = new String[PhoneSeries.ORDER.length + 1];
+        labels[0] = getString(R.string.phone_auto, PhoneSeries.label(this, game.phoneAuto));
+        int selected = 0;
+        for (int i = 0; i < PhoneSeries.ORDER.length; i++) {
+            labels[i + 1] = PhoneSeries.label(this, PhoneSeries.ORDER[i]);
+            if (manual && PhoneSeries.ORDER[i].equals(game.stats.phone)) {
+                selected = i + 1;
+            }
+        }
+        new SettingsUi(this).choose(getString(R.string.phone_pick_title), labels, selected,
+                which -> {
+                    LibraryStats.setPhone(game.jam, which == 0 ? null : PhoneSeries.ORDER[which - 1]);
+                    refreshGames();
+                });
+    }
+
     /**
      * Asks before removing a game. Its conversion cache is always removed with
      * it; the save and SD data are kept unless the box is ticked, so a game
@@ -4231,6 +4353,14 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         Rect rect = new Rect();
         target.getDrawingRect(rect);
         gameScrollView.offsetDescendantRectToMyCoords(target, rect);
+        View header = groupHeaders.get(selectedGamePath);
+        if (header != null && header.getHeight() > 0) {
+            // The first game of a group brings its header into view too.
+            Rect headerRect = new Rect();
+            header.getDrawingRect(headerRect);
+            gameScrollView.offsetDescendantRectToMyCoords(header, headerRect);
+            rect.top = Math.min(rect.top, headerRect.top);
+        }
         int topBound = gameScrollView.getScrollY() + dp(56) + dp(8);
         int bottomBound = gameScrollView.getScrollY() + gameScrollView.getHeight() - dp(8);
         int delta = 0;
@@ -4257,23 +4387,31 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         }
         int count = currentGames.size();
         int next = index;
-        if (isGridView()) {
-            int column = index % columns;
-            if (dx < 0) {
-                if (column > 0) {
-                    next = index - 1;
-                }
-            } else if (dx > 0) {
-                if (column < columns - 1 && index + 1 < count) {
-                    next = index + 1;
+        if (isGridView() && !gridRows.isEmpty()) {
+            // Rows can be short (the end of a phone group), so move by the
+            // rows actually laid out rather than by index arithmetic.
+            int r = 0;
+            int c = 0;
+            for (int i = 0; i < gridRows.size(); i++) {
+                int at = gridRows.get(i).indexOf(index);
+                if (at >= 0) {
+                    r = i;
+                    c = at;
+                    break;
                 }
             }
-            if (dy < 0) {
-                if (index - columns >= 0) {
-                    next = index - columns;
-                }
-            } else if (dy > 0 && index + columns < count) {
-                next = index + columns;
+            List<Integer> rowItems = gridRows.get(r);
+            if (dx < 0 && c > 0) {
+                next = rowItems.get(c - 1);
+            } else if (dx > 0 && c < rowItems.size() - 1) {
+                next = rowItems.get(c + 1);
+            }
+            if (dy < 0 && r > 0) {
+                List<Integer> above = gridRows.get(r - 1);
+                next = above.get(Math.min(c, above.size() - 1));
+            } else if (dy > 0 && r < gridRows.size() - 1) {
+                List<Integer> below = gridRows.get(r + 1);
+                next = below.get(Math.min(c, below.size() - 1));
             }
         } else if (dy != 0) {
             next = Math.max(0, Math.min(count - 1, index + dy));
@@ -4884,7 +5022,9 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         // cannot be reached with a D-pad. The system picker is only a fallback
         // for devices where direct shared-storage access cannot be granted.
         runWithStorageAccess(false,
-                () -> CustomFilePicker.pickFolder(this, "Select folder containing games",
+                () -> CustomFilePicker.pickFolder(this, getString(R.string.import_pick_title),
+                        getString(R.string.picker_import_folder),
+                        getString(R.string.picker_import_hint),
                         dir -> startBatchImportFromFiles(dir)),
                 this::launchSafImportPicker);
     }
@@ -5582,12 +5722,19 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         final String displayName;
         final Bitmap icon;
         final LibraryStats stats;
+        /** Phone group found from the game's own data. */
+        final String phoneAuto;
+        /** Phone group shown: the one picked by hand, else {@link #phoneAuto}. */
+        final String phone;
 
-        GameEntry(File jam, String displayName, Bitmap icon, LibraryStats stats) {
+        GameEntry(File jam, String displayName, Bitmap icon, LibraryStats stats,
+                  String phoneAuto) {
             this.jam = jam;
             this.displayName = displayName;
             this.icon = icon;
             this.stats = stats;
+            this.phoneAuto = phoneAuto;
+            this.phone = PhoneSeries.isKnownKey(stats.phone) ? stats.phone : phoneAuto;
         }
     }
 
@@ -5812,77 +5959,139 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         }
     }
 
+    /**
+     * Finds every game under {@code root}, at any depth, asks once and imports
+     * them. A live count shows while it searches, so big collections are not
+     * cut off silently.
+     */
     private void startBatchImportFromFiles(File root) {
         android.app.ProgressDialog scanning = new android.app.ProgressDialog(this);
-        scanning.setMessage("Scanning for games...");
+        scanning.setMessage(getString(R.string.import_scanning));
         scanning.setIndeterminate(true);
+        scanning.setCancelable(false);
         scanning.show();
         new Thread(() -> {
-            List<File> folders = scanJamFoldersFiles(root);
+            ScanProgress progress = new ScanProgress();
+            List<File> folders = new ArrayList<>();
+            scanJamFoldersFiles(root, 0, progress, folders, scanning);
             runOnUiThread(() -> {
                 scanning.dismiss();
                 if (folders.isEmpty()) {
-                    Toast.makeText(this, "No valid games found", Toast.LENGTH_LONG).show();
+                    new AlertDialog.Builder(this)
+                            .setTitle(R.string.import_none_title)
+                            .setMessage(R.string.import_none)
+                            .setPositiveButton(android.R.string.ok, null)
+                            .show();
                     return;
                 }
                 new AlertDialog.Builder(this)
-                        .setTitle("Import " + folders.size() + " game(s)?")
-                        .setMessage("Found " + folders.size() + " game folder(s). Import them now?")
-                        .setPositiveButton("Import", (dialog, which) -> {
-                            android.app.ProgressDialog progress = new android.app.ProgressDialog(this);
-                            progress.setMessage("Importing games...");
-                            progress.setIndeterminate(true);
-                            progress.show();
-                            new Thread(() -> {
-                                ImportResult total = new ImportResult();
-                                for (File folder : folders) {
-                                    ImportResult r = importJamFolderFromFile(folder);
-                                    total.games += r.games;
-                                    total.skipped += r.skipped;
-                                    total.failed += r.failed;
-                                    total.files += r.files;
-                                    total.errors.addAll(r.errors);
-                                }
-                                runOnUiThread(() -> {
-                                    progress.dismiss();
-                                    StringBuilder msg = new StringBuilder();
-                                    msg.append("Imported ").append(total.games).append(" game(s)");
-                                    if (total.skipped > 0) msg.append(", skipped ").append(total.skipped).append(" duplicate(s)");
-                                    if (total.failed > 0) msg.append(", failed ").append(total.failed);
-                                    if (!total.errors.isEmpty()) msg.append("\n").append(String.join("\n", total.errors));
-                                    Toast.makeText(this, msg.toString(),
-                                            total.errors.isEmpty() ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG).show();
-                                    refreshGames();
-                                });
-                            }).start();
-                        })
-                        .setNegativeButton("Cancel", null)
+                        .setTitle(getString(R.string.import_found_title, progress.games))
+                        .setMessage(getString(R.string.import_found_message,
+                                progress.games, folders.size()))
+                        .setPositiveButton(R.string.import_action, (dialog, which) ->
+                                runBatchImport(folders, progress.games))
+                        .setNegativeButton(R.string.cancel, null)
                         .show();
             });
         }).start();
     }
 
-    private List<File> scanJamFoldersFiles(File root) {
-        List<File> result = new ArrayList<>();
-        int[] counter = new int[]{0};
-        scanJamFoldersFiles(root, 0, counter, result);
-        return result;
+    private void runBatchImport(List<File> folders, int expected) {
+        android.app.ProgressDialog progress = new android.app.ProgressDialog(this);
+        progress.setMessage(getString(R.string.importing, 0, expected));
+        progress.setIndeterminate(true);
+        progress.setCancelable(false);
+        progress.show();
+        new Thread(() -> {
+            ImportResult total = new ImportResult();
+            int done = 0;
+            for (File folder : folders) {
+                ImportResult r = importJamFolderFromFile(folder);
+                total.games += r.games;
+                total.skipped += r.skipped;
+                total.failed += r.failed;
+                total.files += r.files;
+                total.errors.addAll(r.errors);
+                done += r.games + r.skipped + r.failed;
+                int shown = Math.min(done, expected);
+                runOnUiThread(() -> progress.setMessage(getString(R.string.importing, shown, expected)));
+            }
+            runOnUiThread(() -> {
+                progress.dismiss();
+                showImportSummary(total);
+                refreshGames();
+            });
+        }).start();
     }
 
-    private void scanJamFoldersFiles(File dir, int depth, int[] counter, List<File> result) {
-        if (dir == null || !dir.isDirectory() || depth > 8 || counter[0] > 2000) return;
+    private void showImportSummary(ImportResult total) {
+        StringBuilder msg = new StringBuilder();
+        msg.append(getString(R.string.import_summary_imported, total.games));
+        if (total.skipped > 0) {
+            msg.append('\n').append(getString(R.string.import_summary_skipped, total.skipped));
+        }
+        if (total.failed > 0) {
+            msg.append('\n').append(getString(R.string.import_summary_failed, total.failed));
+        }
+        if (!total.errors.isEmpty()) {
+            msg.append("\n\n");
+            int shown = Math.min(total.errors.size(), 40);
+            for (int i = 0; i < shown; i++) {
+                msg.append("• ").append(total.errors.get(i)).append('\n');
+            }
+            if (total.errors.size() > shown) {
+                msg.append("…");
+            }
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.import_done_title)
+                .setMessage(msg.toString().trim())
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
+    }
+
+    private static final class ScanProgress {
+        int folders;
+        int games;
+        long lastUpdate;
+    }
+
+    private void scanJamFoldersFiles(File dir, int depth, ScanProgress progress, List<File> result,
+                                     android.app.ProgressDialog dialog) {
+        if (dir == null || depth > 24) return;
         File[] children = dir.listFiles();
         if (children == null) return;
-        boolean hasJam = false;
+        progress.folders++;
+        int jams = 0;
         List<File> subdirs = new ArrayList<>();
         for (File c : children) {
-            counter[0]++;
-            if (counter[0] > 2000) break;
-            if (c.isDirectory()) subdirs.add(c);
-            else if (c.isFile() && c.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".jam")) hasJam = true;
+            String name = c.getName();
+            if (name.startsWith(".")) continue;
+            if (c.isDirectory()) {
+                // Other apps' private folders cannot be read on recent Android.
+                if (name.equals("data") || name.equals("obb")) {
+                    File parent = c.getParentFile();
+                    if (parent != null && parent.getName().equals("Android")) continue;
+                }
+                subdirs.add(c);
+            } else if (name.toLowerCase(java.util.Locale.ROOT).endsWith(".jam")) {
+                jams++;
+            }
         }
-        if (hasJam) result.add(dir);
-        for (File d : subdirs) scanJamFoldersFiles(d, depth + 1, counter, result);
+        if (jams > 0) {
+            result.add(dir);
+            progress.games += jams;
+        }
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - progress.lastUpdate > 250) {
+            progress.lastUpdate = now;
+            int games = progress.games;
+            int folders = progress.folders;
+            runOnUiThread(() -> dialog.setMessage(
+                    getString(R.string.import_scanning_progress, games, folders)));
+        }
+        subdirs.sort((a, b) -> a.getName().compareToIgnoreCase(b.getName()));
+        for (File d : subdirs) scanJamFoldersFiles(d, depth + 1, progress, result, dialog);
     }
 
     private ImportResult importJamFolderFromFile(File folder) {
@@ -5917,7 +6126,6 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
             File existingJam = new File(JamAssets.gamesDir(this), jamName.toLowerCase(java.util.Locale.ROOT));
             if (existingJam.exists()) {
                 result.skipped++;
-                result.errors.add(jamName + ": already imported, skipped");
                 continue;
             }
             List<String> reasons = new ArrayList<>();
@@ -5926,11 +6134,11 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
             if (jarFile != null) {
                 jarName = jarFile.getName();
             } else if (jarNames.isEmpty()) {
-                reasons.add("missing .jar");
+                reasons.add(getString(R.string.import_err_missing_jar));
             } else if (jarNames.size() == 1) {
                 jarName = jarNames.get(0);
             } else {
-                reasons.add("multiple .jar, cannot match");
+                reasons.add(getString(R.string.import_err_multi_jar));
             }
 
             File spSrc = childFiles.get((base + ".sp").toLowerCase(java.util.Locale.ROOT));
@@ -5951,7 +6159,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
             }
             boolean spDeclared = jamDeclaresScratchpadFromFile(new File(folder, jamName));
             if (spDeclared && spSrc == null) {
-                reasons.add("missing .sp (SPsize declared)");
+                reasons.add(getString(R.string.import_err_missing_sp));
             }
 
             if (!reasons.isEmpty()) {
@@ -5986,7 +6194,17 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
             } catch (java.io.IOException | SecurityException exception) {
                 opendoja.host.OpenDoJaLog.warn(HomeActivity.class, "cannot import " + src.getName(), exception);
                 result.failed++;
-                result.errors.add("import failed: " + src.getName());
+                result.errors.add(getString(R.string.import_err_copy, src.getName()));
+            }
+        }
+        // Remember where each game came from: the folder names often say which
+        // phone it was dumped from, which the library uses to group it.
+        for (String destName : toCopy.keySet()) {
+            if (destName.endsWith(".jam")) {
+                File imported = new File(gamesDir, destName);
+                if (imported.isFile()) {
+                    LibraryStats.setSource(imported, folder.getAbsolutePath());
+                }
             }
         }
         return result;
