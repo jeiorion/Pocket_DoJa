@@ -70,6 +70,8 @@ private static volatile Thread gameThread;
     private static volatile int sessionId = 0;
     private static volatile int activeSessionId = 0;
     public static String gameId;
+    /** elapsedRealtime when the game screen last came to the front; 0 while away. */
+    private long playSessionStart;
     private static ClassLoader gameClassLoader;
     private static volatile Thread threadToSkip;
     private static volatile DoJaRuntime gameRuntime;
@@ -943,7 +945,30 @@ android.widget.LinearLayout.LayoutParams exitLp = new android.widget.LinearLayou
         if (surfaceView != null) {
             surfaceView.releaseAllControls();
         }
+        recordPlaySession();
         super.onPause();
+    }
+
+    /**
+     * Adds the time since the game screen came to the front to the library's
+     * play time and last-played date. Runs on pause, which also happens before
+     * the game process exits, so the library sees it when Home resumes.
+     */
+    private void recordPlaySession() {
+        long start = playSessionStart;
+        playSessionStart = 0L;
+        if (start == 0L) {
+            return;
+        }
+        String jamPath = getIntent() != null ? getIntent().getStringExtra("jamPath") : null;
+        if (jamPath == null || jamPath.isEmpty()) {
+            return;
+        }
+        try {
+            LibraryStats.addSession(new File(jamPath), android.os.SystemClock.elapsedRealtime() - start);
+        } catch (Throwable t) {
+            opendoja.host.OpenDoJaLog.info(EntryActivity.class, "cannot record play time: " + t);
+        }
     }
 
     @Override
@@ -1061,6 +1086,7 @@ android.widget.LinearLayout.LayoutParams exitLp = new android.widget.LinearLayou
         HomeActivity.applyDisplayOrientation(this, gameId);
         applyShowFpsPreference();
         applyRendererPreference();
+        playSessionStart = android.os.SystemClock.elapsedRealtime();
         if (suspended) {
             if (surfaceView != null && surfaceView.isButtonEditMode()) {
                 // The editor is already a deliberate pause; the "-Paused-"
