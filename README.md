@@ -177,21 +177,11 @@ Pocket DoJa does not provide or distribute game files. Users are responsible for
 
 ## Support the Project
 
-If you enjoy Pocket DoJa and would like to support its continued development, you can make a voluntary donation using one of the options below. Donations go to the original author of the project.
+If you would like to support Pocket DoJa, please visit the original repository:
+https://github.com/shibesan-dev/Pocket_DoJa
 
-**PayPal:** https://www.paypal.com/ncp/payment/CCLQWPK38LFB4
-
-**Cryptocurrency:**<br>
-**Network:** ETH, BSC (BEP-20), and POLYGON based networks are supported!<br>
-**Currency:** USDT, BNB, ETH, and POLYGON accepted<br>
-**Wallet address:** 0xB3Edf36f3654779ACdE275744a8cC31C37BE9d6c
-
-Donations are entirely optional and help support ongoing development and preservation efforts.
-
-Additionally, feel free to donate to official OpenDoJa team if you want to support the community. <br>
-Please visit https://github.com/GrenderG/openDoJa <br>
-If you need more information or related resources, <br> 
-visit https://keitaiarchive.org/
+You can also support the OpenDoJa team at https://github.com/GrenderG/openDoJa,
+and find more related resources at https://keitaiarchive.org/
 
 Thank you for your interest in Pocket DoJa!
 
