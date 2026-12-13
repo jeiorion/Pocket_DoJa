@@ -126,6 +126,9 @@
     <string name="default_bgm">Музыка по умолчанию</string>
     <string name="game_menu">Меню эмулятора</string>
     <string name="edit_buttons">Редактировать кнопки</string>
+    <string name="take_screenshot">Сделать скриншот</string>
+    <string name="screenshot_saved">Скриншот сохранён: %1$s</string>
+    <string name="screenshot_failed">Не удалось сохранить скриншот</string>
     <string name="edit_buttons_move">Переместить</string>
     <string name="edit_buttons_resize">Размер</string>
     <string name="edit_buttons_hide">Скрыть</string>

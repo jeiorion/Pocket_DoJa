@@ -126,6 +126,9 @@
     <string name="default_bgm">இயல்புநிலை BGM</string>
     <string name="game_menu">எமுலேட்டர் மெனு</string>
     <string name="edit_buttons">பொத்தான்களைத் திருத்து</string>
+    <string name="take_screenshot">ஸ்கிரீன்ஷாட் எடு</string>
+    <string name="screenshot_saved">ஸ்கிரீன்ஷாட் சேமிக்கப்பட்டது: %1$s</string>
+    <string name="screenshot_failed">ஸ்கிரீன்ஷாட்டைச் சேமிக்க முடியவில்லை</string>
     <string name="edit_buttons_move">நகர்த்து</string>
     <string name="edit_buttons_resize">அளவை மாற்று</string>
     <string name="edit_buttons_hide">மறை</string>

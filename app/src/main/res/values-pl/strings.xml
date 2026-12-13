@@ -126,6 +126,9 @@
     <string name="default_bgm">Domyślna muzyka</string>
     <string name="game_menu">Menu emulatora</string>
     <string name="edit_buttons">Edytuj przyciski</string>
+    <string name="take_screenshot">Zrób zrzut ekranu</string>
+    <string name="screenshot_saved">Zapisano zrzut ekranu: %1$s</string>
+    <string name="screenshot_failed">Nie udało się zapisać zrzutu ekranu</string>
     <string name="edit_buttons_move">Przenieś</string>
     <string name="edit_buttons_resize">Zmień rozmiar</string>
     <string name="edit_buttons_hide">Ukryj</string>

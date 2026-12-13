@@ -136,6 +136,9 @@ Thank you for your interest in Pocket DoJa!
     <string name="default_bgm">Default BGM</string>
     <string name="game_menu">Emulator Menu</string>
     <string name="edit_buttons">Edit Buttons</string>
+    <string name="take_screenshot">Take Screenshot</string>
+    <string name="screenshot_saved">Screenshot saved: %1$s</string>
+    <string name="screenshot_failed">Could not save the screenshot</string>
     <string name="edit_buttons_move">Move</string>
     <string name="edit_buttons_resize">Resize</string>
     <string name="edit_buttons_hide">Hide</string>
