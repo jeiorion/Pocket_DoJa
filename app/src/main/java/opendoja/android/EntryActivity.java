@@ -198,6 +198,9 @@ private static volatile Thread gameThread;
         }
         applyShowFpsPreference();
         applyRendererPreference();
+        if (surfaceView != null) {
+            surfaceView.reloadTouchPreferences();
+        }
         android.widget.FrameLayout root = new android.widget.FrameLayout(this);
         root.setBackgroundColor(0xFF000000);
         root.addView(surfaceView, new android.widget.FrameLayout.LayoutParams(
@@ -1241,6 +1244,9 @@ android.widget.LinearLayout.LayoutParams exitLp = new android.widget.LinearLayou
         applyRendererPreference();
         applySystemBarsPreference();
         playSessionStart = android.os.SystemClock.elapsedRealtime();
+        if (surfaceView != null) {
+            surfaceView.reloadTouchPreferences();
+        }
         if (suspended) {
             if (surfaceView != null && surfaceView.isButtonEditMode()) {
                 // The editor is already a deliberate pause; the "-Paused-"

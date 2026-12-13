@@ -161,6 +161,10 @@
     <string name="storage_delete_sd">刪除SD資料</string>
     <string name="storage_delete_sd_confirm">要刪除 %1$s 的SD資料嗎？遊戲在其中儲存的內容將全部遺失。下次啟動遊戲時，模擬器會重新建立預留位置檔案。</string>
     <string name="storage_freed">已釋放 %1$s</string>
+    <string name="touch_controls">觸控操作</string>
+    <string name="dpad_diagonals">方向鍵斜向輸入</string>
+    <string name="dpad_auto_hide">橫向時閒置隱藏方向鍵</string>
+    <string name="button_opacity_value">按鈕不透明度：%1$d%%</string>
     <string name="edit_buttons_move">移動</string>
     <string name="edit_buttons_resize">調整大小</string>
     <string name="edit_buttons_hide">隱藏</string>

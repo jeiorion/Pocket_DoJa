@@ -161,6 +161,10 @@
     <string name="storage_delete_sd">ลบข้อมูล SD</string>
     <string name="storage_delete_sd_confirm">ลบข้อมูล SD ของ %1$s หรือไม่ ทุกอย่างที่เกมบันทึกไว้ที่นั่นจะหายไป อีมูเลเตอร์จะสร้างไฟล์แทนที่ใหม่เมื่อเปิดเกมครั้งถัดไป</string>
     <string name="storage_freed">เพิ่มพื้นที่ว่าง %1$s แล้ว</string>
+    <string name="touch_controls">ปุ่มสัมผัส</string>
+    <string name="dpad_diagonals">ทิศทแยงบน D-pad</string>
+    <string name="dpad_auto_hide">ซ่อน D-pad ในแนวนอนเมื่อไม่ได้ใช้</string>
+    <string name="button_opacity_value">ความทึบของปุ่ม: %1$d%%</string>
     <string name="edit_buttons_move">ย้าย</string>
     <string name="edit_buttons_resize">ปรับขนาด</string>
     <string name="edit_buttons_hide">ซ่อน</string>

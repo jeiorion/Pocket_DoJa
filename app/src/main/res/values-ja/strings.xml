@@ -161,6 +161,10 @@
     <string name="storage_delete_sd">SDデータを削除</string>
     <string name="storage_delete_sd_confirm">%1$s のSDデータを削除しますか？ゲームが保存した内容はすべて失われます。次回起動時にエミュレータがプレースホルダーファイルを再作成します。</string>
     <string name="storage_freed">%1$s を解放しました</string>
+    <string name="touch_controls">タッチ操作</string>
+    <string name="dpad_diagonals">十字キーの斜め入力</string>
+    <string name="dpad_auto_hide">横画面で未使用時に十字キーを隠す</string>
+    <string name="button_opacity_value">ボタンの不透明度: %1$d%%</string>
     <string name="edit_buttons_move">移動</string>
     <string name="edit_buttons_resize">サイズ変更</string>
     <string name="edit_buttons_hide">非表示</string>

@@ -161,6 +161,10 @@
     <string name="storage_delete_sd">SD தரவை நீக்கு</string>
     <string name="storage_delete_sd_confirm">%1$s இன் SD தரவை நீக்கவா? கேம் அங்கு சேமித்த அனைத்தும் இழக்கப்படும். அடுத்த முறை கேம் தொடங்கும்போது எமுலேட்டர் நிரப்பு கோப்புகளை மீண்டும் உருவாக்கும்.</string>
     <string name="storage_freed">%1$s விடுவிக்கப்பட்டது</string>
+    <string name="touch_controls">தொடு கட்டுப்பாடுகள்</string>
+    <string name="dpad_diagonals">D-pad மூலைவிட்டங்கள்</string>
+    <string name="dpad_auto_hide">பயன்படுத்தாதபோது கிடைமட்டத்தில் D-pad ஐ மறை</string>
+    <string name="button_opacity_value">பொத்தான் ஒளிபுகாமை: %1$d%%</string>
     <string name="edit_buttons_move">நகர்த்து</string>
     <string name="edit_buttons_resize">அளவை மாற்று</string>
     <string name="edit_buttons_hide">மறை</string>

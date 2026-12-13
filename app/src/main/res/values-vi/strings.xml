@@ -161,6 +161,10 @@
     <string name="storage_delete_sd">Xóa dữ liệu SD</string>
     <string name="storage_delete_sd_confirm">Xóa dữ liệu SD của %1$s? Mọi thứ trò chơi lưu ở đó sẽ mất. Trình giả lập sẽ tạo lại các tệp giữ chỗ vào lần mở trò chơi tiếp theo.</string>
     <string name="storage_freed">Đã giải phóng %1$s</string>
+    <string name="touch_controls">Điều khiển cảm ứng</string>
+    <string name="dpad_diagonals">Hướng chéo trên D-pad</string>
+    <string name="dpad_auto_hide">Ẩn D-pad khi xoay ngang và không dùng</string>
+    <string name="button_opacity_value">Độ mờ đục của nút: %1$d%%</string>
     <string name="edit_buttons_move">Di chuyển</string>
     <string name="edit_buttons_resize">Đổi kích thước</string>
     <string name="edit_buttons_hide">Ẩn</string>

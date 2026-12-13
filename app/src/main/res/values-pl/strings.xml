@@ -161,6 +161,10 @@
     <string name="storage_delete_sd">Usuń dane SD</string>
     <string name="storage_delete_sd_confirm">Usunąć dane SD gry %1$s? Wszystko, co gra tam zapisała, zostanie utracone. Emulator odtworzy pliki zastępcze przy następnym uruchomieniu gry.</string>
     <string name="storage_freed">Zwolniono %1$s</string>
+    <string name="touch_controls">Sterowanie dotykowe</string>
+    <string name="dpad_diagonals">Skosy na krzyżaku</string>
+    <string name="dpad_auto_hide">Ukrywaj krzyżak w poziomie, gdy nieużywany</string>
+    <string name="button_opacity_value">Krycie przycisków: %1$d%%</string>
     <string name="edit_buttons_move">Przenieś</string>
     <string name="edit_buttons_resize">Zmień rozmiar</string>
     <string name="edit_buttons_hide">Ukryj</string>

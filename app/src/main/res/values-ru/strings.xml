@@ -161,6 +161,10 @@
     <string name="storage_delete_sd">Удалить данные SD</string>
     <string name="storage_delete_sd_confirm">Удалить данные SD игры %1$s? Всё, что игра там сохранила, будет потеряно. Эмулятор заново создаст файлы-заглушки при следующем запуске игры.</string>
     <string name="storage_freed">Освобождено %1$s</string>
+    <string name="touch_controls">Сенсорное управление</string>
+    <string name="dpad_diagonals">Диагонали на крестовине</string>
+    <string name="dpad_auto_hide">Скрывать крестовину в альбомной ориентации, если не используется</string>
+    <string name="button_opacity_value">Непрозрачность кнопок: %1$d%%</string>
     <string name="edit_buttons_move">Переместить</string>
     <string name="edit_buttons_resize">Размер</string>
     <string name="edit_buttons_hide">Скрыть</string>

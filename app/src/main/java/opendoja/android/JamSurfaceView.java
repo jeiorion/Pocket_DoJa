@@ -40,6 +40,28 @@ public class JamSurfaceView extends View {
     private static final int CTRL_MENU = 8;
     private static final int CTRL_CLEAR = 9;
     private static final int CTRL_DIAL_BASE = 10;
+    // D-pad diagonals: virtual controls that hold two direction keys at once.
+    private static final int CTRL_UP_LEFT = 101;
+    private static final int CTRL_UP_RIGHT = 102;
+    private static final int CTRL_DOWN_LEFT = 103;
+    private static final int CTRL_DOWN_RIGHT = 104;
+    /** A D-pad finger resting on the centre: holds no key but stays a D-pad finger. */
+    private static final int CTRL_DPAD_NEUTRAL = 100;
+    private static final int[] NO_CONTROLS = new int[0];
+
+    private static boolean isDirectionControl(Integer control) {
+        if (control == null) {
+            return false;
+        }
+        switch (control) {
+            case CTRL_UP: case CTRL_DOWN: case CTRL_LEFT: case CTRL_RIGHT:
+            case CTRL_UP_LEFT: case CTRL_UP_RIGHT: case CTRL_DOWN_LEFT: case CTRL_DOWN_RIGHT:
+            case CTRL_DPAD_NEUTRAL:
+                return true;
+            default:
+                return false;
+        }
+    }
 
     private static final int GROUP_DPAD = 0;
     private static final int GROUP_DIAL = 1;
@@ -211,6 +233,10 @@ public class JamSurfaceView extends View {
     private String cachedSkin = "silver";
     private boolean dpadVisible = true;
     private long lastDpadActivityMs = android.os.SystemClock.elapsedRealtime();
+    // Touch settings (Settings > Touch controls); see reloadTouchPreferences().
+    private boolean dpadDiagonals = true;
+    private boolean dpadAutoHide = true;
+    private int buttonAlpha = 255;
     private android.graphics.Bitmap cachedSkinBitmap;
     private String cachedSkinBitmapId;
     private String pendingSkinKey;
@@ -941,7 +967,7 @@ try {
         computeZones();
         if (buttonEditMode) {
             dpadVisible = true;
-        } else if (isLandscapeOrientation()) {
+        } else if (isLandscapeOrientation() && dpadAutoHide) {
             if (dpadVisible && (android.os.SystemClock.elapsedRealtime() - lastDpadActivityMs > 10000L)) {
                 dpadVisible = false;
             }
@@ -1941,8 +1967,26 @@ try {
                     || def.id == CTRL_RIGHT || def.id == CTRL_SELECT)) {
                 continue;
             }
-            drawKey(canvas, def, hidden && buttonEditMode ? 92 : 255);
+            int alpha = buttonEditMode ? (hidden ? 92 : 255) : buttonAlpha;
+            drawKey(canvas, def, alpha);
         }
+    }
+
+    /**
+     * Reads the touch-control settings: D-pad diagonals, whether the landscape
+     * D-pad hides after 10 s without use, and the opacity of the on-screen buttons.
+     */
+    public void reloadTouchPreferences() {
+        android.content.SharedPreferences prefs = getContext().getSharedPreferences(
+                DisplayActivity.PREFS_NAME, android.content.Context.MODE_PRIVATE);
+        dpadDiagonals = prefs.getBoolean(DisplayActivity.KEY_DPAD_DIAGONALS, true);
+        dpadAutoHide = prefs.getBoolean(DisplayActivity.KEY_DPAD_AUTO_HIDE, true);
+        int percent = prefs.getInt(DisplayActivity.KEY_BUTTON_OPACITY, 100);
+        buttonAlpha = Math.max(0, Math.min(255, Math.round(percent * 2.55f)));
+        if (!dpadAutoHide) {
+            dpadVisible = true;
+        }
+        postInvalidate();
     }
 
     private void drawKey(Canvas canvas, KeyDef def) {
@@ -2147,6 +2191,99 @@ try {
         return null;
     }
 
+    private final RectF dpadBounds = new RectF();
+
+    /**
+     * Treats the D-pad as one round pad: anywhere inside the circle around the
+     * four arrow keys picks a direction by angle, so the gaps between the arrows
+     * no longer swallow touches. With diagonals on, a 30-degree sector around each
+     * diagonal holds both neighbouring arrows; the cardinal sectors stay wider
+     * (60 degrees) so menus are not hit by accidental diagonals.
+     */
+    private int dpadHitTest(float x, float y) {
+        return dpadHitTest(x, y, 1.1f);
+    }
+
+    /** @param outerLimit how far past the drawn pad, in pad radii, still counts. */
+    private int dpadHitTest(float x, float y, float outerLimit) {
+        boolean first = true;
+        for (KeyDef def : keys) {
+            if (def.id != CTRL_UP && def.id != CTRL_DOWN && def.id != CTRL_LEFT && def.id != CTRL_RIGHT) {
+                // Another visible button under the finger always wins over the
+                // D-pad's extended round area.
+                if (def.id != CTRL_SELECT && def.rect.contains(x, y)) {
+                    ButtonLayout layout = activeButtonLayout(groupForControl(def.id));
+                    if (layout == null || !layout.hidden) {
+                        return CTRL_NONE;
+                    }
+                }
+                continue;
+            }
+            if (def.rect.width() <= 0f || def.rect.height() <= 0f) {
+                return CTRL_NONE;
+            }
+            if (first) {
+                dpadBounds.set(def.rect);
+                first = false;
+            } else {
+                dpadBounds.union(def.rect);
+            }
+        }
+        if (first) {
+            return CTRL_NONE;
+        }
+        float cx = selectKey.rect.width() > 0f ? selectKey.rect.centerX() : dpadBounds.centerX();
+        float cy = selectKey.rect.height() > 0f ? selectKey.rect.centerY() : dpadBounds.centerY();
+        float radius = Math.max(dpadBounds.width(), dpadBounds.height()) / 2f;
+        float dx = x - cx;
+        float dy = y - cy;
+        float dist = (float) Math.hypot(dx, dy);
+        // A little beyond the drawn cross is still the D-pad; the very centre
+        // belongs to Select (checked before this) or to no direction.
+        if (dist > radius * outerLimit) {
+            return CTRL_NONE;
+        }
+        if (dist < radius * 0.12f) {
+            return CTRL_DPAD_NEUTRAL;
+        }
+        // 0 degrees = right, counter-clockwise, with screen y pointing down.
+        double angle = Math.toDegrees(Math.atan2(-dy, dx));
+        if (angle < 0) {
+            angle += 360.0;
+        }
+        if (dpadDiagonals) {
+            if (Math.abs(angle - 45.0) <= 15.0) return CTRL_UP_RIGHT;
+            if (Math.abs(angle - 135.0) <= 15.0) return CTRL_UP_LEFT;
+            if (Math.abs(angle - 225.0) <= 15.0) return CTRL_DOWN_LEFT;
+            if (Math.abs(angle - 315.0) <= 15.0) return CTRL_DOWN_RIGHT;
+        }
+        if (angle < 45.0 || angle >= 315.0) return CTRL_RIGHT;
+        if (angle < 135.0) return CTRL_UP;
+        if (angle < 225.0) return CTRL_LEFT;
+        return CTRL_DOWN;
+    }
+
+    /** The real keys a control holds: two arrows for a diagonal, itself otherwise. */
+    private static int[] baseControls(int control) {
+        switch (control) {
+            case CTRL_NONE:
+            case CTRL_DPAD_NEUTRAL:
+                return NO_CONTROLS;
+            case CTRL_UP_LEFT: return new int[]{CTRL_UP, CTRL_LEFT};
+            case CTRL_UP_RIGHT: return new int[]{CTRL_UP, CTRL_RIGHT};
+            case CTRL_DOWN_LEFT: return new int[]{CTRL_DOWN, CTRL_LEFT};
+            case CTRL_DOWN_RIGHT: return new int[]{CTRL_DOWN, CTRL_RIGHT};
+            default: return new int[]{control};
+        }
+    }
+
+    private static boolean containsControl(int[] controls, int control) {
+        for (int c : controls) {
+            if (c == control) return true;
+        }
+        return false;
+    }
+
     private int hitTest(float x, float y) {
         boolean dpadHidden = false;
         ButtonLayout dpadLayout = activeButtonLayout(GROUP_DPAD);
@@ -2157,6 +2294,8 @@ try {
             // skip dpad keys
         } else if (!dpadHidden) {
             if (selectKey.rect.contains(x, y)) return CTRL_SELECT;
+            int dpad = dpadHitTest(x, y);
+            if (dpad != CTRL_NONE) return dpad;
         }
         for (KeyDef def : keys) {
             int group = groupForControl(def.id);
@@ -2238,7 +2377,18 @@ try {
                     float x = touchX(event, i);
                     float y = touchY(event, i);
                     if (pointerControls.containsKey(pointerId)) {
-                        updatePointer(pointerId, hitTest(x, y));
+                        int target = hitTest(x, y);
+                        // A thumb rolling across the D-pad centre goes neutral
+                        // instead of firing Select on the way to the other side.
+                        if (isDirectionControl(pointerControls.get(pointerId))) {
+                            if (target == CTRL_SELECT) {
+                                target = CTRL_DPAD_NEUTRAL;
+                            } else if (target == CTRL_NONE) {
+                                // A thumb drifting a little off the pad keeps steering.
+                                target = dpadHitTest(x, y, 2.0f);
+                            }
+                        }
+                        updatePointer(pointerId, target);
                         handled = true;
                     } else if (pointerFinger != null && pointerId == pointerFinger) {
                         moveGamePointer(pointerId, x, y);
@@ -2547,57 +2697,65 @@ try {
 
     private void updatePointer(int pointerId, int control) {
         Integer previous = pointerControls.get(pointerId);
-        if (previous != null && previous != CTRL_NONE && previous != control) {
-            activeControls.remove(previous);
-            if (input != null) {
-                int prevKey = controlToKeyCode(previous);
-                if (prevKey >= 0) {
-                    if (previous == CTRL_SOFT1 || previous == CTRL_SOFT2) {
-                        int softKey = (previous == CTRL_SOFT1) ? Frame.SOFT_KEY_1 : Frame.SOFT_KEY_2;
-                        input.releaseSoft(softKey);
-                    } else {
-                        input.releaseDojaKey(prevKey);
-                    }
-                }
+        int[] before = baseControls(previous == null ? CTRL_NONE : previous);
+        int[] after = baseControls(control);
+        // Release what the finger left, press what it reached. Sliding from a
+        // diagonal to a straight direction keeps the shared arrow held.
+        for (int c : before) {
+            if (!containsControl(after, c)) {
+                releaseBaseControl(c);
+            }
+        }
+        boolean pressedNew = false;
+        for (int c : after) {
+            if (!containsControl(before, c)) {
+                pressBaseControl(c);
+                pressedNew = true;
             }
         }
         if (control == CTRL_NONE) {
-            if (previous != null && previous != CTRL_NONE) {
-                activeControls.remove(previous);
-                if (input != null) {
-                    int prevKey = controlToKeyCode(previous);
-                    if (prevKey >= 0) {
-                        if (previous == CTRL_SOFT1 || previous == CTRL_SOFT2) {
-                            int softKey = (previous == CTRL_SOFT1) ? Frame.SOFT_KEY_1 : Frame.SOFT_KEY_2;
-                            input.releaseSoft(softKey);
-                        } else {
-                            input.releaseDojaKey(prevKey);
-                        }
-                    }
-                }
-            }
             pointerControls.remove(pointerId);
         } else {
             pointerControls.put(pointerId, control);
-            activeControls.add(control);
-            if (previous == null || previous == CTRL_NONE || previous != control) {
-                // Haptic tick only when a new button is pressed, not while a
-                // finger stays on the same button.
-                ButtonHaptics.tick(getContext());
-            }
-            if (input != null) {
-                int keyCode = controlToKeyCode(control);
-                    if (keyCode >= 0) {
-                        if (control == CTRL_SOFT1 || control == CTRL_SOFT2) {
-                        int softKey = (control == CTRL_SOFT1) ? Frame.SOFT_KEY_1 : Frame.SOFT_KEY_2;
-                        input.pressSoft(softKey);
-                    } else {
-                        input.pressDojaKey(keyCode);
-                    }
-                }
-            }
+        }
+        if (pressedNew) {
+            // Haptic tick only when a new button is pressed, not while a
+            // finger stays on the same button.
+            ButtonHaptics.tick(getContext());
         }
         postInvalidate();
+    }
+
+    private void pressBaseControl(int control) {
+        activeControls.add(control);
+        if (input == null) {
+            return;
+        }
+        int keyCode = controlToKeyCode(control);
+        if (keyCode < 0) {
+            return;
+        }
+        if (control == CTRL_SOFT1 || control == CTRL_SOFT2) {
+            input.pressSoft(control == CTRL_SOFT1 ? Frame.SOFT_KEY_1 : Frame.SOFT_KEY_2);
+        } else {
+            input.pressDojaKey(keyCode);
+        }
+    }
+
+    private void releaseBaseControl(int control) {
+        activeControls.remove(control);
+        if (input == null) {
+            return;
+        }
+        int keyCode = controlToKeyCode(control);
+        if (keyCode < 0) {
+            return;
+        }
+        if (control == CTRL_SOFT1 || control == CTRL_SOFT2) {
+            input.releaseSoft(control == CTRL_SOFT1 ? Frame.SOFT_KEY_1 : Frame.SOFT_KEY_2);
+        } else {
+            input.releaseDojaKey(keyCode);
+        }
     }
 
     private void pressGamePointer(int pointerId, float x, float y) {

@@ -161,6 +161,10 @@
     <string name="storage_delete_sd">Excluir dados SD</string>
     <string name="storage_delete_sd_confirm">Excluir os dados SD de %1$s? Tudo o que o jogo guardou ali será perdido. O emulador recria seus arquivos de preenchimento na próxima vez que o jogo abrir.</string>
     <string name="storage_freed">%1$s liberados</string>
+    <string name="touch_controls">Controles de toque</string>
+    <string name="dpad_diagonals">Diagonais no D-pad</string>
+    <string name="dpad_auto_hide">Ocultar o D-pad na horizontal quando não usado</string>
+    <string name="button_opacity_value">Opacidade dos botões: %1$d%%</string>
     <string name="edit_buttons_move">Mover</string>
     <string name="edit_buttons_resize">Redimensionar</string>
     <string name="edit_buttons_hide">Ocultar</string>

@@ -161,6 +161,10 @@
     <string name="storage_delete_sd">Burahin ang SD Data</string>
     <string name="storage_delete_sd_confirm">Burahin ang SD data ng %1$s? Mawawala ang lahat ng inimbak ng laro doon. Gagawin muli ng emulator ang mga placeholder file sa susunod na pagbukas ng laro.</string>
     <string name="storage_freed">Nabakante ang %1$s</string>
+    <string name="touch_controls">Mga Touch Control</string>
+    <string name="dpad_diagonals">Mga diagonal sa D-pad</string>
+    <string name="dpad_auto_hide">Itago ang D-pad sa landscape kapag hindi ginagamit</string>
+    <string name="button_opacity_value">Opacity ng button: %1$d%%</string>
     <string name="edit_buttons_move">Ilipat</string>
     <string name="edit_buttons_resize">I-resize</string>
     <string name="edit_buttons_hide">Itago</string>

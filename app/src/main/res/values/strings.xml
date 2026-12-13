@@ -171,6 +171,10 @@ Thank you for your interest in Pocket DoJa!
     <string name="storage_delete_sd">Delete SD Data</string>
     <string name="storage_delete_sd_confirm">Delete the SD data of %1$s? Anything the game stored there is lost. The emulator recreates its placeholder files the next time the game starts.</string>
     <string name="storage_freed">Freed %1$s</string>
+    <string name="touch_controls">Touch Controls</string>
+    <string name="dpad_diagonals">D-pad diagonals</string>
+    <string name="dpad_auto_hide">Hide the D-pad in landscape when unused</string>
+    <string name="button_opacity_value">Button opacity: %1$d%%</string>
     <string name="edit_buttons_move">Move</string>
     <string name="edit_buttons_resize">Resize</string>
     <string name="edit_buttons_hide">Hide</string>

@@ -161,6 +161,10 @@
     <string name="storage_delete_sd">Padam Data SD</string>
     <string name="storage_delete_sd_confirm">Padam data SD %1$s? Semua yang disimpan oleh permainan di situ akan hilang. Emulator mencipta semula fail pemegang tempatnya apabila permainan dimulakan seterusnya.</string>
     <string name="storage_freed">%1$s dikosongkan</string>
+    <string name="touch_controls">Kawalan Sentuh</string>
+    <string name="dpad_diagonals">Pepenjuru pada D-pad</string>
+    <string name="dpad_auto_hide">Sembunyikan D-pad dalam landskap apabila tidak digunakan</string>
+    <string name="button_opacity_value">Kelegapan butang: %1$d%%</string>
     <string name="edit_buttons_move">Gerak</string>
     <string name="edit_buttons_resize">Ubah saiz</string>
     <string name="edit_buttons_hide">Sembunyi</string>
