@@ -127,6 +127,9 @@
     <string name="default_bgm">Musique par défaut</string>
     <string name="game_menu">Menu de l\'émulateur</string>
     <string name="edit_buttons">Modifier les boutons</string>
+    <string name="take_screenshot">Prendre une capture</string>
+    <string name="screenshot_saved">Capture enregistrée : %1$s</string>
+    <string name="screenshot_failed">Impossible d\'enregistrer la capture</string>
     <string name="edit_buttons_move">Déplacer</string>
     <string name="edit_buttons_resize">Redimensionner</string>
     <string name="edit_buttons_hide">Masquer</string>

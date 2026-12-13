@@ -357,6 +357,28 @@ private static volatile Thread gameThread;
         editLp.topMargin = pad / 2;
         root.addView(editButtons, editLp);
 
+        android.widget.TextView screenshot = new android.widget.TextView(this);
+        screenshot.setText(R.string.take_screenshot);
+        screenshot.setTextSize(16f);
+        screenshot.setTypeface(null, android.graphics.Typeface.BOLD);
+        screenshot.setGravity(android.view.Gravity.CENTER);
+        screenshot.setMinHeight(minHeight);
+        screenshot.setPadding(btnPadH, btnPadV, btnPadH, btnPadV);
+        screenshot.setBackground(normalBg);
+        screenshot.setOnTouchListener((v, e) -> {
+            if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) v.setBackground(pressedBg);
+            else if (e.getAction() == android.view.MotionEvent.ACTION_UP || e.getAction() == android.view.MotionEvent.ACTION_CANCEL) v.setBackground(normalBg);
+            return false;
+        });
+        screenshot.setOnClickListener(v -> {
+            if (gameMenu != null) gameMenu.dismiss();
+            takeScreenshot();
+        });
+        android.widget.LinearLayout.LayoutParams shotLp = new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        shotLp.topMargin = pad / 2;
+        root.addView(screenshot, shotLp);
+
         android.graphics.drawable.GradientDrawable exitNormalBg = new android.graphics.drawable.GradientDrawable();
         exitNormalBg.setColor(0xFF3A3A3A);
         exitNormalBg.setCornerRadius(corner);
@@ -392,6 +414,97 @@ android.widget.LinearLayout.LayoutParams exitLp = new android.widget.LinearLayou
                 .setOnDismissListener(dialog -> gameMenu = null)
                 .create();
         gameMenu.show();
+    }
+
+    /**
+     * Saves the current game frame as a PNG in Pictures/PocketDoJa (shared
+     * storage; app-specific Pictures folder when legacy storage is not granted).
+     */
+    private void takeScreenshot() {
+        if (surfaceView == null) {
+            return;
+        }
+        final android.graphics.Bitmap frame = surfaceView.copyCurrentFrame(720);
+        if (frame == null) {
+            android.widget.Toast.makeText(this, R.string.screenshot_failed, android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String base = gameId != null && !gameId.isEmpty() ? gameId.replaceAll("(?i)\\.(jam|jar)$", "") : "game";
+        base = base.replaceAll("[^\\p{L}\\p{N}._-]+", "_");
+        final String fileName = base + "_"
+                + new java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(new java.util.Date())
+                + ".png";
+        final android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            String where;
+            try {
+                where = saveScreenshot(app, frame, fileName);
+            } catch (Throwable t) {
+                opendoja.host.OpenDoJaLog.info(EntryActivity.class, "screenshot failed: " + t);
+                where = null;
+            } finally {
+                frame.recycle();
+            }
+            final String result = where;
+            runOnUiThread(() -> android.widget.Toast.makeText(app,
+                    result != null ? app.getString(R.string.screenshot_saved, result)
+                            : app.getString(R.string.screenshot_failed),
+                    android.widget.Toast.LENGTH_LONG).show());
+        }, "screenshot").start();
+    }
+
+    /** Writes the PNG and returns a short description of where it went. */
+    @SuppressWarnings("deprecation")
+    private static String saveScreenshot(android.content.Context context, android.graphics.Bitmap frame,
+            String fileName) throws IOException {
+        String folder = "PocketDoJa";
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            android.content.ContentResolver resolver = context.getContentResolver();
+            android.content.ContentValues values = new android.content.ContentValues();
+            values.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, fileName);
+            values.put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png");
+            values.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH,
+                    android.os.Environment.DIRECTORY_PICTURES + "/" + folder);
+            values.put(android.provider.MediaStore.Images.Media.IS_PENDING, 1);
+            android.net.Uri uri = resolver.insert(
+                    android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+            if (uri == null) {
+                throw new IOException("MediaStore insert failed");
+            }
+            try (java.io.OutputStream out = resolver.openOutputStream(uri)) {
+                if (out == null || !frame.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)) {
+                    throw new IOException("PNG write failed");
+                }
+            } catch (IOException e) {
+                resolver.delete(uri, null, null);
+                throw e;
+            }
+            values.clear();
+            values.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0);
+            resolver.update(uri, values, null, null);
+            return android.os.Environment.DIRECTORY_PICTURES + "/" + folder + "/" + fileName;
+        }
+        File dir;
+        boolean canWriteShared = context.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        if (canWriteShared) {
+            dir = new File(android.os.Environment.getExternalStoragePublicDirectory(
+                    android.os.Environment.DIRECTORY_PICTURES), folder);
+        } else {
+            dir = new File(context.getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES), folder);
+        }
+        if (!dir.isDirectory() && !dir.mkdirs()) {
+            throw new IOException("Cannot create " + dir);
+        }
+        File file = new File(dir, fileName);
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(file)) {
+            if (!frame.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)) {
+                throw new IOException("PNG write failed");
+            }
+        }
+        android.media.MediaScannerConnection.scanFile(context,
+                new String[]{file.getAbsolutePath()}, new String[]{"image/png"}, null);
+        return file.getAbsolutePath();
     }
 
     private void persistHideKeypad(boolean hidden) {

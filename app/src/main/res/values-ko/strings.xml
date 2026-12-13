@@ -127,6 +127,9 @@
     <string name="default_bgm">기본 BGM</string>
     <string name="game_menu">에뮬레이터 메뉴</string>
     <string name="edit_buttons">버튼 편집</string>
+    <string name="take_screenshot">스크린샷 찍기</string>
+    <string name="screenshot_saved">스크린샷 저장됨: %1$s</string>
+    <string name="screenshot_failed">스크린샷을 저장할 수 없습니다</string>
     <string name="edit_buttons_move">이동</string>
     <string name="edit_buttons_resize">크기 조정</string>
     <string name="edit_buttons_hide">숨기기</string>

@@ -127,6 +127,9 @@
     <string name="default_bgm">預設背景音樂</string>
     <string name="game_menu">模擬器選單</string>
     <string name="edit_buttons">編輯按鈕</string>
+    <string name="take_screenshot">截圖</string>
+    <string name="screenshot_saved">截圖已儲存：%1$s</string>
+    <string name="screenshot_failed">無法儲存截圖</string>
     <string name="edit_buttons_move">移動</string>
     <string name="edit_buttons_resize">調整大小</string>
     <string name="edit_buttons_hide">隱藏</string>

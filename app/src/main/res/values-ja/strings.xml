@@ -127,6 +127,9 @@
     <string name="default_bgm">デフォルトBGM</string>
     <string name="game_menu">エミュレーターメニュー</string>
     <string name="edit_buttons">ボタンを編集</string>
+    <string name="take_screenshot">スクリーンショットを撮る</string>
+    <string name="screenshot_saved">スクリーンショットを保存しました: %1$s</string>
+    <string name="screenshot_failed">スクリーンショットを保存できませんでした</string>
     <string name="edit_buttons_move">移動</string>
     <string name="edit_buttons_resize">サイズ変更</string>
     <string name="edit_buttons_hide">非表示</string>

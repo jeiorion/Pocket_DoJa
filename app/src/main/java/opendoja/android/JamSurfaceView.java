@@ -1817,6 +1817,36 @@ try {
      * that produced the frame, before the emulator can rotate its presentation
      * buffers, so the copy is always a whole frame.
      */
+    /**
+     * Returns an opaque copy of the current game frame (no skin, keypad or display
+     * filter), enlarged with nearest-neighbour by a whole factor so its short side
+     * is at least {@code minShortSide} pixels. Null when no frame has been shown yet.
+     */
+    public Bitmap copyCurrentFrame(int minShortSide) {
+        Bitmap bmp;
+        synchronized (lock) {
+            bmp = screen;
+        }
+        if (bmp == null || bmp.isRecycled() || bmp.getWidth() <= 0 || bmp.getHeight() <= 0) {
+            return null;
+        }
+        int width = bmp.getWidth();
+        int height = bmp.getHeight();
+        int shortSide = Math.min(width, height);
+        int factor = Math.max(1, (minShortSide + shortSide - 1) / shortSide);
+        Bitmap out = Bitmap.createBitmap(width * factor, height * factor, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(out);
+        // Copy RGB as-is like snapshotForDisplay: the handset LCD ignores alpha.
+        Paint paint = new Paint();
+        paint.setFilterBitmap(false);
+        paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC));
+        synchronized (opendoja.host.DesktopSurface.PRESENTATION_COPY_LOCK) {
+            canvas.drawBitmap(bmp, null, new android.graphics.Rect(0, 0, out.getWidth(), out.getHeight()), paint);
+        }
+        out.setHasAlpha(false);
+        return out;
+    }
+
     private Bitmap snapshotForDisplay(Bitmap source, int sourceVersion) {
         int width = source.getWidth();
         int height = source.getHeight();

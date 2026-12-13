@@ -127,6 +127,9 @@
     <string name="default_bgm">Default BGM</string>
     <string name="game_menu">Menu ng Emulator</string>
     <string name="edit_buttons">I-edit ang mga Button</string>
+    <string name="take_screenshot">Kumuha ng Screenshot</string>
+    <string name="screenshot_saved">Na-save ang screenshot: %1$s</string>
+    <string name="screenshot_failed">Hindi ma-save ang screenshot</string>
     <string name="edit_buttons_move">Ilipat</string>
     <string name="edit_buttons_resize">I-resize</string>
     <string name="edit_buttons_hide">Itago</string>

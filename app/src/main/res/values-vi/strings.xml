@@ -127,6 +127,9 @@
     <string name="default_bgm">Nhạc nền mặc định</string>
     <string name="game_menu">Menu giả lập</string>
     <string name="edit_buttons">Chỉnh sửa nút</string>
+    <string name="take_screenshot">Chụp màn hình</string>
+    <string name="screenshot_saved">Đã lưu ảnh chụp màn hình: %1$s</string>
+    <string name="screenshot_failed">Không thể lưu ảnh chụp màn hình</string>
     <string name="edit_buttons_move">Di chuyển</string>
     <string name="edit_buttons_resize">Đổi kích thước</string>
     <string name="edit_buttons_hide">Ẩn</string>

@@ -127,6 +127,9 @@
     <string name="default_bgm">BGM lalai</string>
     <string name="game_menu">Menu Emulator</string>
     <string name="edit_buttons">Sunting butang</string>
+    <string name="take_screenshot">Ambil Tangkapan Skrin</string>
+    <string name="screenshot_saved">Tangkapan skrin disimpan: %1$s</string>
+    <string name="screenshot_failed">Tidak dapat menyimpan tangkapan skrin</string>
     <string name="edit_buttons_move">Gerak</string>
     <string name="edit_buttons_resize">Ubah saiz</string>
     <string name="edit_buttons_hide">Sembunyi</string>

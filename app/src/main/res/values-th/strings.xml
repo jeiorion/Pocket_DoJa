@@ -127,6 +127,9 @@
     <string name="default_bgm">เพลงพื้นหลังเริ่มต้น</string>
     <string name="game_menu">เมนูอีมูเลเตอร์</string>
     <string name="edit_buttons">แก้ไขปุ่ม</string>
+    <string name="take_screenshot">จับภาพหน้าจอ</string>
+    <string name="screenshot_saved">บันทึกภาพหน้าจอแล้ว: %1$s</string>
+    <string name="screenshot_failed">ไม่สามารถบันทึกภาพหน้าจอได้</string>
     <string name="edit_buttons_move">ย้าย</string>
     <string name="edit_buttons_resize">ปรับขนาด</string>
     <string name="edit_buttons_hide">ซ่อน</string>
