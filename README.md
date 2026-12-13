@@ -1,50 +1,44 @@
-﻿![Pocket DoJa Banner](docs/images/banner.png)
+﻿**English** | [Español](README.es.md)
 
-**English** | [Español](README.es.md)
+# Pocket DoJa — unofficial fork by jeiorion
 
-# Pocket DoJa™
+> **This is not the official Pocket DoJa.** It is an independent, unofficial fork of
+> [Pocket DoJa](https://github.com/shibesan-dev/Pocket_DoJa), the i-appli emulator for Android
+> created by Shibesan. It is not made, reviewed, endorsed or supported by Shibesan or the original
+> project.
+>
+> - For the **official app**, its updates, news, support and donations, go to the
+>   [original repository](https://github.com/shibesan-dev/Pocket_DoJa).
+> - **Do not report problems of this fork to the original project.** If something fails only in
+>   this fork, it is this fork's responsibility.
 
-> **Unofficial fork.** This repository (github.com/jeiorion/Pocket_DoJa) is a fork of
-> [shibesan-dev/Pocket_DoJa](https://github.com/shibesan-dev/Pocket_DoJa) focused on comfort and
-> quality-of-life improvements. It is not affiliated with or endorsed by the original project; see
-> [What this fork adds](#what-this-fork-adds). The changes in this fork were made with AI assistance.
+## About this fork
 
-**Pocket DoJa** is an Android-based emulator project based on OpenDoJa, dedicated to exploring and preserving the experience of classic NTT DoCoMo i-mode Java games.
+This fork focuses on comfort and quality-of-life improvements: a consistent interface, more
+flexible controls, easier importing and a tidier library. It follows the original project and adds
+its own changes on top.
 
-The project aims to make these nostalgic mobile games more accessible on modern Android devices, with features including game library management, customizable animated themes, and background music support.
+The changes in this fork were made with AI assistance.
 
-Compatibility may vary depending on the game, DoJa version, and device. Some games or features may not work as expected.
-**This is a new emulator, still early/experimental phase, so expect bugs and many games might not work yet, be patient while I'm working at it!**
+## Download
 
-## Notice
+Builds of this fork are published in this repository's
+[Releases](https://github.com/jeiorion/Pocket_DoJa/releases).
 
-This is a personal hobby project by Shibesan. <br>
-The only official source of updates is this repository: https://github.com/shibesan-dev <br>
-Discord: https://discord.gg/FAwqaAvn8 <br>
+| | Official Pocket DoJa | This fork |
+|:---|:---|:---|
+| Where to get it | [shibesan-dev/Pocket_DoJa](https://github.com/shibesan-dev/Pocket_DoJa/releases) | [jeiorion/Pocket_DoJa](https://github.com/jeiorion/Pocket_DoJa/releases) |
+| Android package | `com.shibesan.pocketdoja` | `com.taro.pocketdoja` |
+| Version names | `1.3.0a`, … | `1.3.0a-mod.1`, `1.3.0a-mod.2`, … |
+| Signed by | Shibesan | this fork's own key |
 
-Any social media accounts, websites, or channels claiming to be me or this project outside of the link above are **scams**. Please follow updates here only. Official channels will be listed in this README if they become available in the future.
-
-## 🎮 Game Compatibility
-
-Want to know which DoJa games work with Pocket DoJa?
-
-Check out the **[Game Compatibility Tracker](https://github.com/shibesan-dev/Pocket_DoJa/wiki)** for tested games, compatibility statuses, and known issues.
-
-## Features
-
-- Emulator for classic DoJa / i-mode Java games
-- Game library management (`.jam` / `.jar` loading)
-- 5 animated themes & skins to choose
-- Background music (BGM) support
-- Controller / touch input mapping
-- Change game icon and rename
-- Per-game config (Screen Orientation/Display/Hide Keypad etc)
-- GLES1.1 hardware rendering support
-- Support for non-touchscreen based device
+Because the package is different, **this fork installs next to the official app instead of
+replacing it**. The two apps do not share games, saves or settings: import your games again in the
+fork. Updates of this fork install over earlier versions of the fork and keep your data.
 
 ## What this fork adds
 
-All of it is on the `feature/modern-ui` branch.
+Everything below exists only in this fork; it is not part of the official app.
 
 **Look and settings**
 - One consistent look across the whole app, taken from the library: every screen and dialog follows the chosen theme (including a dark version for Flow Midnight).
@@ -62,29 +56,37 @@ All of it is on the `feature/modern-ui` branch.
 - Immersive mode that hides the system bars.
 - Screenshot button in the in-game menu.
 
-**Library and storage**
+**Importing and library**
+- A full-screen folder browser: shortcuts to internal storage, SD card, Downloads and the last import folder; a tappable path; folders show how many games they hold; Back goes up one folder.
+- Importing a folder finds games in all its subfolders, shows a live count and ends with a summary of what was imported, skipped or failed.
+- "By phone" library order: games grouped by handset generation (DoJa 1 / 503i … DoJa 5.1 / 905i-906i, i-appli Star), detected from each game's data or the folder it came from, or set by hand.
 - Favorites, play time, sorting options and home-screen shortcuts.
+
+**Storage**
 - Storage usage screen: space per game (game, save, cache, SD data), leftover folders and actions to free space.
 - Smaller footprint: the debug log is capped, save backups are compressed, temporary files are cleaned up, and an unused compiler library was removed (the APK is about 40% smaller).
 
-## Screenshots
+## Reporting problems with this fork
 
-| | |
-|---|---|
-| ![Screenshot 1](docs/images/screenshot-1.png) | ![Screenshot 2](docs/images/screenshot-2.png) |
-| ![Screenshot 3](docs/images/screenshot-3.png) | ![Screenshot 4](docs/images/screenshot-4.png) |
-| ![Screenshot 5](docs/images/screenshot-5.png) | ![Screenshot 8](docs/images/screenshot-8.png) |
+Issue reporting is not open in this repository yet. Until it is, please do **not** send problems of
+this fork to the original project: first check whether the same problem happens in the official
+app. If it does, it belongs to the original project; if it only happens here, it belongs to this
+fork.
 
+When describing a problem, include the game title, what you did, what happened, your device model
+and Android version, and if possible a screenshot and the log file.
+
+**Getting the log file:** enable logging in Settings, open the game that fails, then disable
+logging. The log is saved in `Android/data/com.taro.pocketdoja/`.
+
+Game compatibility lists, such as the original project's
+[compatibility tracker](https://github.com/shibesan-dev/Pocket_DoJa/wiki), describe the official
+app; results in this fork may differ.
 
 ## Building
 
-Requirements:
-
-- Android SDK (compileSdk 34, minSdk 24)
-- JDK 17
-- Gradle (wrapper included)
-
-Build (debug):
+Requirements: Android SDK (compileSdk 34, minSdk 24), JDK 17 or newer, and the included Gradle
+wrapper.
 
 ```bash
 ./gradlew :app:assembleDebug
@@ -95,98 +97,38 @@ On Windows:
 ```bat
 gradlew.bat :app:assembleDebug
 ```
-## Reporting Issues
 
-Found a bug or something that doesn't work correctly in Pocket DoJa? You can help improve the emulator by submitting an issue on GitHub.
+Release builds need a signing configuration kept outside the project (see `app/build.gradle`).
 
-Before creating an issue, please prepare the following:
-
-### 1.  Game Log File
-
-Please attach the log file generated by Pocket DoJa when the problem occurs.
-
-See **[Logging/Debugging](#loggingdebugging)** for instructions on how to obtain the log file.
-
-### 2.  Game Screenshot
-
-Please include a screenshot showing the problem whenever possible.
-
-### 3.  Problem Description
-
-Describe the problem in detail. Please include the steps you took to reproduce it so I can try to encounter the same issue.
-
-For example:
-
-1. Open Pocket DoJa.
-2. Import and launch the affected game.
-3. Navigate to the main menu.
-4. Select a particular option.
-5. The game freezes after the selection.
-
-Please replace these example steps with what you actually did.
-
-### 4.  Submit a GitHub Issue
-
-Once you have prepared the information:
-
-1. Go to the **[Pocket DoJa Issues](../../issues)** page.
-2. Click **New Issue**.
-3. Give your issue a clear and descriptive title.
-4. Describe the problem and include the steps to reproduce it.
-5. Attach your screenshot and game log file.
-6. Click **Submit new issue**.
-
-### Information to Include
-
-| Information | Requirement |
-|:---|:---|
-| Game title | Required |
-| Problem description | Required |
-| Steps to reproduce | Required |
-| Game screenshot | Recommended |
-| Pocket DoJa log file | Recommended |
-| Device model and Android version | Recommended |
-
-**Thank you for helping improve Pocket DoJa!** Every useful report helps identify problems and improve game compatibility.
-
-## Logging/Debugging
-
-- Enable logging in settings in the emulator.
-- Open the game that has issue.
-- Go to settings and disable logging.
-- The log file is saved in \Android\data\com.taro.pocketdoja\ folder.
-
-## Project Structure
+## Project structure
 
 - `app/` — Android application module
 - `opendoja/` — OpenDoJa host/runtime (Java)
 - `dexlib/` — DEX utilities
 - `public/` — Themes and assets (game files are *not* distributed)
 - `configs/` — Runtime configuration
-- `docs/images/` — Screenshots
+
+## Based on
+
+This fork is built on the work of others; all credit for the emulator itself belongs to them.
+
+- **Pocket DoJa** by Shibesan (aka DominicTei) — the Android app this fork is based on:
+  https://github.com/shibesan-dev/Pocket_DoJa
+- **OpenDoJa** — the original emulator project: https://github.com/GrenderG/openDoJa
+- **Wandering Hunter (流浪的猎人)** — the original Android port.
+- More information and related resources: https://keitaiarchive.org/
+
+Pocket DoJa's original themes, artwork and branding belong to its developer. "Pocket DoJa" is the
+name of the original project; this fork keeps it only to show what it is based on.
 
 ## Disclaimer
 
-Pocket DoJa does not provide or distribute game files. Users are responsible for obtaining their own files and ensuring their use complies with applicable laws and copyright. Pocket DoJa is not affiliated with or endorsed by NTT DOCOMO, game developers, or publishers. All trademarks belong to their respective owners.
+This fork does not provide or distribute game files. Users are responsible for obtaining their own
+files and ensuring their use complies with applicable laws and copyright. It is not affiliated with
+or endorsed by NTT DOCOMO, game developers or publishers. All trademarks belong to their respective
+owners.
 
-## Credits
+## License
 
-- OpenDoJa — For the original project that made Pocket DoJa possible.
-- Wandering Hunter (流浪的猎人) — For creating the original Android port.
-- Shibesan (aka DominicTei) — The main developer of Pocket DoJa.
-
-## Support the Project
-
-If you would like to support Pocket DoJa, please visit the original repository:
-https://github.com/shibesan-dev/Pocket_DoJa
-
-You can also support the OpenDoJa team at https://github.com/GrenderG/openDoJa,
-and find more related resources at https://keitaiarchive.org/
-
-Thank you for your interest in Pocket DoJa!
-
-© 2026 Pocket DoJa. Original themes, artwork, and branding are owned by the Pocket DoJa developer, except where otherwise stated.
-
-Pocket DoJa is based on OpenDoJa and distributed under GNU GPLv3. Third-party components remain subject to their respective licenses.
-
-Unofficial forks are not necessarily affiliated with or endorsed by the original Pocket DoJa project.
+Like Pocket DoJa and OpenDoJa, this fork is distributed under the GNU GPLv3. Third-party components
+remain subject to their own licenses (see `THIRD-PARTY-NOTICES.md`).
