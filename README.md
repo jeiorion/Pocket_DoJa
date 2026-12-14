@@ -73,10 +73,10 @@ Everything below exists only in this fork; it is not part of the official app.
 
 ## Reporting problems with this fork
 
-Issue reporting is not open in this repository yet. Until it is, please do **not** send problems of
-this fork to the original project: first check whether the same problem happens in the official
-app. If it does, it belongs to the original project; if it only happens here, it belongs to this
-fork.
+Report problems of this fork in this repository's
+[Issues](https://github.com/jeiorion/Pocket_DoJa/issues), and please do **not** send them to the
+original project. First check whether the same problem happens in the official app: if it does,
+it belongs to the original project; if it only happens here, it belongs to this fork.
 
 When describing a problem, include the game title, what you did, what happened, your device model
 and Android version, and if possible a screenshot and the log file.

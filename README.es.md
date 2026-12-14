@@ -73,10 +73,10 @@ Todo lo siguiente existe solo en este fork; no forma parte de la app oficial.
 
 ## Reportar problemas de este fork
 
-Todavía no está abierto el reporte de problemas en este repositorio. Mientras tanto, **no** envíes
-los problemas de este fork al proyecto original: primero comprueba si el mismo problema ocurre en
-la app oficial. Si ocurre, corresponde al proyecto original; si solo ocurre aquí, corresponde a
-este fork.
+Reporta los problemas de este fork en los
+[Issues](https://github.com/jeiorion/Pocket_DoJa/issues) de este repositorio, y **no** los envíes al
+proyecto original. Primero comprueba si el mismo problema ocurre en la app oficial: si ocurre,
+corresponde al proyecto original; si solo ocurre aquí, corresponde a este fork.
 
 Al describir un problema, incluye el título del juego, qué hiciste, qué pasó, el modelo de tu
 dispositivo y la versión de Android y, si puedes, una captura de pantalla y el archivo de registro.
