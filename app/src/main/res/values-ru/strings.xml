@@ -127,6 +127,16 @@
     <string name="default_bgm">Музыка по умолчанию</string>
     <string name="game_menu">Меню эмулятора</string>
     <string name="edit_buttons">Редактировать кнопки</string>
+    <string name="tab_recent">Недавние</string>
+    <string name="tab_favorites">Избранное</string>
+    <string name="tab_all">Все</string>
+    <string name="tab_phone">По телефону</string>
+    <string name="continue_playing">Продолжить игру</string>
+    <string name="empty_recent">Вы ещё ни во что не играли.</string>
+    <string name="empty_favorites">Избранного пока нет.
+Удерживайте игру и выберите «Добавить в избранное».</string>
+    <string name="section_favorites">★ Избранное</string>
+    <string name="section_all">Все игры</string>
     <string name="picker_use_folder">Выбрать эту папку</string>
     <string name="picker_grant_all_files">Разрешите «Доступ ко всем файлам» и повторите попытку</string>
     <string name="picker_grant_storage">Разрешите доступ к хранилищу и повторите попытку</string>

@@ -127,6 +127,16 @@
     <string name="default_bgm">Default BGM</string>
     <string name="game_menu">Menu ng Emulator</string>
     <string name="edit_buttons">I-edit ang mga Button</string>
+    <string name="tab_recent">Kamakailan</string>
+    <string name="tab_favorites">Mga paborito</string>
+    <string name="tab_all">Lahat</string>
+    <string name="tab_phone">Ayon sa telepono</string>
+    <string name="continue_playing">Ituloy ang paglalaro</string>
+    <string name="empty_recent">Wala ka pang nalalaro.</string>
+    <string name="empty_favorites">Wala pang paborito.
+Pindutin nang matagal ang isang laro at piliin ang Idagdag sa mga paborito.</string>
+    <string name="section_favorites">★ Mga paborito</string>
+    <string name="section_all">Lahat ng laro</string>
     <string name="picker_use_folder">Piliin ang folder na ito</string>
     <string name="picker_grant_all_files">Payagan ang "Access sa lahat ng file," saka subukang muli</string>
     <string name="picker_grant_storage">Payagan ang access sa storage, saka subukang muli</string>

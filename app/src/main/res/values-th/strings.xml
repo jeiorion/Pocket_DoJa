@@ -127,6 +127,16 @@
     <string name="default_bgm">เพลงพื้นหลังเริ่มต้น</string>
     <string name="game_menu">เมนูอีมูเลเตอร์</string>
     <string name="edit_buttons">แก้ไขปุ่ม</string>
+    <string name="tab_recent">ล่าสุด</string>
+    <string name="tab_favorites">รายการโปรด</string>
+    <string name="tab_all">ทั้งหมด</string>
+    <string name="tab_phone">ตามรุ่นโทรศัพท์</string>
+    <string name="continue_playing">เล่นต่อ</string>
+    <string name="empty_recent">คุณยังไม่ได้เล่นเกมใดเลย</string>
+    <string name="empty_favorites">ยังไม่มีรายการโปรด
+กดค้างที่เกมแล้วเลือก เพิ่มในรายการโปรด</string>
+    <string name="section_favorites">★ รายการโปรด</string>
+    <string name="section_all">เกมทั้งหมด</string>
     <string name="picker_use_folder">เลือกโฟลเดอร์นี้</string>
     <string name="picker_grant_all_files">อนุญาต "การเข้าถึงไฟล์ทั้งหมด" แล้วลองอีกครั้ง</string>
     <string name="picker_grant_storage">อนุญาตการเข้าถึงพื้นที่เก็บข้อมูล แล้วลองอีกครั้ง</string>

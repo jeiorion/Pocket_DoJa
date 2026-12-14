@@ -137,6 +137,16 @@ Thank you for your interest in Pocket DoJa!
     <string name="default_bgm">Default BGM</string>
     <string name="game_menu">Emulator Menu</string>
     <string name="edit_buttons">Edit Buttons</string>
+    <string name="tab_recent">Recent</string>
+    <string name="tab_favorites">Favorites</string>
+    <string name="tab_all">All</string>
+    <string name="tab_phone">By phone</string>
+    <string name="continue_playing">Continue playing</string>
+    <string name="empty_recent">You haven\'t played anything yet.</string>
+    <string name="empty_favorites">No favorites yet.
+Long-press a game and choose Add to favorites.</string>
+    <string name="section_favorites">★ Favorites</string>
+    <string name="section_all">All games</string>
     <string name="picker_use_folder">Choose this folder</string>
     <string name="picker_grant_all_files">Allow "All files access", then try again</string>
     <string name="picker_grant_storage">Allow storage access, then try again</string>

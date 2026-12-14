@@ -127,6 +127,16 @@
     <string name="default_bgm">BGM lalai</string>
     <string name="game_menu">Menu Emulator</string>
     <string name="edit_buttons">Sunting butang</string>
+    <string name="tab_recent">Terkini</string>
+    <string name="tab_favorites">Kegemaran</string>
+    <string name="tab_all">Semua</string>
+    <string name="tab_phone">Ikut telefon</string>
+    <string name="continue_playing">Teruskan bermain</string>
+    <string name="empty_recent">Anda belum bermain apa-apa lagi.</string>
+    <string name="empty_favorites">Belum ada kegemaran.
+Tekan lama pada permainan dan pilih Tambah ke kegemaran.</string>
+    <string name="section_favorites">★ Kegemaran</string>
+    <string name="section_all">Semua permainan</string>
     <string name="picker_use_folder">Pilih folder ini</string>
     <string name="picker_grant_all_files">Benarkan "Akses semua fail", kemudian cuba lagi</string>
     <string name="picker_grant_storage">Benarkan akses storan, kemudian cuba lagi</string>

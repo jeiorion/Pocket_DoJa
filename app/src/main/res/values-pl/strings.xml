@@ -127,6 +127,16 @@
     <string name="default_bgm">Domyślna muzyka</string>
     <string name="game_menu">Menu emulatora</string>
     <string name="edit_buttons">Edytuj przyciski</string>
+    <string name="tab_recent">Ostatnie</string>
+    <string name="tab_favorites">Ulubione</string>
+    <string name="tab_all">Wszystkie</string>
+    <string name="tab_phone">Według telefonu</string>
+    <string name="continue_playing">Graj dalej</string>
+    <string name="empty_recent">Jeszcze w nic nie grałeś.</string>
+    <string name="empty_favorites">Nie masz jeszcze ulubionych.
+Przytrzymaj grę i wybierz Dodaj do ulubionych.</string>
+    <string name="section_favorites">★ Ulubione</string>
+    <string name="section_all">Wszystkie gry</string>
     <string name="picker_use_folder">Wybierz ten folder</string>
     <string name="picker_grant_all_files">Zezwól na „Dostęp do wszystkich plików” i spróbuj ponownie</string>
     <string name="picker_grant_storage">Zezwól na dostęp do pamięci i spróbuj ponownie</string>

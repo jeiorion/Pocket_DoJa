@@ -127,6 +127,16 @@
     <string name="default_bgm">Musique par défaut</string>
     <string name="game_menu">Menu de l\'émulateur</string>
     <string name="edit_buttons">Modifier les boutons</string>
+    <string name="tab_recent">Récents</string>
+    <string name="tab_favorites">Favoris</string>
+    <string name="tab_all">Tous</string>
+    <string name="tab_phone">Par téléphone</string>
+    <string name="continue_playing">Continuer à jouer</string>
+    <string name="empty_recent">Vous n\'avez encore joué à rien.</string>
+    <string name="empty_favorites">Aucun favori pour l\'instant.
+Appuyez longuement sur un jeu et choisissez Ajouter aux favoris.</string>
+    <string name="section_favorites">★ Favoris</string>
+    <string name="section_all">Tous les jeux</string>
     <string name="picker_use_folder">Choisir ce dossier</string>
     <string name="picker_grant_all_files">Autorisez « Accès à tous les fichiers », puis réessayez</string>
     <string name="picker_grant_storage">Autorisez l\'accès au stockage, puis réessayez</string>

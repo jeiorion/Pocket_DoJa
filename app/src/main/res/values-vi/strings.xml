@@ -127,6 +127,16 @@
     <string name="default_bgm">Nhạc nền mặc định</string>
     <string name="game_menu">Menu giả lập</string>
     <string name="edit_buttons">Chỉnh sửa nút</string>
+    <string name="tab_recent">Gần đây</string>
+    <string name="tab_favorites">Yêu thích</string>
+    <string name="tab_all">Tất cả</string>
+    <string name="tab_phone">Theo điện thoại</string>
+    <string name="continue_playing">Chơi tiếp</string>
+    <string name="empty_recent">Bạn chưa chơi trò nào.</string>
+    <string name="empty_favorites">Chưa có mục yêu thích.
+Nhấn giữ một trò chơi và chọn Thêm vào yêu thích.</string>
+    <string name="section_favorites">★ Yêu thích</string>
+    <string name="section_all">Tất cả trò chơi</string>
     <string name="picker_use_folder">Chọn thư mục này</string>
     <string name="picker_grant_all_files">Hãy cho phép "Quyền truy cập mọi tệp" rồi thử lại</string>
     <string name="picker_grant_storage">Hãy cho phép truy cập bộ nhớ rồi thử lại</string>

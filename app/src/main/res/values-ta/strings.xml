@@ -127,6 +127,16 @@
     <string name="default_bgm">இயல்புநிலை BGM</string>
     <string name="game_menu">எமுலேட்டர் மெனு</string>
     <string name="edit_buttons">பொத்தான்களைத் திருத்து</string>
+    <string name="tab_recent">சமீபத்தியவை</string>
+    <string name="tab_favorites">பிடித்தவை</string>
+    <string name="tab_all">அனைத்தும்</string>
+    <string name="tab_phone">தொலைபேசி வாரியாக</string>
+    <string name="continue_playing">தொடர்ந்து விளையாடு</string>
+    <string name="empty_recent">நீங்கள் இன்னும் எதையும் விளையாடவில்லை.</string>
+    <string name="empty_favorites">இன்னும் பிடித்தவை இல்லை.
+ஒரு விளையாட்டை நீண்ட நேரம் அழுத்தி, பிடித்தவையில் சேர் என்பதைத் தேர்ந்தெடுக்கவும்.</string>
+    <string name="section_favorites">★ பிடித்தவை</string>
+    <string name="section_all">எல்லா விளையாட்டுகளும்</string>
     <string name="picker_use_folder">இந்தக் கோப்புறையைத் தேர்வுசெய்</string>
     <string name="picker_grant_all_files">"அனைத்துக் கோப்புகளுக்கான அணுகலை" அனுமதித்து மீண்டும் முயலவும்</string>
     <string name="picker_grant_storage">சேமிப்பக அணுகலை அனுமதித்து மீண்டும் முயலவும்</string>
