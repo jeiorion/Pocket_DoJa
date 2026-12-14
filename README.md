@@ -20,6 +20,11 @@ its own changes on top.
 
 The changes in this fork were made with AI assistance.
 
+**Testing so far:** each change has been tried only locally, on the maintainer's own phone (a
+Samsung Galaxy S21) and with the games in their own library. They have not been tested by other
+users or on other devices, so expect problems that have not been found yet, and please report
+them.
+
 ## Download
 
 Builds of this fork are published in this repository's
@@ -38,11 +43,12 @@ fork. Updates of this fork install over earlier versions of the fork and keep yo
 
 ## What this fork adds
 
-Everything below exists only in this fork; it is not part of the official app.
+Everything below exists only in this fork; it is not part of the official app. Each item was
+tried locally on one phone, as described above.
 
 **Look and settings**
 - One consistent look across the whole app, taken from the library: every screen and dialog follows the chosen theme (including a dark version for Flow Midnight).
-- Redesigned Settings with categories (Display, Controls, Theme, System, Storage), switches, sliders and bottom-sheet pickers, fully usable with a D-pad. Changes save when you leave.
+- Redesigned Settings with categories (Display, Controls, Theme, System, Storage), switches, sliders and bottom-sheet pickers, designed to be used with a D-pad too. Changes save when you leave.
 - Theme screen with a live preview of each theme.
 
 **Controls**
@@ -60,9 +66,9 @@ Everything below exists only in this fork; it is not part of the official app.
 **Importing and library**
 - A full-screen folder browser: shortcuts to internal storage, SD card, Downloads and the last import folder; a tappable path; folders show how many games they hold; Back goes up one folder.
 - Importing a folder finds games in all its subfolders, shows a live count and ends with a summary of what was imported, skipped or failed.
-- Library tabs: Recent, Favorites, All and By phone, with a "Continue playing" row and a jump index on the right edge (A–Z, kana, kanji, or handset series). L1/R1 change tab and L2/R2 jump between sections on a controller.
+- Library tabs: Recent, Favorites, All and By phone, with a "Continue playing" row and a jump index on the right edge (A–Z, kana, kanji, or handset series). On a controller, L1/R1 are meant to change tab and L2/R2 to jump between sections (not yet tried with a real controller).
 - "By phone" groups games by handset generation (DoJa 1 / 503i … DoJa 5.1 / 905i-906i, i-appli Star), detected from each game's data or the folder it came from, or set by hand.
-- Fast with thousands of games: the library loads only what is on screen, remembers what it already read, and opens instantly when you come back to it.
+- Built for large libraries (tried with about 3,500 games): the library loads only what is on screen, remembers what it already read, and reopens without reading everything again.
 - Games from different collections with the same file name are all kept on import.
 - Game names in English or romaji: games from Keitai Archive's "Fully-Working i-Appli" collection get the archive's own titles (with the version, such as "Patched" or "F-09C Version"); other Japanese names get their kana romanized. Search finds games by any of these names.
 - Favorites, play time, sorting options and home-screen shortcuts.

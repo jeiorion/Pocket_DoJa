@@ -20,6 +20,11 @@ original y añade sus propios cambios encima.
 
 Los cambios de este fork se hicieron con ayuda de IA.
 
+**Pruebas hasta ahora:** cada cambio se ha probado solo de forma local, en el teléfono del
+responsable del fork (un Samsung Galaxy S21) y con los juegos de su propia biblioteca. No los han
+probado otros usuarios ni se han probado en otros dispositivos, así que puede haber problemas que
+todavía no se han encontrado; si encuentras alguno, repórtalo.
+
 ## Descarga
 
 Las versiones de este fork se publican en los
@@ -39,11 +44,12 @@ fork y conservan tus datos.
 
 ## Qué añade este fork
 
-Todo lo siguiente existe solo en este fork; no forma parte de la app oficial.
+Todo lo siguiente existe solo en este fork; no forma parte de la app oficial. Cada punto se
+probó de forma local en un solo teléfono, como se explica arriba.
 
 **Aspecto y ajustes**
 - Un mismo aspecto en toda la app, tomado de la biblioteca: cada pantalla y cada cuadro de diálogo siguen el tema elegido (con una versión oscura para Flow Midnight).
-- Ajustes rediseñados por categorías (Pantalla, Controles, Tema, Sistema, Almacenamiento), con interruptores, deslizadores y selectores en hojas inferiores, totalmente manejables con una cruceta. Los cambios se guardan al salir.
+- Ajustes rediseñados por categorías (Pantalla, Controles, Tema, Sistema, Almacenamiento), con interruptores, deslizadores y selectores en hojas inferiores, pensados para usarse también con una cruceta. Los cambios se guardan al salir.
 - Pantalla de temas con vista previa en vivo de cada tema.
 
 **Controles**
@@ -61,9 +67,9 @@ Todo lo siguiente existe solo en este fork; no forma parte de la app oficial.
 **Importación y biblioteca**
 - Explorador de carpetas a pantalla completa: atajos a almacenamiento interno, tarjeta SD, Descargas y la última carpeta importada; ruta que se puede tocar; cada carpeta indica cuántos juegos tiene; Atrás sube una carpeta.
 - Al importar una carpeta se encuentran los juegos de todas sus subcarpetas, con el avance en pantalla y un resumen final de lo importado, lo omitido y lo que falló.
-- Pestañas en la biblioteca: Recientes, Favoritos, Todos y Por móvil, con una fila "Seguir jugando" y un índice a la derecha para saltar (A–Z, kana, kanji o serie de teléfono). Con un mando, L1/R1 cambian de pestaña y L2/R2 saltan entre secciones.
+- Pestañas en la biblioteca: Recientes, Favoritos, Todos y Por móvil, con una fila "Seguir jugando" y un índice a la derecha para saltar (A–Z, kana, kanji o serie de teléfono). Con un mando, L1/R1 deberían cambiar de pestaña y L2/R2 saltar entre secciones (aún sin probar con un mando real).
 - "Por móvil" agrupa los juegos por generación de teléfono (DoJa 1 / 503i … DoJa 5.1 / 905i-906i, i-appli Star), detectada con los datos de cada juego o la carpeta de donde vino, o elegida a mano.
-- Rápida con miles de juegos: la biblioteca carga solo lo que está en pantalla, recuerda lo que ya leyó y se abre al instante cuando vuelves a ella.
+- Pensada para bibliotecas grandes (probada con unos 3,500 juegos): la biblioteca carga solo lo que está en pantalla, recuerda lo que ya leyó y vuelve a abrirse sin leerlo todo de nuevo.
 - Al importar se conservan todos los juegos aunque vengan de colecciones distintas con el mismo nombre de archivo.
 - Nombres de los juegos en inglés o romaji: los juegos de la colección "Fully-Working i-Appli" de Keitai Archive reciben los títulos del propio archivo (con la versión, como "Patched" o "F-09C Version"); en los demás nombres japoneses se romaniza el kana. La búsqueda encuentra los juegos por cualquiera de esos nombres.
 - Favoritos, tiempo de juego, opciones de orden y accesos directos en la pantalla de inicio.
