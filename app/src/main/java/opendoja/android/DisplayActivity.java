@@ -246,7 +246,8 @@ public class DisplayActivity extends Activity {
                 withInherit(getString(R.string.filter_none), getString(R.string.filter_scanlines),
                         getString(R.string.filter_lcd_grid), getString(R.string.filter_crt),
                         getString(R.string.filter_dot_matrix), getString(R.string.filter_gameboy),
-                        getString(R.string.filter_sepia), getString(R.string.filter_grayscale)),
+                        getString(R.string.filter_sepia), getString(R.string.filter_grayscale),
+                        getString(R.string.filter_handset_lcd)),
                 withInheritValue(GameFilters.IDS),
                 () -> pendingFilter, v -> pendingFilter = v));
 

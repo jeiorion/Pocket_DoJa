@@ -122,7 +122,7 @@ public class HomeActivity extends Activity {
     private String[] gameOptions;
 
     /** Prepared icons kept in memory, bounded so big libraries do not eat RAM. */
-    private final android.util.LruCache<String, Bitmap> iconCache =
+    private static final android.util.LruCache<String, Bitmap> iconCache =
             new android.util.LruCache<String, Bitmap>(24 * 1024 * 1024) {
                 @Override
                 protected int sizeOf(String key, Bitmap value) {
@@ -132,7 +132,17 @@ public class HomeActivity extends Activity {
     /** Loads icons in the background as their games scroll into view. */
     private final ExecutorService iconWorker = Executors.newSingleThreadExecutor();
     /** Jam metadata reused between library scans while the .jam is unchanged. */
-    private final Map<String, JamMeta> jamMetaCache = new ConcurrentHashMap<>();
+    private static final Map<String, JamMeta> jamMetaCache = new ConcurrentHashMap<>();
+    /**
+     * Each game as last read, reused while its .jam, .stats and custom name
+     * files keep the same modification time, so returning to the library only
+     * checks dates instead of reading thousands of files. Static: the home
+     * screen is recreated when returning from some screens (Settings), and
+     * the library must not be read again from scratch each time.
+     */
+    private static final Map<String, CachedGame> gameCache = new ConcurrentHashMap<>();
+    /** What the library currently shows; an identical rescan is not redrawn. */
+    private volatile long shownSignature;
     /**
      * The library is built from light, fixed-size boxes; their icon and texts
      * are only created while they are near the screen. One unit is a list row
@@ -423,7 +433,7 @@ public class HomeActivity extends Activity {
         applyDisplayOrientation(this);
         computeGridMetrics();
         applyTopBarScale();
-        refreshGames();
+        refreshGames(false, true);
         consumeShortcutLaunch();
         if (glView != null) {
             SharedPreferences themePrefs = getSharedPreferences(ThemeActivity.PREFS_NAME, MODE_PRIVATE);
@@ -2408,17 +2418,57 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
      *                  rearrangement the user has not saved yet.
      */
     private void refreshGames(boolean forceScan) {
+        refreshGames(forceScan, false);
+    }
+
+    /**
+     * @param keepIfUnchanged true on return to the screen: when the rescan
+     *                        finds exactly what is shown, nothing is redrawn.
+     */
+    private void refreshGames(boolean forceScan, boolean keepIfUnchanged) {
         if (!forceScan && editMode && !currentGames.isEmpty()) {
             populateGrid(new ArrayList<>(currentGames));
             return;
         }
         worker.execute(() -> {
             List<GameEntry> games = scanGames();
+            long signature = librarySignature(games);
             if (isFinishing() || isDestroyed()) {
                 return;
             }
-            runOnUiThread(() -> populateGrid(games));
+            runOnUiThread(() -> {
+                // Coming back from Settings or a game usually changes nothing:
+                // keep the list on screen instead of rebuilding it.
+                if (keepIfUnchanged && signature == shownSignature && !gameItemViews.isEmpty()
+                        && currentGames.size() == games.size()) {
+                    updateContinueRow();
+                    return;
+                }
+                populateGrid(games);
+                shownSignature = signature;
+            });
         });
+    }
+
+    /** Fingerprint of everything the list shows; equal means nothing to redraw. */
+    private long librarySignature(List<GameEntry> games) {
+        long h = 1125899906842597L;
+        String layout = effectiveTab() + "|" + sortMode() + "|" + searchQuery + "|" + editMode
+                + "|" + isGridView() + "|" + columns + "|" + iconSizePx + "|"
+                + getSharedPreferences(ThemeActivity.PREFS_NAME, MODE_PRIVATE)
+                        .getString(ThemeActivity.KEY_THEME, "flow")
+                + "|" + getResources().getConfiguration().getLocales().toLanguageTags();
+        h = 31 * h + layout.hashCode();
+        for (GameEntry g : games) {
+            h = 31 * h + g.jam.getAbsolutePath().hashCode();
+            h = 31 * h + (g.displayName == null ? 0 : g.displayName.hashCode());
+            h = 31 * h + (g.stats.favorite ? 1 : 0);
+            h = 31 * h + Long.hashCode(g.stats.lastPlayed);
+            h = 31 * h + Long.hashCode(g.stats.playMillis);
+            h = 31 * h + g.phone.hashCode();
+            h = 31 * h + Long.hashCode(g.modified);
+        }
+        return h;
     }
 
     private List<GameEntry> scanGames() {
@@ -2429,10 +2479,23 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
             jams = new File[0];
         }
         List<GameEntry> games = new ArrayList<>(jams.length);
+        java.util.Set<String> present = new java.util.HashSet<>();
         for (File jam : jams) {
+            String path = jam.getAbsolutePath();
+            present.add(path);
+            long jamModified = jam.lastModified();
+            long statsModified = LibraryStats.fileFor(jam).lastModified();
+            File nameFile = new File(jam.getParentFile(), stripExtension(jam.getName()) + ".name.txt");
+            long nameModified = nameFile.lastModified();
+            CachedGame cached = gameCache.get(path);
+            if (cached != null && cached.jamModified == jamModified
+                    && cached.statsModified == statsModified && cached.nameModified == nameModified) {
+                games.add(cached.entry);
+                continue;
+            }
+
             String name = stripExtension(jam.getName());
             Properties jamProps = null;
-            long jamModified = jam.lastModified();
             JamMeta meta = jamMetaCache.get(jam.getAbsolutePath());
             if (meta != null && meta.modified == jamModified) {
                 jamProps = meta.properties;
@@ -2450,8 +2513,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                     name = appName.trim();
                 }
             }
-            File nameFile = new File(jam.getParentFile(), stripExtension(jam.getName()) + ".name.txt");
-            if (nameFile.exists()) {
+            if (nameModified != 0L) {
                 try {
                     String custom = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(nameFile.getAbsolutePath()))).trim();
                     if (!custom.isEmpty()) {
@@ -2461,11 +2523,23 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                 }
             }
             LibraryStats stats = LibraryStats.read(jam);
-            games.add(new GameEntry(jam, name, stats,
-                    PhoneSeries.detect(jamProps, stats.source), jamModified));
+            GameEntry entry = new GameEntry(jam, name, stats,
+                    PhoneSeries.detect(jamProps, stats.source), jamModified);
+            gameCache.put(path, new CachedGame(jamModified, statsModified, nameModified, entry));
+            games.add(entry);
         }
+        gameCache.keySet().retainAll(present);
         games.sort(Comparator.comparingLong((GameEntry e) -> e.modified).reversed());
         applySavedGameOrder(games);
+        lastLibrary = new ArrayList<>(games);
+        return arrangeLibrary(games);
+    }
+
+    /** Full library of the last scan, in saved order; tab switches reuse it. */
+    private static volatile List<GameEntry> lastLibrary;
+
+    /** Recent row, tab filter, order and search over an already read library. */
+    private List<GameEntry> arrangeLibrary(List<GameEntry> games) {
         libraryCount = games.size();
         List<GameEntry> recent = new ArrayList<>();
         for (GameEntry g : games) {
@@ -3007,8 +3081,12 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         return baos.toByteArray();
     }
     private void populateGrid(List<GameEntry> games) {
+        // Any rebuild outside refreshGames makes the remembered fingerprint stale.
+        shownSignature = 0L;
         String previousSelection = selectedGamePath;
         updateTabViews();
+        // Stops the batches of a build still in progress.
+        buildGeneration++;
         gridContainer.removeAllViews();
         currentGames.clear();
         gameItemViews.clear();
@@ -3037,60 +3115,140 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         gridContainer.setVisibility(View.VISIBLE);
         currentGames.addAll(games);
 
-        if (isGridView()) {
-            int marginPx = dp(5);
+        BuildState st = new BuildState(games, isGridView(), showsSections(games));
+        if (st.grid) {
+            st.marginPx = dp(5);
             // Live display width; see computeGridMetrics for why Resources is avoided.
             DisplayMetrics dm = new DisplayMetrics();
             getWindowManager().getDefaultDisplay().getMetrics(dm);
             int contentWidth = dm.widthPixels - dp(36 + INDEX_BAR_DP + 2);
-            int cellSize = (contentWidth - (columns + 1) * marginPx) / columns;
-            if (cellSize < dp(48)) cellSize = dp(48);
-            boolean grouped = showsSections(games);
-            LinearLayout row = null;
-            int inRow = columns;
-            String group = null;
-            for (int i = 0; i < games.size(); i++) {
-                if (grouped && !sectionKey(games.get(i)).equals(group)) {
-                    group = sectionKey(games.get(i));
-                    View header = groupHeader(group, games, i);
-                    gridContainer.addView(header);
-                    groupHeaders.put(games.get(i).jam.getAbsolutePath(), header);
-                    inRow = columns;
+            st.cellSize = Math.max(dp(48), (contentWidth - (columns + 1) * st.marginPx) / columns);
+            st.inRow = columns;
+        }
+        if (selectFirstOnNextPopulate) {
+            // A new tab starts at its top.
+            selectFirstOnNextPopulate = false;
+            previousSelection = games.get(0).jam.getAbsolutePath();
+            gameScrollView.scrollTo(0, 0);
+        }
+        // Restore by path (never by list index/object identity): the previous
+        // selection, then the last launched game, then the first game.
+        int restoreIndex = indexOfPath(games, previousSelection);
+        if (restoreIndex < 0) {
+            restoreIndex = indexOfPath(games, getSharedPreferences(HOME_PREFS, MODE_PRIVATE)
+                    .getString(KEY_LAST_GAME, null));
+        }
+        if (restoreIndex < 0) {
+            restoreIndex = 0;
+        }
+        // Build what the first screen needs now (up to the selected game) and
+        // the rest in small batches, so a big library appears at once.
+        int now = editMode ? games.size()
+                : Math.min(games.size(), Math.max(FIRST_BATCH, restoreIndex + 4 * columns));
+        appendGameItems(st, now);
+        final int generation = ++buildGeneration;
+        if (now < games.size()) {
+            gridContainer.post(new Runnable() {
+                @Override
+                public void run() {
+                    if (generation != buildGeneration) {
+                        return;
+                    }
+                    appendGameItems(st, Math.min(games.size(), st.next + LATER_BATCH));
+                    if (st.next < games.size()) {
+                        gridContainer.post(this);
+                    } else {
+                        bindVisibleGames();
+                    }
                 }
-                if (inRow >= columns) {
-                    row = new LinearLayout(this);
-                    row.setOrientation(LinearLayout.HORIZONTAL);
-                    row.setGravity(Gravity.START);
-                    gridContainer.addView(row, matchWrap());
+            });
+        }
+
+        applyEditModePresentation(games);
+        buildIndex(games);
+        selectedGamePath = games.get(restoreIndex).jam.getAbsolutePath();
+        updateGameHighlight();
+        gridContainer.post(() -> {
+            if (searchBox == null || searchBox.getVisibility() != View.VISIBLE) {
+                gridContainer.requestFocus();
+            }
+            ensureSelectedGameVisible();
+            bindVisibleGames();
+        });
+    }
+
+    private static final int FIRST_BATCH = 120;
+    private static final int LATER_BATCH = 400;
+    /** Bumped on every rebuild so batches of an older build stop. */
+    private int buildGeneration;
+
+    private static int indexOfPath(List<GameEntry> games, String path) {
+        if (path == null) {
+            return -1;
+        }
+        for (int i = 0; i < games.size(); i++) {
+            if (games.get(i).jam.getAbsolutePath().equals(path)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** Progress of a library build that may span several frames. */
+    private static final class BuildState {
+        final List<GameEntry> games;
+        final boolean grid;
+        final boolean grouped;
+        int marginPx;
+        int cellSize;
+        int next;
+        int inRow;
+        String group;
+        LinearLayout row;
+
+        BuildState(List<GameEntry> games, boolean grid, boolean grouped) {
+            this.games = games;
+            this.grid = grid;
+            this.grouped = grouped;
+        }
+    }
+
+    /** Adds the boxes (and section headers) of games [st.next, to). */
+    private void appendGameItems(BuildState st, int to) {
+        List<GameEntry> games = st.games;
+        for (int i = st.next; i < to; i++) {
+            GameEntry game = games.get(i);
+            if (st.grouped && !sectionKey(game).equals(st.group)) {
+                st.group = sectionKey(game);
+                View header = groupHeader(st.group, games, i);
+                gridContainer.addView(header);
+                groupHeaders.put(game.jam.getAbsolutePath(), header);
+                st.inRow = columns;
+            }
+            if (st.grid) {
+                if (st.inRow >= columns) {
+                    st.row = new LinearLayout(this);
+                    st.row.setOrientation(LinearLayout.HORIZONTAL);
+                    st.row.setGravity(Gravity.START);
+                    gridContainer.addView(st.row, matchWrap());
                     gridRows.add(new ArrayList<>());
-                    bindUnits.add(new BindUnit(row, true));
-                    inRow = 0;
+                    bindUnits.add(new BindUnit(st.row, true));
+                    st.inRow = 0;
                 }
-                inRow++;
+                st.inRow++;
                 gridRows.get(gridRows.size() - 1).add(i);
-                LinearLayout.LayoutParams cellParams = new LinearLayout.LayoutParams(cellSize, iconSizePx + dp(56));
-                cellParams.setMargins(marginPx, marginPx, marginPx, marginPx);
-                GameEntry game = games.get(i);
+                LinearLayout.LayoutParams cellParams = new LinearLayout.LayoutParams(
+                        st.cellSize, iconSizePx + dp(56));
+                cellParams.setMargins(st.marginPx, st.marginPx, st.marginPx, st.marginPx);
                 LinearLayout cell = createGameCell(game);
                 cell.setLayoutParams(cellParams);
-                row.addView(cell);
+                st.row.addView(cell);
                 gameItemViews.put(game.jam.getAbsolutePath(), cell);
                 BindUnit unit = bindUnits.get(bindUnits.size() - 1);
                 unit.shells.add(cell);
                 unit.games.add(game);
                 unit.indices.add(i);
-            }
-        } else {
-            boolean grouped = showsSections(games);
-            String group = null;
-            for (int i = 0; i < games.size(); i++) {
-                GameEntry game = games.get(i);
-                if (grouped && !sectionKey(game).equals(group)) {
-                    group = sectionKey(game);
-                    View header = groupHeader(group, games, i);
-                    gridContainer.addView(header);
-                    groupHeaders.put(game.jam.getAbsolutePath(), header);
-                }
+            } else {
                 LinearLayout row = createGameListRow(game, i + 1);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, listRowHeightPx());
@@ -3105,34 +3263,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                 bindUnits.add(unit);
             }
         }
-
-        applyEditModePresentation(games);
-        buildIndex(games);
-
-        if (selectFirstOnNextPopulate) {
-            // A new tab starts at its top.
-            selectFirstOnNextPopulate = false;
-            previousSelection = games.get(0).jam.getAbsolutePath();
-            gameScrollView.scrollTo(0, 0);
-        }
-        // Restore by path (never by list index/object identity): the previous
-        // selection, then the last launched game, then the first game.
-        String restore = previousSelection;
-        if (restore == null || !gameItemViews.containsKey(restore)) {
-            restore = getSharedPreferences(HOME_PREFS, MODE_PRIVATE).getString(KEY_LAST_GAME, null);
-        }
-        if (restore == null || !gameItemViews.containsKey(restore)) {
-            restore = games.get(0).jam.getAbsolutePath();
-        }
-        selectedGamePath = restore;
-        updateGameHighlight();
-        gridContainer.post(() -> {
-            if (searchBox == null || searchBox.getVisibility() != View.VISIBLE) {
-                gridContainer.requestFocus();
-            }
-            ensureSelectedGameVisible();
-            bindVisibleGames();
-        });
+        st.next = Math.max(st.next, to);
     }
 
     /** Height of the fixed top bar plus the tab bar. */
@@ -3189,7 +3320,10 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
             tab.setTextColor(on ? 0xFF222222 : pal.text);
         }
         // The custom order is edited on the full list, not on a tab.
-        tabBar.setAlpha(editMode || !searchQuery.isEmpty() ? 0.4f : 1f);
+        float alpha = editMode || !searchQuery.isEmpty() ? 0.4f : 1f;
+        for (TextView tab : tabViews) {
+            tab.setAlpha(alpha);
+        }
     }
 
     private void selectTab(String key) {
@@ -3200,7 +3334,23 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         selectFirstOnNextPopulate = true;
         updateTabViews();
         playNavSound();
-        refreshGames();
+        List<GameEntry> library = lastLibrary;
+        if (library == null) {
+            refreshGames();
+            return;
+        }
+        // Changing tab changes nothing on disk: re-sort the games in memory.
+        worker.execute(() -> {
+            List<GameEntry> games = arrangeLibrary(new ArrayList<>(library));
+            long signature = librarySignature(games);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                populateGrid(games);
+                shownSignature = signature;
+            });
+        });
     }
 
     /** L1/R1 on a controller: previous / next tab. */
@@ -3352,6 +3502,11 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         if (c >= 0x30A1 && c <= 0x30F6) {
             c = (char) (c - 0x60);
         }
+        if (c == 0x3094) {
+            c = 0x3046; // vu sorts with u
+        } else if (c == 0x3095 || c == 0x3096) {
+            c = 0x304B; // small ka / ke
+        }
         if (c >= 0x3041 && c <= 0x3096) {
             int[] starts = {0x3041, 0x304B, 0x3055, 0x305F, 0x306A, 0x306F, 0x307E, 0x3083, 0x3089, 0x308E};
             String rows = "\u3042\u304B\u3055\u305F\u306A\u306F\u307E\u3084\u3089\u308F";
@@ -3361,7 +3516,9 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                 }
             }
         }
-        if (c < 0x80) {
+        // ASCII symbols, CJK punctuation (brackets...) and other signs: "#".
+        if (c < 0x80 || (c >= 0x3000 && c <= 0x303F) || (c >= 0xFF00 && c <= 0xFFEF)
+                || !Character.isLetter(c)) {
             return "#";
         }
         return "\u6F22";
@@ -3541,13 +3698,6 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         if (gameScrollView == null || gridContainer == null || bindUnits.isEmpty()) {
             return;
         }
-        if (editMode) {
-            // Edit mode animates and drags every box: keep them all filled.
-            for (BindUnit unit : bindUnits) {
-                bindUnit(unit);
-            }
-            return;
-        }
         int screen = Math.max(gameScrollView.getHeight(), dp(400));
         int scrollY = gameScrollView.getScrollY();
         int base = gridContainer.getTop();
@@ -3595,13 +3745,22 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
             } else {
                 fillGameListRow(unit.shells.get(k), unit.games.get(k), unit.indices.get(k) + 1);
             }
+            if (editMode) {
+                // Only boxes on or near the screen wobble; thousands of endless
+                // animations made edit mode crawl.
+                wobble(unit.games.get(k).jam.getAbsolutePath(), unit.shells.get(k), unit.indices.get(k));
+            }
         }
     }
 
     private void unbindUnit(BindUnit unit) {
         unit.bound = false;
-        for (LinearLayout shell : unit.shells) {
-            shell.removeAllViews();
+        for (int k = 0; k < unit.shells.size(); k++) {
+            Animator animator = wobbleAnimators.remove(unit.games.get(k).jam.getAbsolutePath());
+            if (animator != null) {
+                animator.cancel();
+            }
+            unit.shells.get(k).removeAllViews();
         }
     }
 
@@ -4618,10 +4777,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                     persistGameOrder();
                     exitEditMode();
                 })
-                .setNegativeButton(R.string.save_changes_discard, (dialog, which) -> {
-                    exitEditMode();
-                    refreshGames();
-                })
+                .setNegativeButton(R.string.save_changes_discard, (dialog, which) -> exitEditMode())
                 .setNeutralButton(android.R.string.cancel, null)
                 .setOnDismissListener(dialog -> {
                     if (editMode) {
@@ -4643,9 +4799,9 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         updateEditButtonAppearance();
         updateTopBarFocus();
         updateGameHighlight();
-        if (!currentGames.isEmpty()) {
-            populateGrid(new ArrayList<>(currentGames));
-        }
+        // Back to the tab and order the user chose (editing shows all games in
+        // the custom order); the saved order, if any, is already on disk.
+        refreshGames();
         if (gridContainer != null) {
             gridContainer.requestFocus();
         }
@@ -4656,7 +4812,6 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         if (!editMode) {
             return;
         }
-        bindVisibleGames();
         for (GameEntry game : games) {
             View item = gameItemViews.get(game.jam.getAbsolutePath());
             if (item == null) {
@@ -4667,11 +4822,17 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                 return true;
             });
         }
-        startWobbleAnimations();
-        if (pendingEditEntrance) {
-            pendingEditEntrance = false;
-            animateEditEntrance();
-        }
+        gridContainer.post(() -> {
+            if (!editMode) {
+                return;
+            }
+            bindVisibleGames();
+            startWobbleAnimations();
+            if (pendingEditEntrance) {
+                pendingEditEntrance = false;
+                animateEditEntrance();
+            }
+        });
         if (controllerDragging && controllerDragPath != null) {
             View lifted = gameItemViews.get(controllerDragPath);
             if (lifted != null) {
@@ -4688,11 +4849,21 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         if (!editMode) {
             return;
         }
-        int index = 0;
-        for (Map.Entry<String, View> entry : gameItemViews.entrySet()) {
-            View icon = findGameIconView(entry.getValue());
+        for (BindUnit unit : boundUnits) {
+            for (int k = 0; k < unit.shells.size(); k++) {
+                wobble(unit.games.get(k).jam.getAbsolutePath(), unit.shells.get(k), unit.indices.get(k));
+            }
+        }
+    }
+
+    private void wobble(String path, View item, int index) {
+        if (wobbleAnimators.containsKey(path)) {
+            return;
+        }
+        {
+            View icon = findGameIconView(item);
             if (icon == null) {
-                continue;
+                return;
             }
             PropertyValuesHolder rotation = PropertyValuesHolder.ofFloat(
                     View.ROTATION, -2.8f, 2.8f);
@@ -4708,8 +4879,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
             animator.setRepeatMode(ValueAnimator.REVERSE);
             animator.setInterpolator(new AccelerateDecelerateInterpolator());
             animator.start();
-            wobbleAnimators.put(entry.getKey(), animator);
-            index++;
+            wobbleAnimators.put(path, animator);
         }
     }
 
@@ -4755,7 +4925,11 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
 
     private void animateEditEntrance() {
         int index = 0;
-        for (View item : gameItemViews.values()) {
+        List<View> visible = new ArrayList<>();
+        for (BindUnit unit : boundUnits) {
+            visible.addAll(unit.shells);
+        }
+        for (View item : visible) {
             item.animate().cancel();
             item.setAlpha(0.35f);
             item.setScaleX(0.92f);
@@ -6509,6 +6683,20 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
             this.modified = modified;
             this.phoneAuto = phoneAuto;
             this.phone = PhoneSeries.isKnownKey(stats.phone) ? stats.phone : phoneAuto;
+        }
+    }
+
+    private static final class CachedGame {
+        final long jamModified;
+        final long statsModified;
+        final long nameModified;
+        final GameEntry entry;
+
+        CachedGame(long jamModified, long statsModified, long nameModified, GameEntry entry) {
+            this.jamModified = jamModified;
+            this.statsModified = statsModified;
+            this.nameModified = nameModified;
+            this.entry = entry;
         }
     }
 

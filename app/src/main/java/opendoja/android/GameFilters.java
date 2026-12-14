@@ -14,11 +14,12 @@ public final class GameFilters {
     public static final String ID_GAMEBOY = "gameboy";
     public static final String ID_SEPIA = "sepia";
     public static final String ID_GRAYSCALE = "grayscale";
+    public static final String ID_HANDSET_LCD = "handset_lcd";
 
     /** Ordered catalog for the Settings UI. */
     public static final String[] IDS = {
             ID_NONE, ID_SCANLINES, ID_LCD_GRID, ID_CRT,
-            ID_DOT_MATRIX, ID_GAMEBOY, ID_SEPIA, ID_GRAYSCALE,
+            ID_DOT_MATRIX, ID_GAMEBOY, ID_SEPIA, ID_GRAYSCALE, ID_HANDSET_LCD,
     };
 
     private GameFilters() {
@@ -44,6 +45,8 @@ public final class GameFilters {
                 return new LuminanceFilter(ID_SEPIA, sepiaLut());
             case ID_GRAYSCALE:
                 return new LuminanceFilter(ID_GRAYSCALE, grayscaleLut());
+            case ID_HANDSET_LCD:
+                return new HandsetLcdFilter();
             default:
                 return null;
         }
@@ -86,6 +89,56 @@ public final class GameFilters {
             lut[v] = 0xFF000000 | (v << 16) | (v << 8) | v;
         }
         return lut;
+    }
+
+    /**
+     * Mid-2000s handset TFT: raised black level, softer contrast and gamma,
+     * a little less saturation and a slightly cool white. The pixel grid and
+     * subpixel stripes are drawn by the view at screen resolution
+     * ({@link #pixelGrid()}), so they follow the game's own resolution.
+     */
+    private static final class HandsetLcdFilter extends GameFilter {
+        private static final int[] R = handsetLut(0.97f);
+        private static final int[] G = handsetLut(1.0f);
+        private static final int[] B = handsetLut(1.04f);
+
+        HandsetLcdFilter() {
+            super(ID_HANDSET_LCD);
+        }
+
+        @Override
+        boolean pixelGrid() {
+            return true;
+        }
+
+        @Override
+        void apply(int[] pixels, int width, int height) {
+            int length = width * height;
+            for (int i = 0; i < length; i++) {
+                int p = pixels[i];
+                int r = (p >> 16) & 0xFF;
+                int g = (p >> 8) & 0xFF;
+                int b = p & 0xFF;
+                // 15% toward gray: the panels could not show deep colors.
+                int lum = (r * 77 + g * 150 + b * 29) >> 8;
+                r = (r * 218 + lum * 38) >> 8;
+                g = (g * 218 + lum * 38) >> 8;
+                b = (b * 218 + lum * 38) >> 8;
+                pixels[i] = 0xFF000000 | (R[r] << 16) | (G[g] << 8) | B[b];
+            }
+        }
+
+        private static int[] handsetLut(float tint) {
+            int[] lut = new int[256];
+            for (int v = 0; v < 256; v++) {
+                // Washed-out gamma, black never fully black, white a little
+                // dim; the gain makes up for the dark gaps of the grid.
+                double x = Math.pow(v / 255.0, 0.88);
+                double out = (20 + x * 222) * 1.10 * tint;
+                lut[v] = (int) Math.max(0, Math.min(255, Math.round(out)));
+            }
+            return lut;
+        }
     }
 
     /** Maps each pixel's luminance through a precomputed color LUT. */

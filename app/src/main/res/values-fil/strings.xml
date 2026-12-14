@@ -127,6 +127,7 @@
     <string name="default_bgm">Default BGM</string>
     <string name="game_menu">Menu ng Emulator</string>
     <string name="edit_buttons">I-edit ang mga Button</string>
+    <string name="filter_handset_lcd">LCD ng telepono</string>
     <string name="tab_recent">Kamakailan</string>
     <string name="tab_favorites">Mga paborito</string>
     <string name="tab_all">Lahat</string>

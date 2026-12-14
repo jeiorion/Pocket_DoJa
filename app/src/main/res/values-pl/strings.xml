@@ -127,6 +127,7 @@
     <string name="default_bgm">Domyślna muzyka</string>
     <string name="game_menu">Menu emulatora</string>
     <string name="edit_buttons">Edytuj przyciski</string>
+    <string name="filter_handset_lcd">LCD telefonu</string>
     <string name="tab_recent">Ostatnie</string>
     <string name="tab_favorites">Ulubione</string>
     <string name="tab_all">Wszystkie</string>

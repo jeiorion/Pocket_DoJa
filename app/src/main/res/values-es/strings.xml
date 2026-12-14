@@ -127,6 +127,7 @@
     <string name="default_bgm">Música predeterminada</string>
     <string name="game_menu">Menú del emulador</string>
     <string name="edit_buttons">Editar botones</string>
+    <string name="filter_handset_lcd">LCD de móvil</string>
     <string name="tab_recent">Recientes</string>
     <string name="tab_favorites">Favoritos</string>
     <string name="tab_all">Todos</string>

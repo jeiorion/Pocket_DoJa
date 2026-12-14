@@ -127,6 +127,7 @@
     <string name="default_bgm">Nhạc nền mặc định</string>
     <string name="game_menu">Menu giả lập</string>
     <string name="edit_buttons">Chỉnh sửa nút</string>
+    <string name="filter_handset_lcd">LCD điện thoại</string>
     <string name="tab_recent">Gần đây</string>
     <string name="tab_favorites">Yêu thích</string>
     <string name="tab_all">Tất cả</string>

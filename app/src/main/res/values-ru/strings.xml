@@ -127,6 +127,7 @@
     <string name="default_bgm">Музыка по умолчанию</string>
     <string name="game_menu">Меню эмулятора</string>
     <string name="edit_buttons">Редактировать кнопки</string>
+    <string name="filter_handset_lcd">ЖК телефона</string>
     <string name="tab_recent">Недавние</string>
     <string name="tab_favorites">Избранное</string>
     <string name="tab_all">Все</string>

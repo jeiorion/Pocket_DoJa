@@ -127,6 +127,7 @@
     <string name="default_bgm">BGM lalai</string>
     <string name="game_menu">Menu Emulator</string>
     <string name="edit_buttons">Sunting butang</string>
+    <string name="filter_handset_lcd">LCD telefon</string>
     <string name="tab_recent">Terkini</string>
     <string name="tab_favorites">Kegemaran</string>
     <string name="tab_all">Semua</string>

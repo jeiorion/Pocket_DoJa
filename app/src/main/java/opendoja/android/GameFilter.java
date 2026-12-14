@@ -23,4 +23,12 @@ public abstract class GameFilter {
      * @param height frame height
      */
     abstract void apply(int[] pixels, int width, int height);
+
+    /**
+     * True when the filter also wants the handset pixel grid drawn over the
+     * scaled image, at screen resolution, with sharp (unsmoothed) pixels.
+     */
+    boolean pixelGrid() {
+        return false;
+    }
 }

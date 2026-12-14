@@ -127,6 +127,7 @@
     <string name="default_bgm">默认背景音乐</string>
     <string name="game_menu">模拟器菜单</string>
     <string name="edit_buttons">编辑按钮</string>
+    <string name="filter_handset_lcd">手机液晶屏</string>
     <string name="tab_recent">最近</string>
     <string name="tab_favorites">收藏</string>
     <string name="tab_all">全部</string>

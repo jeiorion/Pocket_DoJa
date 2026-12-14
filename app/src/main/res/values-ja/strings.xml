@@ -127,6 +127,7 @@
     <string name="default_bgm">デフォルトBGM</string>
     <string name="game_menu">エミュレーターメニュー</string>
     <string name="edit_buttons">ボタンを編集</string>
+    <string name="filter_handset_lcd">携帯の液晶</string>
     <string name="tab_recent">最近</string>
     <string name="tab_favorites">お気に入り</string>
     <string name="tab_all">すべて</string>

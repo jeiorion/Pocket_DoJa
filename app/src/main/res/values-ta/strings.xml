@@ -127,6 +127,7 @@
     <string name="default_bgm">இயல்புநிலை BGM</string>
     <string name="game_menu">எமுலேட்டர் மெனு</string>
     <string name="edit_buttons">பொத்தான்களைத் திருத்து</string>
+    <string name="filter_handset_lcd">தொலைபேசி LCD</string>
     <string name="tab_recent">சமீபத்தியவை</string>
     <string name="tab_favorites">பிடித்தவை</string>
     <string name="tab_all">அனைத்தும்</string>

@@ -213,6 +213,10 @@ public class JamSurfaceView extends View {
     private int filterVersion = -1;
     private String filterAppliedId;
     private GameFilter filterInstance;
+    private Paint sharpPaint;
+    private Paint gridPaint;
+    private Bitmap gridOverlay;
+    private long gridKey;
 
     private final RectF gameRect = new RectF();
     /** Screen opening that the game is letterboxed inside (skin/fullscreen). */
@@ -2203,16 +2207,101 @@ try {
         // bilinear filtered upscale. The previous code first scaled the whole frame into an
         // intermediate ARGB_8888 bitmap with a software Canvas every frame, which cost a full
         // frame-size CPU scale on high-DPI devices and showed up as in-game stutter/heat.
+        boolean grid = src != bmp && filterInstance != null && filterInstance.pixelGrid();
+        Paint paint = upscalePaint;
+        if (grid) {
+            if (sharpPaint == null) {
+                sharpPaint = new Paint();
+                sharpPaint.setFilterBitmap(false);
+            }
+            paint = sharpPaint;
+        }
         if (dstWidth == srcWidth && dstHeight == srcHeight) {
-            canvas.drawBitmap(src, dstLeft, dstTop, upscalePaint);
+            canvas.drawBitmap(src, dstLeft, dstTop, paint);
         } else {
             upscaleSrcRect.set(0, 0, srcWidth, srcHeight);
             upscaleDstRectF.set(dstLeft, dstTop, dstLeft + dstWidth, dstTop + dstHeight);
-            canvas.drawBitmap(src, upscaleSrcRect, upscaleDstRectF, upscalePaint);
+            canvas.drawBitmap(src, upscaleSrcRect, upscaleDstRectF, paint);
+        }
+        if (grid) {
+            Bitmap overlay = pixelGridOverlay(srcWidth, srcHeight, dstWidth, dstHeight);
+            if (overlay != null) {
+                if (gridPaint == null) {
+                    gridPaint = new Paint();
+                    gridPaint.setXfermode(new android.graphics.PorterDuffXfermode(
+                            android.graphics.PorterDuff.Mode.MULTIPLY));
+                }
+                canvas.drawBitmap(overlay, dstLeft, dstTop, gridPaint);
+            }
         }
         if (clipRounded) {
             canvas.restore();
         }
+    }
+
+    /**
+     * Multiply mask for the handset LCD look, built once per game and screen
+     * size: a thin dark gap around every game pixel, and RGB subpixel stripes
+     * inside it that fade in as the pixels get bigger (low resolution games),
+     * so small cells do not turn into colored moire.
+     */
+    private Bitmap pixelGridOverlay(int srcWidth, int srcHeight, int dstWidth, int dstHeight) {
+        long key = ((long) srcWidth << 48) ^ ((long) srcHeight << 32) ^ ((long) dstWidth << 16) ^ dstHeight;
+        if (gridOverlay != null && !gridOverlay.isRecycled() && gridKey == key) {
+            return gridOverlay;
+        }
+        float cellX = dstWidth / (float) srcWidth;
+        float cellY = dstHeight / (float) srcHeight;
+        if (cellX < 3f || cellY < 3f) {
+            return null; // too small for a visible grid
+        }
+        float[] colGap = gapCoverage(dstWidth, cellX);
+        float[] rowGap = gapCoverage(dstHeight, cellY);
+        float stripe = Math.max(0f, Math.min(1f, (cellX - 3f) / 6f)) * 0.24f;
+        int[] colR = new int[dstWidth];
+        int[] colG = new int[dstWidth];
+        int[] colB = new int[dstWidth];
+        for (int x = 0; x < dstWidth; x++) {
+            float u = (x + 0.5f) / cellX;
+            int third = Math.min(2, (int) ((u - (float) Math.floor(u)) * 3f));
+            float open = 1f - colGap[x] * 0.62f;
+            colR[x] = Math.round(255f * open * (third == 0 ? 1f : 1f - stripe));
+            colG[x] = Math.round(255f * open * (third == 1 ? 1f : 1f - stripe));
+            colB[x] = Math.round(255f * open * (third == 2 ? 1f : 1f - stripe));
+        }
+        int[] row = new int[dstWidth];
+        Bitmap out = Bitmap.createBitmap(dstWidth, dstHeight, Bitmap.Config.ARGB_8888);
+        for (int y = 0; y < dstHeight; y++) {
+            int open = Math.round(256f * (1f - rowGap[y] * 0.62f));
+            for (int x = 0; x < dstWidth; x++) {
+                row[x] = 0xFF000000 | (((colR[x] * open) >> 8) << 16)
+                        | (((colG[x] * open) >> 8) << 8) | ((colB[x] * open) >> 8);
+            }
+            out.setPixels(row, 0, dstWidth, 0, y, dstWidth, 1);
+        }
+        if (gridOverlay != null && !gridOverlay.isRecycled()) {
+            gridOverlay.recycle();
+        }
+        gridOverlay = out;
+        gridKey = key;
+        return out;
+    }
+
+    /** Share of each screen pixel covered by the gap between two LCD cells. */
+    private static float[] gapCoverage(int length, float cell) {
+        float gap = Math.max(0.7f, Math.min(2.5f, cell * 0.14f));
+        float[] cover = new float[length];
+        for (int i = 0; i < length; i++) {
+            int k = Math.round((i + 0.5f) / cell);
+            float sum = 0f;
+            for (int j = k - 1; j <= k + 1; j++) {
+                float lo = j * cell - gap * 0.5f;
+                float hi = j * cell + gap * 0.5f;
+                sum += Math.max(0f, Math.min(i + 1f, hi) - Math.max((float) i, lo));
+            }
+            cover[i] = Math.min(1f, sum);
+        }
+        return cover;
     }
 
     private void drawKeypad(Canvas canvas) {
