@@ -127,6 +127,11 @@
     <string name="default_bgm">Музыка по умолчанию</string>
     <string name="game_menu">Меню эмулятора</string>
     <string name="edit_buttons">Редактировать кнопки</string>
+    <string name="settings_section_library">Библиотека</string>
+    <string name="name_style">Названия игр</string>
+    <string name="name_style_original">Оригинальные</string>
+    <string name="name_style_romaji">Английские / ромадзи</string>
+    <string name="name_style_both">Оригинал и английские / ромадзи</string>
     <string name="filter_handset_lcd">ЖК телефона</string>
     <string name="tab_recent">Недавние</string>
     <string name="tab_favorites">Избранное</string>

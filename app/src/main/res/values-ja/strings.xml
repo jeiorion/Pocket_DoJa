@@ -127,6 +127,11 @@
     <string name="default_bgm">デフォルトBGM</string>
     <string name="game_menu">エミュレーターメニュー</string>
     <string name="edit_buttons">ボタンを編集</string>
+    <string name="settings_section_library">ライブラリ</string>
+    <string name="name_style">ゲーム名</string>
+    <string name="name_style_original">元の表記</string>
+    <string name="name_style_romaji">英語 / ローマ字</string>
+    <string name="name_style_both">元の表記と英語 / ローマ字</string>
     <string name="filter_handset_lcd">携帯の液晶</string>
     <string name="tab_recent">最近</string>
     <string name="tab_favorites">お気に入り</string>

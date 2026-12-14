@@ -127,6 +127,11 @@
     <string name="default_bgm">預設背景音樂</string>
     <string name="game_menu">模擬器選單</string>
     <string name="edit_buttons">編輯按鈕</string>
+    <string name="settings_section_library">遊戲庫</string>
+    <string name="name_style">遊戲名稱</string>
+    <string name="name_style_original">原名</string>
+    <string name="name_style_romaji">英文 / 羅馬字</string>
+    <string name="name_style_both">原名和英文 / 羅馬字</string>
     <string name="filter_handset_lcd">手機液晶螢幕</string>
     <string name="tab_recent">最近</string>
     <string name="tab_favorites">我的最愛</string>

@@ -64,6 +64,7 @@ Todo lo siguiente existe solo en este fork; no forma parte de la app oficial.
 - "Por móvil" agrupa los juegos por generación de teléfono (DoJa 1 / 503i … DoJa 5.1 / 905i-906i, i-appli Star), detectada con los datos de cada juego o la carpeta de donde vino, o elegida a mano.
 - Rápida con miles de juegos: la biblioteca carga solo lo que está en pantalla, recuerda lo que ya leyó y se abre al instante cuando vuelves a ella.
 - Al importar se conservan todos los juegos aunque vengan de colecciones distintas con el mismo nombre de archivo.
+- Nombres de los juegos en inglés o romaji: los juegos de la colección "Fully-Working i-Appli" de Keitai Archive reciben los títulos del propio archivo (con la versión, como "Patched" o "F-09C Version"); en los demás nombres japoneses se romaniza el kana. La búsqueda encuentra los juegos por cualquiera de esos nombres.
 - Favoritos, tiempo de juego, opciones de orden y accesos directos en la pantalla de inicio.
 
 **Almacenamiento**
@@ -123,6 +124,8 @@ suyo.
 - **OpenDoJa** — el proyecto de emulador original: https://github.com/GrenderG/openDoJa
 - **Wandering Hunter (流浪的猎人)** — el port original para Android.
 - Más información y recursos relacionados: https://keitaiarchive.org/
+- **Keitai Archive** — los títulos en inglés y romaji salen de los nombres de carpeta de su colección
+  "Fully-Working i-Appli": https://keitaiarchive.org/
 
 Los temas, el arte y la marca originales de Pocket DoJa pertenecen a su desarrollador. "Pocket
 DoJa" es el nombre del proyecto original; este fork lo conserva solo para indicar en qué se basa.

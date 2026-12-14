@@ -127,6 +127,11 @@
     <string name="default_bgm">BGM lalai</string>
     <string name="game_menu">Menu Emulator</string>
     <string name="edit_buttons">Sunting butang</string>
+    <string name="settings_section_library">Pustaka</string>
+    <string name="name_style">Nama permainan</string>
+    <string name="name_style_original">Asal</string>
+    <string name="name_style_romaji">Inggeris / romaji</string>
+    <string name="name_style_both">Asal dan Inggeris / romaji</string>
     <string name="filter_handset_lcd">LCD telefon</string>
     <string name="tab_recent">Terkini</string>
     <string name="tab_favorites">Kegemaran</string>

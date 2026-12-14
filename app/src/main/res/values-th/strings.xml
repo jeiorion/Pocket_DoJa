@@ -127,6 +127,11 @@
     <string name="default_bgm">เพลงพื้นหลังเริ่มต้น</string>
     <string name="game_menu">เมนูอีมูเลเตอร์</string>
     <string name="edit_buttons">แก้ไขปุ่ม</string>
+    <string name="settings_section_library">คลังเกม</string>
+    <string name="name_style">ชื่อเกม</string>
+    <string name="name_style_original">ชื่อเดิม</string>
+    <string name="name_style_romaji">อังกฤษ / โรมาจิ</string>
+    <string name="name_style_both">ชื่อเดิมและอังกฤษ / โรมาจิ</string>
     <string name="filter_handset_lcd">จอ LCD มือถือ</string>
     <string name="tab_recent">ล่าสุด</string>
     <string name="tab_favorites">รายการโปรด</string>

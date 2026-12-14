@@ -127,6 +127,11 @@
     <string name="default_bgm">இயல்புநிலை BGM</string>
     <string name="game_menu">எமுலேட்டர் மெனு</string>
     <string name="edit_buttons">பொத்தான்களைத் திருத்து</string>
+    <string name="settings_section_library">நூலகம்</string>
+    <string name="name_style">விளையாட்டுப் பெயர்கள்</string>
+    <string name="name_style_original">அசல்</string>
+    <string name="name_style_romaji">ஆங்கிலம் / ரோமாஜி</string>
+    <string name="name_style_both">அசல் மற்றும் ஆங்கிலம் / ரோமாஜி</string>
     <string name="filter_handset_lcd">தொலைபேசி LCD</string>
     <string name="tab_recent">சமீபத்தியவை</string>
     <string name="tab_favorites">பிடித்தவை</string>

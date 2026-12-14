@@ -2037,7 +2037,8 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                 "Credits:\n" +
                 "OpenDoJa - For the original project that made Pocket DoJa possible.\n" +
                 "Wandering Hunter (\u6d41\u6d6a\u7684\u730e\u4eba) - For creating the original Android port.\n" +
-                "Shibesan (aka DominicTei) - The main developer of Pocket DoJa.\n\n" +
+                "Shibesan (aka DominicTei) - The main developer of Pocket DoJa.\n" +
+                "Keitai Archive (keitaiarchive.org) - English and romanized game titles, from its Fully-Working i-Appli collection.\n\n" +
                 "Support the Project\n\n" +
                 "If you enjoy Pocket DoJa and would like to support its continued development, you can make a voluntary donation using one of the options below.\n\n");
         body.setTypeface(regular);
@@ -2453,7 +2454,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
     /** Fingerprint of everything the list shows; equal means nothing to redraw. */
     private long librarySignature(List<GameEntry> games) {
         long h = 1125899906842597L;
-        String layout = effectiveTab() + "|" + sortMode() + "|" + searchQuery + "|" + editMode
+        String layout = effectiveTab() + "|" + sortMode() + "|" + nameStyle() + "|" + searchQuery + "|" + editMode
                 + "|" + isGridView() + "|" + columns + "|" + iconSizePx + "|"
                 + getSharedPreferences(ThemeActivity.PREFS_NAME, MODE_PRIVATE)
                         .getString(ThemeActivity.KEY_THEME, "flow")
@@ -2462,6 +2463,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         for (GameEntry g : games) {
             h = 31 * h + g.jam.getAbsolutePath().hashCode();
             h = 31 * h + (g.displayName == null ? 0 : g.displayName.hashCode());
+            h = 31 * h + (g.romaji == null ? 0 : g.romaji.hashCode());
             h = 31 * h + (g.stats.favorite ? 1 : 0);
             h = 31 * h + Long.hashCode(g.stats.lastPlayed);
             h = 31 * h + Long.hashCode(g.stats.playMillis);
@@ -2495,6 +2497,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
             }
 
             String name = stripExtension(jam.getName());
+            boolean customName = false;
             Properties jamProps = null;
             JamMeta meta = jamMetaCache.get(jam.getAbsolutePath());
             if (meta != null && meta.modified == jamModified) {
@@ -2518,12 +2521,14 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                     String custom = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(nameFile.getAbsolutePath()))).trim();
                     if (!custom.isEmpty()) {
                         name = custom;
+                        customName = true;
                     }
                 } catch (IOException ignored) {
                 }
             }
             LibraryStats stats = LibraryStats.read(jam);
-            GameEntry entry = new GameEntry(jam, name, stats,
+            GameEntry entry = new GameEntry(jam, name,
+                    latinName(jam, name, customName), stats,
                     PhoneSeries.detect(jamProps, stats.source), jamModified);
             gameCache.put(path, new CachedGame(jamModified, statsModified, nameModified, entry));
             games.add(entry);
@@ -2537,6 +2542,37 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
 
     /** Full library of the last scan, in saved order; tab switches reuse it. */
     private static volatile List<GameEntry> lastLibrary;
+
+    static final String NAME_ORIGINAL = "original";
+    static final String NAME_ROMAJI = "romaji";
+    static final String NAME_BOTH = "both";
+
+    private String nameStyle() {
+        return getSharedPreferences(DisplayActivity.PREFS_NAME, MODE_PRIVATE)
+                .getString(DisplayActivity.KEY_NAME_STYLE, NAME_ORIGINAL);
+    }
+
+    /**
+     * Title in Latin letters: a name the user typed is only romanized;
+     * otherwise Keitai Archive's title for the game when it is in that
+     * collection, else the romanized name. Null when it adds nothing.
+     */
+    private String latinName(File jam, String name, boolean customName) {
+        String latin = customName ? null
+                : KeitaiTitles.lookup(getApplicationContext(), jam, siblingFile(jam, ".jar"));
+        if (latin == null && Romaji.hasJapanese(Romaji.normalize(name))) {
+            latin = Romaji.kanaOnly(name);
+        }
+        return latin == null || latin.equalsIgnoreCase(name) ? null : latin;
+    }
+
+    /** The name shown as the game's title: romanized when chosen and available. */
+    private String shownName(GameEntry game) {
+        if (game.romaji != null && NAME_ROMAJI.equals(nameStyle())) {
+            return game.romaji;
+        }
+        return game.displayName == null ? "" : game.displayName;
+    }
 
     /** Recent row, tab filter, order and search over an already read library. */
     private List<GameEntry> arrangeLibrary(List<GameEntry> games) {
@@ -2555,9 +2591,12 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         }
         if (!searchQuery.isEmpty()) {
             String q = searchQuery.toLowerCase(Locale.ROOT);
+            String folded = Romaji.fold(searchQuery);
             List<GameEntry> filtered = new ArrayList<>();
             for (GameEntry g : games) {
-                if (g.displayName != null && g.displayName.toLowerCase(Locale.ROOT).contains(q)) {
+                if ((g.displayName != null && g.displayName.toLowerCase(Locale.ROOT).contains(q))
+                        || (!folded.isEmpty() && (Romaji.fold(g.displayName).contains(folded)
+                        || (g.romaji != null && Romaji.fold(g.romaji).contains(folded))))) {
                     filtered.add(g);
                 }
             }
@@ -2635,9 +2674,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
     private List<GameEntry> applyTab(List<GameEntry> games, List<GameEntry> recentSorted) {
         String tab = effectiveTab();
         java.text.Collator collator = java.text.Collator.getInstance();
-        Comparator<GameEntry> byName = (a, b) -> collator.compare(
-                a.displayName == null ? "" : a.displayName,
-                b.displayName == null ? "" : b.displayName);
+        Comparator<GameEntry> byName = (a, b) -> collator.compare(shownName(a), shownName(b));
         if (TAB_RECENT.equals(tab)) {
             return new ArrayList<>(recentSorted);
         }
@@ -2679,9 +2716,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         String mode = sortMode();
         if (SORT_NAME.equals(mode)) {
             java.text.Collator collator = java.text.Collator.getInstance();
-            games.sort((a, b) -> collator.compare(
-                    a.displayName == null ? "" : a.displayName,
-                    b.displayName == null ? "" : b.displayName));
+            games.sort((a, b) -> collator.compare(shownName(a), shownName(b)));
         } else if (SORT_RECENT.equals(mode)) {
             games.sort((a, b) -> Long.compare(b.stats.lastPlayed, a.stats.lastPlayed));
         } else if (SORT_PLAY_TIME.equals(mode)) {
@@ -2732,8 +2767,8 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         return time + " · " + when;
     }
 
-    private static String favoriteLabel(GameEntry game) {
-        String name = game.displayName == null ? "" : game.displayName;
+    private String favoriteLabel(GameEntry game) {
+        String name = shownName(game);
         return game.stats.favorite ? "★ " + name : name;
     }
 
@@ -3416,7 +3451,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
             bindIcon(icon, game);
             item.addView(icon, new LinearLayout.LayoutParams(dp(56), dp(56)));
             TextView name = new TextView(this);
-            name.setText(game.displayName);
+            name.setText(shownName(game));
             name.setTextColor(pal.text);
             name.setTextSize(11f);
             name.setSingleLine(true);
@@ -3454,7 +3489,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
             for (int i = 0; i < games.size(); i++) {
                 GameEntry g = games.get(i);
                 String label = byPhone ? phoneIndexLabel(g.phone)
-                        : (allTab && g.stats.favorite ? "\u2605" : nameIndexLabel(g.displayName));
+                        : (allTab && g.stats.favorite ? "\u2605" : nameIndexLabel(shownName(g)));
                 if (!indexLabels.contains(label)) {
                     indexLabels.add(label);
                     indexStarts.add(i);
@@ -3930,7 +3965,9 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         name.setEllipsize(TextUtils.TruncateAt.END);
         texts.addView(name);
         TextView info = new TextView(this);
-        info.setText(playInfo(game.stats));
+        // "Both" keeps the original title and adds the romaji in front of the play info.
+        info.setText(game.romaji != null && NAME_BOTH.equals(nameStyle())
+                ? game.romaji + " \u00B7 " + playInfo(game.stats) : playInfo(game.stats));
         info.setTextColor(0xFF888888);
         info.setTextSize(11f);
         info.setSingleLine(true);
@@ -6674,11 +6711,14 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         final String phoneAuto;
         /** Phone group shown: the one picked by hand, else {@link #phoneAuto}. */
         final String phone;
+        /** Name in Latin letters, or null when the name has no Japanese. */
+        final String romaji;
 
-        GameEntry(File jam, String displayName, LibraryStats stats,
+        GameEntry(File jam, String displayName, String romaji, LibraryStats stats,
                   String phoneAuto, long modified) {
             this.jam = jam;
             this.displayName = displayName;
+            this.romaji = romaji;
             this.stats = stats;
             this.modified = modified;
             this.phoneAuto = phoneAuto;

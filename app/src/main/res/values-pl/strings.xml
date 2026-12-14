@@ -127,6 +127,11 @@
     <string name="default_bgm">Domyślna muzyka</string>
     <string name="game_menu">Menu emulatora</string>
     <string name="edit_buttons">Edytuj przyciski</string>
+    <string name="settings_section_library">Biblioteka</string>
+    <string name="name_style">Nazwy gier</string>
+    <string name="name_style_original">Oryginalne</string>
+    <string name="name_style_romaji">Angielskie / romaji</string>
+    <string name="name_style_both">Oryginalne i angielskie / romaji</string>
     <string name="filter_handset_lcd">LCD telefonu</string>
     <string name="tab_recent">Ostatnie</string>
     <string name="tab_favorites">Ulubione</string>

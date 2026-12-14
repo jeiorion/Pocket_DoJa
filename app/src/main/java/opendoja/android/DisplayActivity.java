@@ -20,6 +20,7 @@ public class DisplayActivity extends Activity {
     static final String KEY_DISPLAY_MODE = "displayMode";
     static final String KEY_GAME_DISPLAY = "gameDisplay";
     static final String KEY_FILTER = "filter";
+    static final String KEY_NAME_STYLE = "nameStyle";
     static final String KEY_HIDE_KEYPAD = "hideKeypad";
     static final String KEY_SHOW_FPS = "showFps";
     static final String KEY_HIDE_SYSTEM_BARS = "hideSystemBars";
@@ -53,6 +54,7 @@ public class DisplayActivity extends Activity {
     private String pendingGameDisplay;
     private String pendingFilter;
     private String pendingDebug;
+    private String pendingNameStyle;
     private boolean pendingShowFps;
     private boolean pendingHideSystemBars;
     private boolean pendingDpadDiagonals;
@@ -150,6 +152,7 @@ public class DisplayActivity extends Activity {
             pendingFilter = prefs.getString(KEY_FILTER, GameFilters.ID_NONE);
         }
         pendingDebug = prefs.getString(KEY_DEBUG, "disable");
+        pendingNameStyle = prefs.getString(KEY_NAME_STYLE, HomeActivity.NAME_ORIGINAL);
         pendingShowFps = prefs.getBoolean(KEY_SHOW_FPS, false);
         pendingHideSystemBars = prefs.getBoolean(KEY_HIDE_SYSTEM_BARS, true);
         pendingDpadDiagonals = prefs.getBoolean(KEY_DPAD_DIAGONALS, true);
@@ -427,6 +430,14 @@ public class DisplayActivity extends Activity {
                 getString(R.string.use_system_keyboard_desc), pendingUseSystemKeyboard,
                 v -> pendingUseSystemKeyboard = v);
 
+        ui.sectionLabel(content, getString(R.string.settings_section_library));
+        LinearLayout library = ui.group(content);
+        choiceRow(library, getString(R.string.name_style),
+                new String[] {getString(R.string.name_style_original), getString(R.string.name_style_romaji),
+                        getString(R.string.name_style_both)},
+                new String[] {HomeActivity.NAME_ORIGINAL, HomeActivity.NAME_ROMAJI, HomeActivity.NAME_BOTH},
+                () -> pendingNameStyle, v -> pendingNameStyle = v);
+
         ui.sectionLabel(content, getString(R.string.language));
         LinearLayout language = ui.group(content);
         SettingsUi.Row[] langRow = new SettingsUi.Row[1];
@@ -594,6 +605,7 @@ public class DisplayActivity extends Activity {
         }
          if (gameId == null || gameId.isEmpty()) {
              editor.putString(KEY_DEBUG, pendingDebug);
+             editor.putString(KEY_NAME_STYLE, pendingNameStyle);
              editor.putBoolean(KEY_SHOW_FPS, pendingShowFps);
              editor.putBoolean(KEY_HIDE_SYSTEM_BARS, pendingHideSystemBars);
              editor.putBoolean(KEY_DPAD_DIAGONALS, pendingDpadDiagonals);

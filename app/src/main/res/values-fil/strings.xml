@@ -127,6 +127,11 @@
     <string name="default_bgm">Default BGM</string>
     <string name="game_menu">Menu ng Emulator</string>
     <string name="edit_buttons">I-edit ang mga Button</string>
+    <string name="settings_section_library">Library</string>
+    <string name="name_style">Mga pangalan ng laro</string>
+    <string name="name_style_original">Orihinal</string>
+    <string name="name_style_romaji">Ingles / romaji</string>
+    <string name="name_style_both">Orihinal at Ingles / romaji</string>
     <string name="filter_handset_lcd">LCD ng telepono</string>
     <string name="tab_recent">Kamakailan</string>
     <string name="tab_favorites">Mga paborito</string>

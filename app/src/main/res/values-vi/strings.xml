@@ -127,6 +127,11 @@
     <string name="default_bgm">Nhạc nền mặc định</string>
     <string name="game_menu">Menu giả lập</string>
     <string name="edit_buttons">Chỉnh sửa nút</string>
+    <string name="settings_section_library">Thư viện</string>
+    <string name="name_style">Tên trò chơi</string>
+    <string name="name_style_original">Tên gốc</string>
+    <string name="name_style_romaji">Tiếng Anh / romaji</string>
+    <string name="name_style_both">Tên gốc và tiếng Anh / romaji</string>
     <string name="filter_handset_lcd">LCD điện thoại</string>
     <string name="tab_recent">Gần đây</string>
     <string name="tab_favorites">Yêu thích</string>

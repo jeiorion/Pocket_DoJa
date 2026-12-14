@@ -127,6 +127,11 @@
     <string name="default_bgm">기본 BGM</string>
     <string name="game_menu">에뮬레이터 메뉴</string>
     <string name="edit_buttons">버튼 편집</string>
+    <string name="settings_section_library">라이브러리</string>
+    <string name="name_style">게임 이름</string>
+    <string name="name_style_original">원래 이름</string>
+    <string name="name_style_romaji">영어 / 로마자</string>
+    <string name="name_style_both">원래 이름과 영어 / 로마자</string>
     <string name="filter_handset_lcd">휴대폰 LCD</string>
     <string name="tab_recent">최근</string>
     <string name="tab_favorites">즐겨찾기</string>
