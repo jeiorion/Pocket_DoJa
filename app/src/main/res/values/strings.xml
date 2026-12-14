@@ -137,6 +137,8 @@ Thank you for your interest in Pocket DoJa!
     <string name="default_bgm">Default BGM</string>
     <string name="game_menu">Emulator Menu</string>
     <string name="edit_buttons">Edit Buttons</string>
+    <string name="library_loading">Loading games…</string>
+    <string name="empty_search">No games match your search.</string>
     <string name="settings_section_library">Library</string>
     <string name="name_style">Game names</string>
     <string name="name_style_original">Original</string>

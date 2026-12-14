@@ -127,6 +127,8 @@
     <string name="default_bgm">Default BGM</string>
     <string name="game_menu">Menu ng Emulator</string>
     <string name="edit_buttons">I-edit ang mga Button</string>
+    <string name="library_loading">Nilo-load ang mga laro…</string>
+    <string name="empty_search">Walang larong tumutugma sa hinahanap mo.</string>
     <string name="settings_section_library">Library</string>
     <string name="name_style">Mga pangalan ng laro</string>
     <string name="name_style_original">Orihinal</string>

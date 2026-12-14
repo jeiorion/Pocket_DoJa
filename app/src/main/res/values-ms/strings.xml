@@ -127,6 +127,8 @@
     <string name="default_bgm">BGM lalai</string>
     <string name="game_menu">Menu Emulator</string>
     <string name="edit_buttons">Sunting butang</string>
+    <string name="library_loading">Memuatkan permainan…</string>
+    <string name="empty_search">Tiada permainan sepadan dengan carian anda.</string>
     <string name="settings_section_library">Pustaka</string>
     <string name="name_style">Nama permainan</string>
     <string name="name_style_original">Asal</string>

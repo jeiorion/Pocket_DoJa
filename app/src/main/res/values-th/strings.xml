@@ -127,6 +127,8 @@
     <string name="default_bgm">เพลงพื้นหลังเริ่มต้น</string>
     <string name="game_menu">เมนูอีมูเลเตอร์</string>
     <string name="edit_buttons">แก้ไขปุ่ม</string>
+    <string name="library_loading">กำลังโหลดเกม…</string>
+    <string name="empty_search">ไม่มีเกมที่ตรงกับการค้นหา</string>
     <string name="settings_section_library">คลังเกม</string>
     <string name="name_style">ชื่อเกม</string>
     <string name="name_style_original">ชื่อเดิม</string>

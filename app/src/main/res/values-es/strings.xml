@@ -127,6 +127,8 @@
     <string name="default_bgm">Música predeterminada</string>
     <string name="game_menu">Menú del emulador</string>
     <string name="edit_buttons">Editar botones</string>
+    <string name="library_loading">Cargando juegos…</string>
+    <string name="empty_search">Ningún juego coincide con tu búsqueda.</string>
     <string name="settings_section_library">Biblioteca</string>
     <string name="name_style">Nombres de los juegos</string>
     <string name="name_style_original">Originales</string>

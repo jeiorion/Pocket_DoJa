@@ -127,6 +127,8 @@
     <string name="default_bgm">默认背景音乐</string>
     <string name="game_menu">模拟器菜单</string>
     <string name="edit_buttons">编辑按钮</string>
+    <string name="library_loading">正在加载游戏…</string>
+    <string name="empty_search">没有与搜索匹配的游戏。</string>
     <string name="settings_section_library">游戏库</string>
     <string name="name_style">游戏名称</string>
     <string name="name_style_original">原名</string>

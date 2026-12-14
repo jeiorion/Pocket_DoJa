@@ -127,6 +127,8 @@
     <string name="default_bgm">இயல்புநிலை BGM</string>
     <string name="game_menu">எமுலேட்டர் மெனு</string>
     <string name="edit_buttons">பொத்தான்களைத் திருத்து</string>
+    <string name="library_loading">கேம்கள் ஏற்றப்படுகின்றன…</string>
+    <string name="empty_search">உங்கள் தேடலுக்குப் பொருந்தும் கேம் எதுவும் இல்லை.</string>
     <string name="settings_section_library">நூலகம்</string>
     <string name="name_style">விளையாட்டுப் பெயர்கள்</string>
     <string name="name_style_original">அசல்</string>

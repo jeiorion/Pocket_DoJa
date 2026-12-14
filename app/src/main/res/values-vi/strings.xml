@@ -127,6 +127,8 @@
     <string name="default_bgm">Nhạc nền mặc định</string>
     <string name="game_menu">Menu giả lập</string>
     <string name="edit_buttons">Chỉnh sửa nút</string>
+    <string name="library_loading">Đang tải trò chơi…</string>
+    <string name="empty_search">Không có trò chơi nào khớp với tìm kiếm.</string>
     <string name="settings_section_library">Thư viện</string>
     <string name="name_style">Tên trò chơi</string>
     <string name="name_style_original">Tên gốc</string>

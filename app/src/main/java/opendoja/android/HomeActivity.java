@@ -333,7 +333,9 @@ public class HomeActivity extends Activity {
         content.setPadding(dp(12), topChromePx() + dp(12), dp(INDEX_BAR_DP + 2), dp(12));
 
         emptyView = new TextView(this);
-        emptyView.setText("No installed games\nUse the top-right menu to Import .JAM");
+        // Shown until the first read of the library finishes, which takes a few
+        // seconds for a big library right after the app starts.
+        emptyView.setText(R.string.library_loading);
         emptyView.setTextColor(themeTextColor());
         emptyView.setTextSize(15f);
         emptyView.setGravity(Gravity.CENTER);
@@ -2033,8 +2035,10 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                 emptyView.setText(R.string.empty_recent);
             } else if (libraryCount > 0 && TAB_FAVORITES.equals(tab)) {
                 emptyView.setText(R.string.empty_favorites);
+            } else if (libraryCount > 0 && !searchQuery.isEmpty()) {
+                emptyView.setText(R.string.empty_search);
             } else {
-                emptyView.setText("No installed games\nUse the top-right menu to Import .JAM");
+                emptyView.setText(R.string.no_installed_games);
             }
             buildIndex(games);
             emptyView.setVisibility(View.VISIBLE);
