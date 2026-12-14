@@ -4,7 +4,8 @@
 
 > **Esta no es la Pocket DoJa oficial.** Es un fork independiente y no oficial de
 > [Pocket DoJa](https://github.com/shibesan-dev/Pocket_DoJa), el emulador de i-appli para Android
-> creado por Shibesan. No lo hace, revisa, respalda ni da soporte Shibesan ni el proyecto original.
+> creado por Shibesan. Shibesan y el proyecto original no desarrollan, revisan, respaldan ni
+> ofrecen soporte para este fork.
 >
 > - Para la **app oficial**, sus actualizaciones, novedades, soporte y donaciones, ve al
 >   [repositorio original](https://github.com/shibesan-dev/Pocket_DoJa).
