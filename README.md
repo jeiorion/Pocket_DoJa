@@ -41,6 +41,30 @@ Because the package is different, **this fork installs next to the official app 
 replacing it**. The two apps do not share games, saves or settings: import your games again in the
 fork. Updates of this fork install over earlier versions of the fork and keep your data.
 
+## Screenshots
+
+Taken on the maintainer's phone with the app in English. The game shown is Katamari Damacy-kun.
+
+<table>
+<tr><td align="center"><img src="docs/screenshots/library.png" width="240" alt="Library with "Continue playing" and the jump index"><br><sub>Library with "Continue playing" and the jump index</sub></td><td align="center"><img src="docs/screenshots/by_phone.png" width="240" alt=""By phone" tab, grouped by handset generation"><br><sub>"By phone" tab, grouped by handset generation</sub></td><td align="center"><img src="docs/screenshots/import.png" width="240" alt="Folder browser for importing"><br><sub>Folder browser for importing</sub></td></tr>
+<tr><td align="center"><img src="docs/screenshots/controls.png" width="240" alt="Controls settings"><br><sub>Controls settings</sub></td><td align="center"><img src="docs/screenshots/storage.png" width="240" alt="Storage usage per game"><br><sub>Storage usage per game</sub></td><td align="center"><img src="docs/screenshots/settings.png" width="240" alt="Settings by category"><br><sub>Settings by category</sub></td></tr>
+</table>
+
+**Control schemes**
+
+<table>
+<tr><td align="center"><img src="docs/screenshots/game_skin.png" width="240" alt="Phone skin"><br><sub>Phone skin</sub></td><td align="center"><img src="docs/screenshots/game_classic.png" width="240" alt="Classic phone"><br><sub>Classic phone</sub></td><td align="center"><img src="docs/screenshots/game_console.png" width="240" alt="Console"><br><sub>Console</sub></td></tr>
+</table>
+
+<table>
+<tr><td align="center"><img src="docs/screenshots/game_skin_land.png" width="400" alt="Phone skin, landscape"><br><sub>Phone skin, landscape</sub></td><td align="center"><img src="docs/screenshots/game_classic_land.png" width="400" alt="Classic phone, landscape"><br><sub>Classic phone, landscape</sub></td></tr>
+<tr><td align="center"><img src="docs/screenshots/game_console_land.png" width="400" alt="Console, landscape"><br><sub>Console, landscape</sub></td><td align="center"><img src="docs/screenshots/library_land.png" width="400" alt="Library, landscape"><br><sub>Library, landscape</sub></td></tr>
+</table>
+
+<table>
+<tr><td align="center"><img src="docs/screenshots/lcd_filter.png" width="240" alt=""Phone LCD" filter, close-up"><br><sub>"Phone LCD" filter, close-up</sub></td><td align="center"><img src="docs/screenshots/game_menu.png" width="240" alt="In-game emulator menu"><br><sub>In-game emulator menu</sub></td></tr>
+</table>
+
 ## What this fork adds
 
 Everything below exists only in this fork; it is not part of the official app. Each item was

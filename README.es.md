@@ -42,6 +42,30 @@ reemplazarla**. Las dos apps no comparten juegos, partidas ni ajustes: importa t
 en el fork. Las actualizaciones de este fork se instalan encima de las versiones anteriores del
 fork y conservan tus datos.
 
+## Capturas de pantalla
+
+Tomadas en el teléfono del responsable del fork, con la app en inglés. El juego que aparece es Katamari Damacy-kun.
+
+<table>
+<tr><td align="center"><img src="docs/screenshots/library.png" width="240" alt="Biblioteca con "Seguir jugando" y el índice para saltar"><br><sub>Biblioteca con "Seguir jugando" y el índice para saltar</sub></td><td align="center"><img src="docs/screenshots/by_phone.png" width="240" alt="Pestaña "Por móvil", agrupada por generación de teléfono"><br><sub>Pestaña "Por móvil", agrupada por generación de teléfono</sub></td><td align="center"><img src="docs/screenshots/import.png" width="240" alt="Explorador de carpetas para importar"><br><sub>Explorador de carpetas para importar</sub></td></tr>
+<tr><td align="center"><img src="docs/screenshots/controls.png" width="240" alt="Ajustes de controles"><br><sub>Ajustes de controles</sub></td><td align="center"><img src="docs/screenshots/storage.png" width="240" alt="Uso de almacenamiento por juego"><br><sub>Uso de almacenamiento por juego</sub></td><td align="center"><img src="docs/screenshots/settings.png" width="240" alt="Ajustes por categorías"><br><sub>Ajustes por categorías</sub></td></tr>
+</table>
+
+**Esquemas de controles**
+
+<table>
+<tr><td align="center"><img src="docs/screenshots/game_skin.png" width="240" alt="Carcasa de móvil"><br><sub>Carcasa de móvil</sub></td><td align="center"><img src="docs/screenshots/game_classic.png" width="240" alt="Móvil clásico"><br><sub>Móvil clásico</sub></td><td align="center"><img src="docs/screenshots/game_console.png" width="240" alt="Consola"><br><sub>Consola</sub></td></tr>
+</table>
+
+<table>
+<tr><td align="center"><img src="docs/screenshots/game_skin_land.png" width="400" alt="Carcasa de móvil, en horizontal"><br><sub>Carcasa de móvil, en horizontal</sub></td><td align="center"><img src="docs/screenshots/game_classic_land.png" width="400" alt="Móvil clásico, en horizontal"><br><sub>Móvil clásico, en horizontal</sub></td></tr>
+<tr><td align="center"><img src="docs/screenshots/game_console_land.png" width="400" alt="Consola, en horizontal"><br><sub>Consola, en horizontal</sub></td><td align="center"><img src="docs/screenshots/library_land.png" width="400" alt="Biblioteca, en horizontal"><br><sub>Biblioteca, en horizontal</sub></td></tr>
+</table>
+
+<table>
+<tr><td align="center"><img src="docs/screenshots/lcd_filter.png" width="240" alt="Filtro "LCD de móvil", de cerca"><br><sub>Filtro "LCD de móvil", de cerca</sub></td><td align="center"><img src="docs/screenshots/game_menu.png" width="240" alt="Menú del emulador durante el juego"><br><sub>Menú del emulador durante el juego</sub></td></tr>
+</table>
+
 ## Qué añade este fork
 
 Todo lo siguiente existe solo en este fork; no forma parte de la app oficial. Cada punto se
