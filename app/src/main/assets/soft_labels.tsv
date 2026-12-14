@@ -1,0 +1,151 @@
+# Translations of the soft-key captions games set with setSoftLabel.
+# Keys are NFKC-normalised (half-width katakana as full-width). A value
+# column starting with "=" makes the row an alias of another key.
+# Columns: key, en, es, fil, fr, ko, ms, pl, pt, ru, ta, th, vi, zh-CN, zh-TW
+key	en	es	fil	fr	ko	ms	pl	pt	ru	ta	th	vi	zh-CN	zh-TW
+終了	Exit	Salir	Lumabas	Quitter	종료	Keluar	Wyjdź	Sair	Выход	வெளியேறு	ออก	Thoát	退出	結束
+オシマイ	=終了
+オワリ	=終了
+ゲーム終	=終了
+やめる	Quit	Salir	Umalis	Quitter	그만	Keluar	Wyjdź	Sair	Выйти	வெளியேறு	เลิก	Thôi	退出	退出
+やめ	=やめる
+ヤメル	=やめる
+戻る	Back	Atrás	Bumalik	Retour	뒤로	Kembali	Wstecz	Voltar	Назад	பின்	กลับ	Quay lại	返回	返回
+もどる	=戻る
+戻ル	=戻る
+復帰	=戻る
+前に戻る	=戻る
+タイトル	Title	Título	Pamagat	Titre	타이틀	Tajuk	Tytuł	Título	Титул	முகப்பு	ไตเติล	Tiêu đề	标题	標題
+タイトルへ	To title	Al título	Sa pamagat	Vers titre	타이틀로	Ke tajuk	Do tytułu	Ao título	К титулу	முகப்புக்கு	ไปไตเติล	Về tiêu đề	回标题	回標題
+タイトルヘ	=タイトルへ
+メニュー	Menu	Menú	Menu	Menu	메뉴	Menu	Menu	Menu	Меню	மெனு	เมนู	Menu	菜单	選單
+メニューヘ	To menu	Al menú	Sa menu	Vers menu	메뉴로	Ke menu	Do menu	Ao menu	В меню	மெனுவுக்கு	ไปเมนู	Về menu	回菜单	回選單
+メニューへ	=メニューヘ
+再開	Resume	Reanudar	Ituloy	Reprendre	재개	Sambung	Wznów	Retomar	Продолжить	தொடர்	เล่นต่อ	Tiếp tục	继续	繼續
+続行	Continue	Continuar	Ituloy	Continuer	계속	Teruskan	Dalej	Continuar	Продолжить	தொடர்	ทำต่อ	Tiếp tục	继续	繼續
+継続	=続行
+登録	Register	Registrar	Magrehistro	Inscrire	등록	Daftar	Rejestruj	Registrar	Регистрация	பதிவு	ลงทะเบียน	Đăng ký	注册	註冊
+次へ	Next	Siguiente	Susunod	Suivant	다음	Seterusnya	Dalej	Próximo	Далее	அடுத்து	ถัดไป	Tiếp	下一步	下一步
+次	=次へ
+次項	=次へ
+進む	=次へ
+前へ	Previous	Anterior	Nakaraan	Précédent	이전	Sebelum	Wstecz	Anterior	Назад	முந்தைய	ก่อนหน้า	Trước	上一步	上一步
+次頁	Next page	Pág. sig.	Susunod	Page suiv.	다음 쪽	Seterusnya	Nast. str.	Próx. pág.	След. стр.	அடுத்த பக்கம்	หน้าถัดไป	Trang sau	下一页	下一頁
+前頁	Prev. page	Pág. ant.	Nakaraan	Page préc.	이전 쪽	Sebelumnya	Poprz. str.	Pág. ant.	Пред. стр.	முந்தைய பக்கம்	หน้าก่อน	Trang trước	上一页	上一頁
+中断	Suspend	Suspender	Ihinto	Suspendre	중단	Henti	Przerwij	Suspender	Прервать	நிறுத்து	หยุดพัก	Tạm dừng	中断	中斷
+休憩	Pause	Pausa	Pahinga	Pause	휴식	Rehat	Pauza	Pausa	Пауза	இடைவேளை	พัก	Nghỉ	暂停	暫停
+休息	=休憩
+休止	=休憩
+ポーズ	=休憩
+停止	Stop	Detener	Ihinto	Arrêter	정지	Henti	Stop	Parar	Стоп	நிறுத்து	หยุด	Dừng	停止	停止
+リトライ	Retry	Reintentar	Ulitin	Réessayer	재시도	Cuba lagi	Ponów	Repetir	Повтор	மீண்டும்	ลองใหม่	Thử lại	重试	重試
+設定	Settings	Ajustes	Setting	Réglages	설정	Tetapan	Ustawienia	Ajustes	Настройки	அமைப்பு	ตั้งค่า	Cài đặt	设置	設定
+オプション	Options	Opciones	Opsyon	Options	옵션	Pilihan	Opcje	Opções	Опции	விருப்பம்	ตัวเลือก	Tùy chọn	选项	選項
+機能	Functions	Funciones	Function	Fonctions	기능	Fungsi	Funkcje	Funções	Функции	செயல்கள்	ฟังก์ชัน	Chức năng	功能	功能
+システム	System	Sistema	System	Système	시스템	Sistem	System	Sistema	Система	அமைப்பு	ระบบ	Hệ thống	系统	系統
+オン	On	Sí	On	Oui	켬	Hidup	Wł.	Sim	Вкл	இயக்கு	เปิด	Bật	开	開
+オフ	Off	No	Off	Non	끔	Mati	Wył.	Não	Выкл	அணை	ปิด	Tắt	关	關
+アリ	=オン
+ナシ	=オフ
+開始	Start	Empezar	Simulan	Commencer	시작	Mula	Start	Iniciar	Старт	தொடங்கு	เริ่ม	Bắt đầu	开始	開始
+スタート	=開始
+決定	OK	Aceptar	OK	Valider	결정	OK	OK	OK	ОК	சரி	ตกลง	Chọn	确定	確定
+確定	=決定
+はい	Yes	Sí	Oo	Oui	예	Ya	Tak	Sim	Да	ஆம்	ใช่	Có	是	是
+ハイ	=はい
+いいえ	No	No	Hindi	Non	아니요	Tidak	Nie	Não	Нет	இல்லை	ไม่	Không	否	否
+イイエ	=いいえ
+中止	Cancel	Cancelar	Kanselahin	Annuler	취소	Batal	Anuluj	Cancelar	Отмена	ரத்து	ยกเลิก	Hủy	取消	取消
+キャンセル	=中止
+取消	=中止
+確認	Confirm	Confirmar	Kumpirmahin	Confirmer	확인	Sahkan	Potwierdź	Confirmar	Подтвердить	உறுதி	ยืนยัน	Xác nhận	确认	確認
+完了	Done	Listo	Tapos	Terminé	완료	Selesai	Gotowe	Pronto	Готово	முடிந்தது	เสร็จ	Xong	完成	完成
+アクセス	Access	Acceder	Access	Accéder	접속	Akses	Połącz	Acessar	Доступ	அணுகு	เข้าถึง	Truy cập	访问	存取
+サイト	Website	Web	Website	Site	사이트	Laman web	Strona	Site	Сайт	தளம்	เว็บ	Trang web	网站	網站
+サイトへ	=サイト
+サイトヘ	=サイト
+ウェブ	=サイト
+接続	Connect	Conectar	Kumonekta	Connecter	접속	Sambung	Połącz	Conectar	Подключить	இணை	เชื่อมต่อ	Kết nối	连接	連線
+通信	Online	En línea	Online	En ligne	통신	Dalam talian	Online	Online	Сеть	இணையம்	ออนไลน์	Trực tuyến	联网	連線
+送信	Send	Enviar	Ipadala	Envoyer	전송	Hantar	Wyślij	Enviar	Отправить	அனுப்பு	ส่ง	Gửi	发送	傳送
+受信	Receive	Recibir	Tanggapin	Recevoir	수신	Terima	Odbierz	Receber	Получить	பெறு	รับ	Nhận	接收	接收
+更新	Update	Actualizar	I-update	Mettre à jour	갱신	Kemas kini	Odśwież	Atualizar	Обновить	புதுப்பி	อัปเดต	Cập nhật	更新	更新
+説明	Info	Info	Paliwanag	Infos	설명	Info	Opis	Info	Справка	விளக்கம்	คำอธิบาย	Hướng dẫn	说明	說明
+ヘルプ	Help	Ayuda	Tulong	Aide	도움말	Bantuan	Pomoc	Ajuda	Помощь	உதவி	ช่วยเหลือ	Trợ giúp	帮助	幫助
+遊び方	How to play	Cómo jugar	Paano laruin	Règles	플레이법	Cara main	Jak grać	Como jogar	Как играть	விளையாடும் முறை	วิธีเล่น	Cách chơi	玩法	玩法
+操作	Controls	Controles	Kontrol	Commandes	조작	Kawalan	Sterowanie	Controles	Управление	கட்டுப்பாடு	การควบคุม	Điều khiển	操作	操作
+ルール	Rules	Reglas	Patakaran	Règles	룰	Peraturan	Zasady	Regras	Правила	விதிகள்	กติกา	Luật	规则	規則
+表示	Show	Mostrar	Ipakita	Afficher	표시	Papar	Pokaż	Mostrar	Показать	காட்டு	แสดง	Hiện	显示	顯示
+詳細	Details	Detalles	Detalye	Détails	상세	Butiran	Szczegóły	Detalhes	Подробно	விவரம்	รายละเอียด	Chi tiết	详细	詳細
+情報	Info	Info	Info	Infos	정보	Maklumat	Info	Info	Инфо	தகவல்	ข้อมูล	Thông tin	信息	資訊
+切替	Switch	Cambiar	Palitan	Changer	전환	Tukar	Zmień	Trocar	Сменить	மாற்று	สลับ	Đổi	切换	切換
+変更	Change	Cambiar	Baguhin	Modifier	변경	Ubah	Zmień	Mudar	Изменить	மாற்று	เปลี่ยน	Đổi	更改	變更
+交換	Swap	Cambiar	Palitan	Échanger	교환	Tukar	Zamień	Trocar	Обмен	மாற்று	แลก	Đổi	交换	交換
+リセット	Reset	Reiniciar	I-reset	Réinit.	리셋	Set semula	Resetuj	Redefinir	Сброс	மீட்டமை	รีเซ็ต	Đặt lại	重置	重設
+初期化	=リセット
+削除	Delete	Borrar	Burahin	Supprimer	삭제	Padam	Usuń	Apagar	Удалить	நீக்கு	ลบ	Xóa	删除	刪除
+消去	=削除
+クリア	Clear	Borrar	I-clear	Effacer	클리어	Kosongkan	Wyczyść	Limpar	Очистить	அழி	ล้าง	Xóa	清除	清除
+閉	Close	Cerrar	Isara	Fermer	닫기	Tutup	Zamknij	Fechar	Закрыть	மூடு	ปิด	Đóng	关闭	關閉
+閉じる	=閉
+閉る	=閉
+セーブ	Save	Guardar	I-save	Sauver	저장	Simpan	Zapisz	Salvar	Сохранить	சேமி	บันทึก	Lưu	保存	儲存
+保存	=セーブ
+スキップ	Skip	Saltar	Laktawan	Passer	건너뛰기	Langkau	Pomiń	Pular	Пропуск	தவிர்	ข้าม	Bỏ qua	跳过	跳過
+パス	Pass	Pasar	Pass	Passer	패스	Lepas	Pas	Passar	Пас	தவிர்	ผ่าน	Bỏ lượt	过	過
+コマンド	Command	Comando	Utos	Commande	커맨드	Arahan	Polecenie	Comando	Команда	கட்டளை	คำสั่ง	Lệnh	指令	指令
+解除	Release	Quitar	Alisin	Retirer	해제	Lepas	Zwolnij	Remover	Снять	நீக்கு	ปลด	Bỏ	解除	解除
+状態	Status	Estado	Status	État	상태	Status	Stan	Status	Статус	நிலை	สถานะ	Trạng thái	状态	狀態
+ステータス	=状態
+棄権	Give up	Rendirse	Sumuko	Abandonner	기권	Menyerah	Poddaj się	Desistir	Сдаться	விலகு	ยอมแพ้	Bỏ cuộc	弃权	棄權
+降参	=棄権
+リタイア	=棄権
+リタイヤ	=棄権
+発言	Talk	Hablar	Magsalita	Parler	발언	Cakap	Mów	Falar	Сказать	பேசு	พูด	Nói	发言	發言
+連絡	Contact	Contacto	Kontak	Contact	연락	Hubungi	Kontakt	Contato	Связь	தொடர்பு	ติดต่อ	Liên hệ	联系	聯絡
+消音	Mute	Silencio	I-mute	Muet	음소거	Senyap	Wycisz	Mudo	Без звука	ஒலியடக்கு	ปิดเสียง	Tắt tiếng	静音	靜音
+ミュート	=消音
+音	Sound	Sonido	Tunog	Son	소리	Bunyi	Dźwięk	Som	Звук	ஒலி	เสียง	Âm thanh	声音	聲音
+音量	Volume	Volumen	Volume	Volume	음량	Kelantangan	Głośność	Volume	Громкость	ஒலி அளவு	ระดับเสียง	Âm lượng	音量	音量
+振動	Vibrate	Vibración	Vibrate	Vibreur	진동	Getar	Wibracje	Vibração	Вибрация	அதிர்வு	สั่น	Rung	振动	震動
+データ	Data	Datos	Data	Données	데이터	Data	Dane	Dados	Данные	தரவு	ข้อมูล	Dữ liệu	数据	資料
+タイム	Time	Tiempo	Oras	Temps	타임	Masa	Czas	Tempo	Время	நேரம்	เวลา	Thời gian	时间	時間
+視点	View	Vista	View	Vue	시점	Pandangan	Widok	Visão	Вид	பார்வை	มุมมอง	Góc nhìn	视角	視角
+拡大	Zoom	Zoom	Zoom	Zoom	확대	Zum	Powiększ	Zoom	Увеличить	பெரிதாக்கு	ขยาย	Phóng to	放大	放大
+選択	Select	Elegir	Piliin	Choisir	선택	Pilih	Wybierz	Escolher	Выбрать	தேர்வு	เลือก	Chọn	选择	選擇
+移動	Move	Mover	Ilipat	Déplacer	이동	Gerak	Ruch	Mover	Ход	நகர்	ย้าย	Di chuyển	移动	移動
+おまけ	Extras	Extras	Extra	Bonus	보너스	Tambahan	Dodatki	Extras	Бонус	கூடுதல்	พิเศษ	Thêm	特典	特典
+アイテム	Items	Objetos	Item	Objets	아이템	Item	Przedmioty	Itens	Предметы	பொருட்கள்	ไอเทม	Vật phẩm	道具	道具
+ゲーム	Game	Juego	Laro	Jeu	게임	Permainan	Gra	Jogo	Игра	விளையாட்டு	เกม	Trò chơi	游戏	遊戲
+プレイ	Play	Jugar	Maglaro	Jouer	플레이	Main	Graj	Jogar	Играть	விளையாடு	เล่น	Chơi	游玩	遊玩
+再生	Play	Reproducir	I-play	Lire	재생	Main	Odtwórz	Tocar	Играть	இயக்கு	เล่น	Phát	播放	播放
+演奏	=再生
+検索	Search	Buscar	Hanapin	Chercher	검색	Cari	Szukaj	Buscar	Поиск	தேடு	ค้นหา	Tìm	搜索	搜尋
+購入	Buy	Comprar	Bumili	Acheter	구입	Beli	Kup	Comprar	Купить	வாங்கு	ซื้อ	Mua	购买	購買
+実行	Run	Ejecutar	Gawin	Exécuter	실행	Laksana	Wykonaj	Executar	Выполнить	இயக்கு	ทำ	Thực hiện	执行	執行
+スコア	Score	Puntos	Iskor	Score	스코어	Skor	Wynik	Pontos	Счёт	மதிப்பெண்	คะแนน	Điểm	分数	分數
+結果	Results	Resultados	Resulta	Résultats	결과	Keputusan	Wyniki	Resultados	Итоги	முடிவுகள்	ผลลัพธ์	Kết quả	结果	結果
+成績	=結果
+記録	Records	Récords	Rekord	Records	기록	Rekod	Rekordy	Recordes	Рекорды	பதிவுகள்	สถิติ	Kỷ lục	记录	紀錄
+履歴	History	Historial	Kasaysayan	Historique	기록	Sejarah	Historia	Histórico	История	வரலாறு	ประวัติ	Lịch sử	历史	歷史
+一覧	List	Lista	Listahan	Liste	목록	Senarai	Lista	Lista	Список	பட்டியல்	รายการ	Danh sách	列表	列表
+リスト	=一覧
+目次	Contents	Índice	Nilalaman	Sommaire	목차	Kandungan	Spis	Índice	Оглавление	பொருளடக்கம்	สารบัญ	Mục lục	目录	目錄
+ランク	Rank	Rango	Ranggo	Rang	랭크	Pangkat	Ranga	Rank	Ранг	தரம்	อันดับ	Hạng	等级	等級
+オート	Auto	Auto	Auto	Auto	오토	Auto	Auto	Auto	Авто	தானியங்கி	ออโต้	Tự động	自动	自動
+モード	Mode	Modo	Mode	Mode	모드	Mod	Tryb	Modo	Режим	பயன்முறை	โหมด	Chế độ	模式	模式
+新規	New	Nuevo	Bago	Nouveau	신규	Baru	Nowy	Novo	Новая	புதிய	ใหม่	Mới	新建	新建
+再戦	Rematch	Revancha	Rematch	Revanche	재대전	Lawan semula	Rewanż	Revanche	Реванш	மறுபோட்டி	แข่งใหม่	Đấu lại	再战	再戰
+早送	Fast fwd	Avanzar	Fast fwd	Avance	빨리감기	Laju	Przewiń	Avançar	Перемотка	வேகமாக	เร่ง	Tua nhanh	快进	快轉
+早送り	=早送
+待った	Undo	Deshacer	I-undo	Annuler	무르기	Buat asal	Cofnij	Desfazer	Отмена хода	திரும்பப்பெறு	ย้อน	Hoàn tác	悔棋	悔棋
+評価	Rate	Valorar	I-rate	Noter	평가	Nilai	Oceń	Avaliar	Оценить	மதிப்பிடு	ให้คะแนน	Đánh giá	评价	評價
+入会	Join	Unirse	Sumali	Adhérer	가입	Sertai	Dołącz	Entrar	Вступить	சேர்	สมัคร	Tham gia	入会	入會
+デモ	Demo	Demo	Demo	Démo	데모	Demo	Demo	Demo	Демо	டெமோ	เดโม	Demo	演示	示範
+発射	Fire	Disparar	Bumaril	Tirer	발사	Tembak	Strzał	Atirar	Огонь	சுடு	ยิง	Bắn	发射	發射
+攻撃	Attack	Atacar	Umatake	Attaquer	공격	Serang	Atak	Atacar	Атака	தாக்கு	โจมตี	Tấn công	攻击	攻擊
+ヒント	Hint	Pista	Hint	Indice	힌트	Petunjuk	Podpowiedź	Dica	Подсказка	குறிப்பு	คำใบ้	Gợi ý	提示	提示
+地図	Map	Mapa	Mapa	Carte	지도	Peta	Mapa	Mapa	Карта	வரைபடம்	แผนที่	Bản đồ	地图	地圖
+マップ	=地図
+編集	Edit	Editar	I-edit	Modifier	편집	Sunting	Edytuj	Editar	Изменить	திருத்து	แก้ไข	Sửa	编辑	編輯
+入力	Input	Escribir	Ilagay	Saisir	입력	Masukkan	Wpisz	Digitar	Ввод	உள்ளிடு	ป้อน	Nhập	输入	輸入

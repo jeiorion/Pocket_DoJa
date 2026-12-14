@@ -240,6 +240,7 @@ public class JamSurfaceView extends View {
     // Touch settings (Settings > Touch controls); see reloadTouchPreferences().
     private boolean dpadDiagonals = true;
     private boolean dpadAutoHide = true;
+    private boolean translateSoftLabels = true;
     private int buttonAlpha = 255;
     private android.graphics.Bitmap cachedSkinBitmap;
     private String cachedSkinBitmapId;
@@ -2332,6 +2333,7 @@ try {
                 DisplayActivity.PREFS_NAME, android.content.Context.MODE_PRIVATE);
         dpadDiagonals = prefs.getBoolean(DisplayActivity.KEY_DPAD_DIAGONALS, true);
         dpadAutoHide = prefs.getBoolean(DisplayActivity.KEY_DPAD_AUTO_HIDE, true);
+        translateSoftLabels = prefs.getBoolean(DisplayActivity.KEY_TRANSLATE_SOFT_LABELS, true);
         int percent = prefs.getInt(DisplayActivity.KEY_BUTTON_OPACITY, 100);
         buttonAlpha = Math.max(0, Math.min(255, Math.round(percent * 2.55f)));
         if (!dpadAutoHide) {
@@ -2405,8 +2407,9 @@ try {
     /**
      * The caption the running game set for a soft key (Frame.setSoftLabel),
      * such as "Menu" or "Back", shown on the on-screen SOFT1/SOFT2 buttons
-     * like the label strip of a real handset. Null when the key is not a soft
-     * key, the game set none, hid them, or the button editor is open.
+     * like the label strip of a real handset, and translated into the app's
+     * language when that setting is on. Null when the key is not a soft key,
+     * the game set none, hid them, or the button editor is open.
      */
     private String gameSoftLabel(int controlId) {
         if ((controlId != CTRL_SOFT1 && controlId != CTRL_SOFT2) || buttonEditMode) {
@@ -2424,7 +2427,11 @@ try {
                 return null;
             }
             label = label.trim();
-            return label.isEmpty() ? null : label;
+            if (label.isEmpty()) {
+                return null;
+            }
+            // Common Japanese captions (終了, 戻る...) in the app's language.
+            return translateSoftLabels ? SoftLabels.translate(getContext(), label) : label;
         } catch (RuntimeException e) {
             return null;
         }

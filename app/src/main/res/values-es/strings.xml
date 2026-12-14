@@ -127,6 +127,8 @@
     <string name="default_bgm">Música predeterminada</string>
     <string name="game_menu">Menú del emulador</string>
     <string name="edit_buttons">Editar botones</string>
+    <string name="translate_soft_labels">Traducir los textos de las teclas suaves</string>
+    <string name="translate_soft_labels_desc">Muestra en el idioma de la app los textos japoneses del juego, como 終了</string>
     <string name="library_loading">Cargando juegos…</string>
     <string name="empty_search">Ningún juego coincide con tu búsqueda.</string>
     <string name="settings_section_library">Biblioteca</string>

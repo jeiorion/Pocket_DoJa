@@ -79,7 +79,7 @@ probó de forma local en un solo teléfono, como se explica arriba.
 **Controles**
 - Esquemas de controles: *Carcasa de móvil* (la carcasa original del teléfono, predeterminado), *Móvil clásico* (un teclado más holgado) y *Consola*, cada uno con su acomodo para vertical y horizontal.
 - Crea tus propios esquemas: en el editor de botones puedes mover y cambiar de tamaño la cruceta, las teclas numéricas, las teclas suaves y la propia pantalla del juego. Cada orientación guarda su propio acomodo. Elige un esquema por juego desde el menú del juego, o define uno predeterminado, renómbralos y elimínalos en Ajustes.
-- Los botones SOFT1/SOFT2 muestran los textos que pone el juego (por ejemplo "Menu" o "Exit"), como la franja de etiquetas de un teléfono real.
+- Los botones SOFT1/SOFT2 muestran los textos que pone el juego (por ejemplo "Menu" o "Exit"), como la franja de etiquetas de un teléfono real. Los textos japoneses más comunes (como 終了 o 戻る) se muestran en el idioma de la app; se puede desactivar en Ajustes → Controles.
 - Cruceta táctil redonda con diagonales, opacidad de los botones ajustable y opción para ocultar la cruceta en horizontal cuando no se usa.
 
 **Pantalla**

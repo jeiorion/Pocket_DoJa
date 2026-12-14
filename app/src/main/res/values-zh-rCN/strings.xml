@@ -127,6 +127,8 @@
     <string name="default_bgm">默认背景音乐</string>
     <string name="game_menu">模拟器菜单</string>
     <string name="edit_buttons">编辑按钮</string>
+    <string name="translate_soft_labels">翻译软键文字</string>
+    <string name="translate_soft_labels_desc">将游戏的日文软键文字（如 終了）显示为应用语言</string>
     <string name="library_loading">正在加载游戏…</string>
     <string name="empty_search">没有与搜索匹配的游戏。</string>
     <string name="settings_section_library">游戏库</string>

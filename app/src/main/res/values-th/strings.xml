@@ -127,6 +127,8 @@
     <string name="default_bgm">เพลงพื้นหลังเริ่มต้น</string>
     <string name="game_menu">เมนูอีมูเลเตอร์</string>
     <string name="edit_buttons">แก้ไขปุ่ม</string>
+    <string name="translate_soft_labels">แปลข้อความปุ่มซอฟต์คีย์</string>
+    <string name="translate_soft_labels_desc">แสดงข้อความภาษาญี่ปุ่นของเกม เช่น 終了 เป็นภาษาของแอป</string>
     <string name="library_loading">กำลังโหลดเกม…</string>
     <string name="empty_search">ไม่มีเกมที่ตรงกับการค้นหา</string>
     <string name="settings_section_library">คลังเกม</string>

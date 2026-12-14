@@ -127,6 +127,8 @@
     <string name="default_bgm">Domyślna muzyka</string>
     <string name="game_menu">Menu emulatora</string>
     <string name="edit_buttons">Edytuj przyciski</string>
+    <string name="translate_soft_labels">Tłumacz napisy klawiszy funkcyjnych</string>
+    <string name="translate_soft_labels_desc">Pokazuje japońskie napisy gry, np. 終了, w języku aplikacji</string>
     <string name="library_loading">Wczytywanie gier…</string>
     <string name="empty_search">Żadna gra nie pasuje do wyszukiwania.</string>
     <string name="settings_section_library">Biblioteka</string>

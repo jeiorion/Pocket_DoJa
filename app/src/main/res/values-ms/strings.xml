@@ -127,6 +127,8 @@
     <string name="default_bgm">BGM lalai</string>
     <string name="game_menu">Menu Emulator</string>
     <string name="edit_buttons">Sunting butang</string>
+    <string name="translate_soft_labels">Terjemah kapsyen kekunci lembut</string>
+    <string name="translate_soft_labels_desc">Papar kapsyen Jepun permainan, seperti 終了, dalam bahasa aplikasi</string>
     <string name="library_loading">Memuatkan permainan…</string>
     <string name="empty_search">Tiada permainan sepadan dengan carian anda.</string>
     <string name="settings_section_library">Pustaka</string>

@@ -26,6 +26,7 @@ public class DisplayActivity extends Activity {
     static final String KEY_HIDE_SYSTEM_BARS = "hideSystemBars";
     static final String KEY_DPAD_DIAGONALS = "dpadDiagonals";
     static final String KEY_DPAD_AUTO_HIDE = "dpadAutoHide";
+    static final String KEY_TRANSLATE_SOFT_LABELS = "translateSoftLabels";
     static final String KEY_BUTTON_OPACITY = "buttonOpacity";
     static final String KEY_USE_HARDWARE_RENDERER = "useHardwareRenderer";
     static final String KEY_USE_SYSTEM_KEYBOARD = "useSystemKeyboard";
@@ -59,6 +60,7 @@ public class DisplayActivity extends Activity {
     private boolean pendingHideSystemBars;
     private boolean pendingDpadDiagonals;
     private boolean pendingDpadAutoHide;
+    private boolean pendingTranslateSoftLabels;
     private int pendingButtonOpacity;
     private boolean pendingUseHardwareRenderer;
     private boolean pendingUseSystemKeyboard;
@@ -157,6 +159,7 @@ public class DisplayActivity extends Activity {
         pendingHideSystemBars = prefs.getBoolean(KEY_HIDE_SYSTEM_BARS, true);
         pendingDpadDiagonals = prefs.getBoolean(KEY_DPAD_DIAGONALS, true);
         pendingDpadAutoHide = prefs.getBoolean(KEY_DPAD_AUTO_HIDE, true);
+        pendingTranslateSoftLabels = prefs.getBoolean(KEY_TRANSLATE_SOFT_LABELS, true);
         pendingButtonOpacity = prefs.getInt(KEY_BUTTON_OPACITY, 100);
         pendingUseHardwareRenderer = prefs.getBoolean(KEY_USE_HARDWARE_RENDERER, true);
         pendingUseSystemKeyboard = prefs.getBoolean(KEY_USE_SYSTEM_KEYBOARD, false);
@@ -289,6 +292,9 @@ public class DisplayActivity extends Activity {
                 v -> pendingDpadDiagonals = v);
         ui.switchRow(touch, getString(R.string.dpad_auto_hide), null, pendingDpadAutoHide,
                 v -> pendingDpadAutoHide = v);
+        ui.switchRow(touch, getString(R.string.translate_soft_labels),
+                getString(R.string.translate_soft_labels_desc), pendingTranslateSoftLabels,
+                v -> pendingTranslateSoftLabels = v);
 
         // 20-100 %: fully invisible buttons would be impossible to find again.
         SettingsUi.Slider opacity = ui.sliderRow(touch,
@@ -610,6 +616,7 @@ public class DisplayActivity extends Activity {
              editor.putBoolean(KEY_HIDE_SYSTEM_BARS, pendingHideSystemBars);
              editor.putBoolean(KEY_DPAD_DIAGONALS, pendingDpadDiagonals);
              editor.putBoolean(KEY_DPAD_AUTO_HIDE, pendingDpadAutoHide);
+             editor.putBoolean(KEY_TRANSLATE_SOFT_LABELS, pendingTranslateSoftLabels);
              editor.putInt(KEY_BUTTON_OPACITY, pendingButtonOpacity);
              editor.putBoolean(KEY_USE_HARDWARE_RENDERER, pendingUseHardwareRenderer);
              editor.putBoolean(KEY_USE_SYSTEM_KEYBOARD, pendingUseSystemKeyboard);

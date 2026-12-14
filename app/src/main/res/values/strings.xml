@@ -137,6 +137,8 @@ Thank you for your interest in Pocket DoJa!
     <string name="default_bgm">Default BGM</string>
     <string name="game_menu">Emulator Menu</string>
     <string name="edit_buttons">Edit Buttons</string>
+    <string name="translate_soft_labels">Translate soft-key captions</string>
+    <string name="translate_soft_labels_desc">Shows the game\'s Japanese captions, such as 終了, in the app\'s language</string>
     <string name="library_loading">Loading games…</string>
     <string name="empty_search">No games match your search.</string>
     <string name="settings_section_library">Library</string>

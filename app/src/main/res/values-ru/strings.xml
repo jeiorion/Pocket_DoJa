@@ -127,6 +127,8 @@
     <string name="default_bgm">Музыка по умолчанию</string>
     <string name="game_menu">Меню эмулятора</string>
     <string name="edit_buttons">Редактировать кнопки</string>
+    <string name="translate_soft_labels">Переводить подписи софт-клавиш</string>
+    <string name="translate_soft_labels_desc">Показывает японские подписи игры, например 終了, на языке приложения</string>
     <string name="library_loading">Загрузка игр…</string>
     <string name="empty_search">Нет игр, подходящих под запрос.</string>
     <string name="settings_section_library">Библиотека</string>

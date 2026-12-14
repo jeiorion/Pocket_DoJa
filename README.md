@@ -78,7 +78,7 @@ tried locally on one phone, as described above.
 **Controls**
 - Control schemes: *Phone skin* (the original handset casing, default), *Classic phone* (a roomier keypad) and *Console*, each laid out for portrait and landscape.
 - Make your own schemes: in the button editor you can move and resize the D-pad, number keys, soft keys and the game screen itself. Each orientation keeps its own layout. Pick a scheme per game from the in-game menu, or set a default, rename and delete them in Settings.
-- The SOFT1/SOFT2 buttons show the captions the game sets (for example "Menu" or "Exit"), like the label strip of a real handset.
+- The SOFT1/SOFT2 buttons show the captions the game sets (for example "Menu" or "Exit"), like the label strip of a real handset. The most common Japanese captions (such as 終了 or 戻る) are shown in the app's language; this can be turned off in Settings → Controls.
 - Round touch D-pad with diagonals, adjustable button opacity, and an option to hide the landscape D-pad when unused.
 
 **Screen**
