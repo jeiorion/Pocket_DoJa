@@ -46,7 +46,7 @@ fork. Updates of this fork install over earlier versions of the fork and keep yo
 Taken on the maintainer's phone with the app in English. The game shown is Katamari Damacy-kun.
 
 <table>
-<tr><td align="center"><img src="docs/screenshots/library.png" width="240" alt="Library with "Continue playing" and the jump index"><br><sub>Library with "Continue playing" and the jump index</sub></td><td align="center"><img src="docs/screenshots/by_phone.png" width="240" alt=""By phone" tab, grouped by handset generation"><br><sub>"By phone" tab, grouped by handset generation</sub></td><td align="center"><img src="docs/screenshots/import.png" width="240" alt="Folder browser for importing"><br><sub>Folder browser for importing</sub></td></tr>
+<tr><td align="center"><img src="docs/screenshots/library.png" width="240" alt="Library with &quot;Continue playing&quot; and the jump index"><br><sub>Library with "Continue playing" and the jump index</sub></td><td align="center"><img src="docs/screenshots/by_phone.png" width="240" alt="&quot;By phone&quot; tab, grouped by handset generation"><br><sub>"By phone" tab, grouped by handset generation</sub></td><td align="center"><img src="docs/screenshots/import.png" width="240" alt="Folder browser for importing"><br><sub>Folder browser for importing</sub></td></tr>
 <tr><td align="center"><img src="docs/screenshots/controls.png" width="240" alt="Controls settings"><br><sub>Controls settings</sub></td><td align="center"><img src="docs/screenshots/storage.png" width="240" alt="Storage usage per game"><br><sub>Storage usage per game</sub></td><td align="center"><img src="docs/screenshots/settings.png" width="240" alt="Settings by category"><br><sub>Settings by category</sub></td></tr>
 </table>
 
@@ -62,7 +62,7 @@ Taken on the maintainer's phone with the app in English. The game shown is Katam
 </table>
 
 <table>
-<tr><td align="center"><img src="docs/screenshots/lcd_filter.png" width="240" alt=""Phone LCD" filter, close-up"><br><sub>"Phone LCD" filter, close-up</sub></td><td align="center"><img src="docs/screenshots/game_menu.png" width="240" alt="In-game emulator menu"><br><sub>In-game emulator menu</sub></td></tr>
+<tr><td align="center"><img src="docs/screenshots/lcd_filter.png" width="240" alt="&quot;Phone LCD&quot; filter, close-up"><br><sub>"Phone LCD" filter, close-up</sub></td><td align="center"><img src="docs/screenshots/game_menu.png" width="240" alt="In-game emulator menu"><br><sub>In-game emulator menu</sub></td></tr>
 </table>
 
 ## What this fork adds

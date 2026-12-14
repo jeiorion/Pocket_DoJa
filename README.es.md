@@ -47,7 +47,7 @@ fork y conservan tus datos.
 Tomadas en el teléfono del responsable del fork, con la app en inglés. El juego que aparece es Katamari Damacy-kun.
 
 <table>
-<tr><td align="center"><img src="docs/screenshots/library.png" width="240" alt="Biblioteca con "Seguir jugando" y el índice para saltar"><br><sub>Biblioteca con "Seguir jugando" y el índice para saltar</sub></td><td align="center"><img src="docs/screenshots/by_phone.png" width="240" alt="Pestaña "Por móvil", agrupada por generación de teléfono"><br><sub>Pestaña "Por móvil", agrupada por generación de teléfono</sub></td><td align="center"><img src="docs/screenshots/import.png" width="240" alt="Explorador de carpetas para importar"><br><sub>Explorador de carpetas para importar</sub></td></tr>
+<tr><td align="center"><img src="docs/screenshots/library.png" width="240" alt="Biblioteca con &quot;Seguir jugando&quot; y el índice para saltar"><br><sub>Biblioteca con "Seguir jugando" y el índice para saltar</sub></td><td align="center"><img src="docs/screenshots/by_phone.png" width="240" alt="Pestaña &quot;Por móvil&quot;, agrupada por generación de teléfono"><br><sub>Pestaña "Por móvil", agrupada por generación de teléfono</sub></td><td align="center"><img src="docs/screenshots/import.png" width="240" alt="Explorador de carpetas para importar"><br><sub>Explorador de carpetas para importar</sub></td></tr>
 <tr><td align="center"><img src="docs/screenshots/controls.png" width="240" alt="Ajustes de controles"><br><sub>Ajustes de controles</sub></td><td align="center"><img src="docs/screenshots/storage.png" width="240" alt="Uso de almacenamiento por juego"><br><sub>Uso de almacenamiento por juego</sub></td><td align="center"><img src="docs/screenshots/settings.png" width="240" alt="Ajustes por categorías"><br><sub>Ajustes por categorías</sub></td></tr>
 </table>
 
@@ -63,7 +63,7 @@ Tomadas en el teléfono del responsable del fork, con la app en inglés. El jueg
 </table>
 
 <table>
-<tr><td align="center"><img src="docs/screenshots/lcd_filter.png" width="240" alt="Filtro "LCD de móvil", de cerca"><br><sub>Filtro "LCD de móvil", de cerca</sub></td><td align="center"><img src="docs/screenshots/game_menu.png" width="240" alt="Menú del emulador durante el juego"><br><sub>Menú del emulador durante el juego</sub></td></tr>
+<tr><td align="center"><img src="docs/screenshots/lcd_filter.png" width="240" alt="Filtro &quot;LCD de móvil&quot;, de cerca"><br><sub>Filtro "LCD de móvil", de cerca</sub></td><td align="center"><img src="docs/screenshots/game_menu.png" width="240" alt="Menú del emulador durante el juego"><br><sub>Menú del emulador durante el juego</sub></td></tr>
 </table>
 
 ## Qué añade este fork
