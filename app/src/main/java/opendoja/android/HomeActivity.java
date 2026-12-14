@@ -96,11 +96,11 @@ public class HomeActivity extends Activity {
 
     private static final int REQUEST_CHANGE_ICON = 2;
     private static final int REQUEST_IMPORT_FOLDER = 1;
-    private static final int REQUEST_EXPORT_SAVE = 3;
-    private static final int REQUEST_IMPORT_SAVE = 4;
-    private static final int REQUEST_IMPORT_SD_DATA = 5;
+    static final int REQUEST_EXPORT_SAVE = 3;
+    static final int REQUEST_IMPORT_SAVE = 4;
+    static final int REQUEST_IMPORT_SD_DATA = 5;
     private static final int REQUEST_STORAGE_PERMISSION = 9001;
-    private File pendingSdDataGame;
+    File pendingSdDataGame;
     // Shared by every built-in picker. If the user has to grant storage
     // access first, the action is held here and replayed when they return.
     private Runnable pendingStorageAction;
@@ -108,21 +108,21 @@ public class HomeActivity extends Activity {
     private boolean pendingStorageWrite;
     private boolean waitingForStorageSettings;
     // Shown in diagnostics so we can confirm which build is actually installed.
-    private static final String DIAG_BUILD = "2026-11-11 15:55 led-blink";
+    static final String DIAG_BUILD = "2026-11-11 15:55 led-blink";
     // Save Diagnostics - Dev use only!! Enable/Disable
-    // false hides the menu item entirely; captureDiagnostics() stays in the code.
+    // false hides the menu item entirely; diagnostics.captureDiagnostics() stays in the code.
     private static final boolean SAVE_DIAGNOSTICS_ENABLED = false;
     private static final int MENU_INDEX_SAVE_DIAGNOSTICS = 6;
     /** Added after the resource array; shown right after Import .JAM. */
     private static final int MENU_INDEX_SORT = 7;
     private static final int[] MENU_DISPLAY_ORDER = {0, MENU_INDEX_SORT, 1, 2, 3, 4, 5, 6};
     private GameEntry pendingIconGame;
-    private GameEntry pendingSaveGame;
+    GameEntry pendingSaveGame;
     private String[] menuItems;
     private String[] gameOptions;
 
     /** Prepared icons kept in memory, bounded so big libraries do not eat RAM. */
-    private static final android.util.LruCache<String, Bitmap> iconCache =
+    static final android.util.LruCache<String, Bitmap> iconCache =
             new android.util.LruCache<String, Bitmap>(24 * 1024 * 1024) {
                 @Override
                 protected int sizeOf(String key, Bitmap value) {
@@ -132,7 +132,7 @@ public class HomeActivity extends Activity {
     /** Loads icons in the background as their games scroll into view. */
     private final ExecutorService iconWorker = Executors.newSingleThreadExecutor();
     /** Jam metadata reused between library scans while the .jam is unchanged. */
-    private static final Map<String, JamMeta> jamMetaCache = new ConcurrentHashMap<>();
+    static final Map<String, JamMeta> jamMetaCache = new ConcurrentHashMap<>();
     /**
      * Each game as last read, reused while its .jam, .stats and custom name
      * files keep the same modification time, so returning to the library only
@@ -140,7 +140,7 @@ public class HomeActivity extends Activity {
      * screen is recreated when returning from some screens (Settings), and
      * the library must not be read again from scratch each time.
      */
-    private static final Map<String, CachedGame> gameCache = new ConcurrentHashMap<>();
+    static final Map<String, CachedGame> gameCache = new ConcurrentHashMap<>();
     /** What the library currently shows; an identical rescan is not redrawn. */
     private volatile long shownSignature;
     /**
@@ -149,21 +149,20 @@ public class HomeActivity extends Activity {
      * or a grid row, in on-screen order.
      */
     private final List<BindUnit> bindUnits = new ArrayList<>();
-    private final List<BindUnit> boundUnits = new ArrayList<>();
+    final List<BindUnit> boundUnits = new ArrayList<>();
     /** Games whose box currently shows the selection or drop highlight. */
     private final java.util.Set<String> decoratedPaths = new java.util.HashSet<>();
-    private Bitmap defaultGameIcon;
 
     // Library tabs, "continue playing" row and the jump index.
-    private static final String KEY_TAB = "libraryTab";
-    private static final String TAB_RECENT = "recent";
-    private static final String TAB_FAVORITES = "favorites";
-    private static final String TAB_ALL = "all";
-    private static final String TAB_PHONE = "phone";
-    private static final String[] TABS = {TAB_RECENT, TAB_FAVORITES, TAB_ALL, TAB_PHONE};
+    static final String KEY_TAB = "libraryTab";
+    static final String TAB_RECENT = "recent";
+    static final String TAB_FAVORITES = "favorites";
+    static final String TAB_ALL = "all";
+    static final String TAB_PHONE = "phone";
+    static final String[] TABS = {TAB_RECENT, TAB_FAVORITES, TAB_ALL, TAB_PHONE};
     private static final int TAB_BAR_DP = 44;
     private static final int INDEX_BAR_DP = 28;
-    private static final int RECENT_ROW_SIZE = 10;
+    static final int RECENT_ROW_SIZE = 10;
     private LinearLayout tabBar;
     private final TextView[] tabViews = new TextView[TABS.length];
     private LinearLayout continueSection;
@@ -171,20 +170,20 @@ public class HomeActivity extends Activity {
     private IndexBar indexBar;
     private TextView indexBubble;
     /** Most recently played games of the whole library, newest first. */
-    private volatile List<GameEntry> recentGames = new ArrayList<>();
-    private volatile int libraryCount;
+    volatile List<GameEntry> recentGames = new ArrayList<>();
+    volatile int libraryCount;
     private boolean selectFirstOnNextPopulate;
     private final List<String> indexLabels = new ArrayList<>();
     private final List<Integer> indexStarts = new ArrayList<>();
     private ExecutorService worker = Executors.newFixedThreadPool(2);
-    private EditText searchBox;
+    EditText searchBox;
     private TextView titleView;
-    private String searchQuery = "";
-    private LinearLayout gridContainer;
+    String searchQuery = "";
+    LinearLayout gridContainer;
     private TextView emptyView;
     private PopupWindow menuPopup;
-    private int columns = 4;
-    private int iconSizePx;
+    int columns = 4;
+    int iconSizePx;
     private View fixedTopBar;
     private ImageView wifiIcon;
     private ImageView batteryIcon;
@@ -194,7 +193,7 @@ public class HomeActivity extends Activity {
     private TextView editButton;
     private TextView menuButton;
     // In-app D-pad keyboard used by Search and Rename instead of the system IME.
-    private FrameLayout rootView;
+    FrameLayout rootView;
     private DpadKeyboardView searchKeyboard;
     private FrameLayout renameOverlay;
     private DpadKeyboardView renameKeyboard;
@@ -202,7 +201,7 @@ public class HomeActivity extends Activity {
     private GameEntry renameTarget;
     private String renameText = "";
     // -1 = game grid has D-pad focus; 0/1/2/3 = Search / view toggle / edit / menu.
-    private int topBarFocusIndex = -1;
+    int topBarFocusIndex = -1;
     private TextView timeView;
     private float topBarScale = 1f;
     private BroadcastReceiver wifiReceiver;
@@ -211,9 +210,9 @@ public class HomeActivity extends Activity {
     private android.os.Handler mascotHandler;
     private Runnable mascotRunnable;
 
-    private static final String HOME_PREFS = "home";
+    static final String HOME_PREFS = "home";
     private static final String KEY_LAST_GAME = "lastGamePath";
-    private static final String KEY_GAME_ORDER = "gameOrder";
+    static final String KEY_GAME_ORDER = "gameOrder";
     private static final long NAV_DUPLICATE_DOWN_MS = 60L;
     // Slightly shorter than the platform timeout so a remote's key-up never
     // beats the long-press handler.
@@ -226,22 +225,22 @@ public class HomeActivity extends Activity {
         return AppStyle.pixel(context, bold);
     }
 
-    private ScrollView gameScrollView;
-    private final List<GameEntry> currentGames = new ArrayList<>();
-    private final Map<String, View> gameItemViews = new LinkedHashMap<>();
+    ScrollView gameScrollView;
+    final List<GameEntry> currentGames = new ArrayList<>();
+    final Map<String, View> gameItemViews = new LinkedHashMap<>();
     /** Section header shown above a game that starts a phone group. */
     private final Map<String, View> groupHeaders = new HashMap<>();
     /** Grid rows as indexes into currentGames, for D-pad moves across groups. */
     private final List<List<Integer>> gridRows = new ArrayList<>();
-    private String selectedGamePath;
+    String selectedGamePath;
     private long lastNavDownTime = 0L;
     private int lastNavDownKey = 0;
     // Remote/gamepad confirm key: short press opens the selected game, holding
     // it opens the game options menu (same as long-pressing a game tile).
     private android.os.Handler navKeyHandler;
     private Runnable navSelectLongPressRunnable;
-    private boolean navSelectPressed;
-    private boolean navSelectLongPressed;
+    boolean navSelectPressed;
+    boolean navSelectLongPressed;
     private SoundPool navSoundPool;
     private int navSoundId = 0;
     private boolean navSoundReady = false;
@@ -250,21 +249,14 @@ public class HomeActivity extends Activity {
     // While editMode is on, tiles wobble and long-press / Select picks one up.
     // The new order stays in memory until the user confirms Save; Discard
     // simply rescans, which reapplies the previously persisted order.
-    private boolean editMode = false;
-    private boolean editOrderDirty = false;
-    private boolean pendingEditEntrance = false;
-    private final Map<String, Animator> wobbleAnimators = new LinkedHashMap<>();
-    private float lastTouchRawX = 0f;
-    private float lastTouchRawY = 0f;
-    private ImageView dragOverlay;
-    private int dragOverlaySizePx = 0;
-    private String dragGamePath;
-    private String dragHoverPath;
-    private View dragSourceView;
-    private boolean controllerDragging = false;
-    private boolean controllerDragMoved = false;
-    private String controllerDragPath;
-
+    boolean editMode = false;
+    final Diagnostics diagnostics = new Diagnostics(this);
+    final HomeBgm bgm = new HomeBgm(this);
+    final GameIcons icons = new GameIcons(this);
+    final GameImporter importer = new GameImporter(this);
+    final GameDataTransfer dataTransfer = new GameDataTransfer(this);
+    final GameLibrary gameLibrary = new GameLibrary(this);
+    final LayoutEditor layoutEditor = new LayoutEditor(this);
     public static HomeActivity instance;
     public static volatile boolean bgmSuppressed = false;
 
@@ -272,7 +264,7 @@ public class HomeActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         AppStyle.applyTheme(this);
         super.onCreate(savedInstanceState);
-        trimOversizedLogs();
+        diagnostics.trimOversizedLogs();
         // Tapping the launcher icon while the app's task already exists makes
         // Android push another HomeActivity on top of the current screen (for
         // example a hibernating game) with LAUNCH_MULTIPLE. Reopening from
@@ -488,7 +480,7 @@ public class HomeActivity extends Activity {
                 Toast.makeText(this, "Storage access was not granted", Toast.LENGTH_LONG).show();
             }
         }
-        if (!gameRunning) playBgm();
+        if (!gameRunning) bgm.playBgm();
     }
 
     @Override
@@ -499,20 +491,20 @@ public class HomeActivity extends Activity {
         navSelectLongPressed = false;
         // Do not leave a floating tile or an endless wobble running behind
         // another activity. The order itself stays in memory for Save.
-        if (dragOverlay != null) {
-            finishTouchDrag(null);
+        if (layoutEditor.dragOverlay != null) {
+            layoutEditor.finishTouchDrag(null);
         }
-        if (controllerDragging) {
-            endControllerDrag();
+        if (layoutEditor.controllerDragging) {
+            layoutEditor.endControllerDrag();
         }
-        stopWobbleAnimations();
+        layoutEditor.stopWobbleAnimations();
         ThemeRenderer.logEvent("Home.onPause");
         stopGlFrameLoop();
         if (glView != null) {
             glView.onPause();
             opendoja.host.OpenDoJaLog.info(HomeActivity.class, "HomeActivity.onPause: glView.onPause() called");
         }
-        stopBgm();
+        bgm.stopBgm();
     }
 
     @Override
@@ -569,8 +561,8 @@ public class HomeActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        removeDragOverlayNow();
-        cancelWobbleAnimations();
+        layoutEditor.removeDragOverlayNow();
+        layoutEditor.cancelWobbleAnimations();
         worker.shutdownNow();
         if (wifiReceiver != null) {
             try { unregisterReceiver(wifiReceiver); } catch (Exception ignored) {}
@@ -746,7 +738,7 @@ public class HomeActivity extends Activity {
         editButton.setFocusable(false);
         editButton.setContentDescription(getString(R.string.edit_layout));
         FocusHighlight.disable(editButton);
-        editButton.setOnClickListener(v -> onEditButtonClicked());
+        editButton.setOnClickListener(v -> layoutEditor.onEditButtonClicked());
         bar.addView(editButton, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT));
         updateEditButtonAppearance();
@@ -967,7 +959,7 @@ public class HomeActivity extends Activity {
 
     private void playGifAnimation(String gifName) {
         try (InputStream is = getAssets().open(gifName)) {
-            byte[] bytes = readAllBytes(is);
+            byte[] bytes = icons.readAllBytes(is);
             android.graphics.Movie movie = android.graphics.Movie.decodeByteArray(bytes, 0, bytes.length);
             if (movie != null) {
                 // Create custom ImageView that animates the GIF
@@ -1094,7 +1086,7 @@ public class HomeActivity extends Activity {
     }
 
     /** Edit toggle artwork. Accent tint while the layout is being edited. */
-    private void updateEditButtonAppearance() {
+    void updateEditButtonAppearance() {
         if (editButton == null) {
             return;
         }
@@ -1423,7 +1415,7 @@ public class HomeActivity extends Activity {
         });
     }
 
-    private void toggleSearch() {
+    void toggleSearch() {
         if (searchBox == null) {
             return;
         }
@@ -1576,7 +1568,7 @@ public class HomeActivity extends Activity {
                 showSortDialog();
                 break;
             case 5:
-                releaseBgm();
+                bgm.releaseBgm();
                 try {
                     opendoja.audio.mld.MLDPCMPlayer.releaseAll();
                     opendoja.audio.mld.MLDPCMPlayer.releaseGenerationsUpTo(Long.MAX_VALUE);
@@ -1605,361 +1597,12 @@ public class HomeActivity extends Activity {
             case 6:
                 // Save Diagnostics - Dev use only!! Enable/Disable
                 if (SAVE_DIAGNOSTICS_ENABLED) {
-                    captureDiagnostics();
+                    diagnostics.captureDiagnostics();
                 }
                 break;
             default:
                 break;
         }
-    }
-
-    // ---- In-app diagnostics (no adb/terminal needed) ----
-
-    private static final class TaskCpu {
-        final String name;
-        final long ticks;
-
-        TaskCpu(String name, long ticks) {
-            this.name = name;
-            this.ticks = ticks;
-        }
-    }
-
-    private void captureDiagnostics() {
-        android.widget.Toast.makeText(this, "Sampling CPU for 2s...", android.widget.Toast.LENGTH_SHORT).show();
-        new Thread(() -> {
-            String report;
-            java.io.File out = null;
-            java.io.File logOut = null;
-            try {
-                report = buildDiagnosticsReport();
-                out = writeDiagnostics(report);
-                logOut = copyRuntimeLog();
-            } catch (Throwable throwable) {
-                report = "diagnostics failed: " + throwable;
-            }
-            final String finalReport = report;
-            final java.io.File finalOut = out;
-            final java.io.File finalLogOut = logOut;
-            runOnUiThread(() -> {
-                if (finalOut != null) {
-                    String message = "Saved: " + finalOut.getAbsolutePath();
-                    if (finalLogOut != null) {
-                        message += "\nlog: " + finalLogOut.getAbsolutePath();
-                    }
-                    android.widget.Toast.makeText(this,
-                            message, android.widget.Toast.LENGTH_LONG).show();
-                }
-                try {
-                    Intent send = new Intent(Intent.ACTION_SEND);
-                    send.setType("text/plain");
-                    send.putExtra(Intent.EXTRA_SUBJECT, "PocketDoJa diagnostics");
-                    send.putExtra(Intent.EXTRA_TEXT, finalReport);
-                    startActivity(Intent.createChooser(send, "Share diagnostics"));
-                } catch (Throwable ignored) {
-                }
-            });
-        }, "opendoja-diagnostics").start();
-    }
-
-    private String buildDiagnosticsReport() throws Exception {
-        StringBuilder sb = new StringBuilder(16384);
-        sb.append("PocketDoJa diagnostics\n");
-        sb.append("build: ").append(DIAG_BUILD).append('\n');
-        sb.append("time: ").append(new java.util.Date()).append('\n');
-        try {
-            android.content.pm.PackageInfo info = getPackageManager()
-                    .getPackageInfo(getPackageName(), 0);
-            sb.append("installed: ").append(new java.util.Date(info.lastUpdateTime))
-                    .append(" versionCode=").append(info.versionCode)
-                    .append(" versionName=").append(info.versionName).append('\n');
-        } catch (Throwable ignored) {
-        }
-        Runtime rt = Runtime.getRuntime();
-        long mb = 1024L * 1024L;
-        sb.append("memory: used=").append((rt.totalMemory() - rt.freeMemory()) / mb)
-                .append("MB total=").append(rt.totalMemory() / mb)
-                .append("MB max=").append(rt.maxMemory() / mb).append("MB\n");
-        sb.append("java threads: ").append(Thread.getAllStackTraces().size()).append('\n');
-
-        java.util.Map<String, TaskCpu> before = readProcTasks();
-        Thread.sleep(2000L);
-        java.util.Map<String, TaskCpu> after = readProcTasks();
-        long totalDelta = 0L;
-        java.util.List<long[]> deltas = new java.util.ArrayList<>();
-        java.util.List<String> names = new java.util.ArrayList<>();
-        java.util.List<String> tids = new java.util.ArrayList<>();
-        for (java.util.Map.Entry<String, TaskCpu> entry : after.entrySet()) {
-            TaskCpu now = entry.getValue();
-            TaskCpu then = before.get(entry.getKey());
-            long delta = now.ticks - (then == null ? 0L : then.ticks);
-            if (delta < 0L) {
-                delta = 0L;
-            }
-            totalDelta += delta;
-            deltas.add(new long[]{delta});
-            names.add(now.name);
-            tids.add(entry.getKey());
-        }
-        Integer[] order = new Integer[deltas.size()];
-        for (int i = 0; i < order.length; i++) {
-            order[i] = i;
-        }
-        java.util.Arrays.sort(order, (a, b) -> Long.compare(deltas.get(b)[0], deltas.get(a)[0]));
-        sb.append(String.format(java.util.Locale.US, "total process CPU over 2s: %.1f%%%n", totalDelta / 2.0));
-        sb.append("per-thread CPU (top 25):\n");
-        for (int i = 0; i < Math.min(25, order.length); i++) {
-            int idx = order[i];
-            sb.append(String.format(java.util.Locale.US, "  %6.1f%%  %s (tid=%s)%n",
-                    deltas.get(idx)[0] / 2.0, names.get(idx), tids.get(idx)));
-        }
-
-        // Stack traces of the busiest threads, so leftover game loops can be identified.
-        // Match by name (the /proc tid is the native id and does not reliably equal
-        // Thread.getId() on Android).
-        java.util.Map<Thread, StackTraceElement[]> stacks = Thread.getAllStackTraces();
-        java.util.Map<String, Thread> byName = new java.util.HashMap<>();
-        for (Thread thread : stacks.keySet()) {
-            byName.putIfAbsent(thread.getName(), thread);
-        }
-        sb.append("\nhot thread stacks:\n");
-        for (int i = 0; i < Math.min(8, order.length); i++) {
-            int idx = order[i];
-            if (deltas.get(idx)[0] < 20L) {
-                continue;
-            }
-            String comm = names.get(idx);
-            Thread thread = byName.get(comm);
-            if (thread == null) {
-                for (Thread candidate : stacks.keySet()) {
-                    String name = candidate.getName();
-                    if (name.startsWith(comm) || comm.startsWith(name)) {
-                        thread = candidate;
-                        break;
-                    }
-                }
-            }
-            sb.append("--- ").append(comm).append(" tid=").append(tids.get(idx)).append('\n');
-            StackTraceElement[] trace = thread != null ? stacks.get(thread) : null;
-            if (trace == null || trace.length == 0) {
-                sb.append("  (no java stack available)\n");
-                continue;
-            }
-            for (int f = 0; f < Math.min(18, trace.length); f++) {
-                sb.append("  at ").append(trace[f]).append('\n');
-            }
-        }
-
-        ThemeRenderer renderer = themeRenderer;
-        sb.append("\ntheme frames drawn: ").append(renderer != null ? renderer.drawCount() : -1L)
-                .append("  surfaceCreated: ").append(renderer != null ? renderer.surfaceCreateCount() : -1L)
-                .append("  tickActive: ").append(glFrameLoopActive)
-                .append('\n');
-        sb.append("theme events:\n").append(ThemeRenderer.recentEvents());
-
-        try {
-            java.io.File sdRoot = new java.io.File(getFilesDir(), ".opendoja/storage/ext0/SD_BIND");
-            java.io.File[] sdFolders = sdRoot.listFiles();
-            sb.append("\nSD_BIND folders:\n");
-            if (sdFolders == null || sdFolders.length == 0) {
-                sb.append("  (none)\n");
-            } else {
-                for (java.io.File folder : sdFolders) {
-                    sb.append("  ").append(folder.getName())
-                            .append(" (").append(countFiles(folder)).append(" files)\n");
-                    appendFileNames(sb, folder, 20);
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        try {
-            java.io.File stubTrace = new java.io.File(getFilesDir(), ".opendoja/pocketdoja-http-stub.txt");
-            sb.append("\nhttp-stub trace:\n");
-            if (stubTrace.exists()) {
-                sb.append(tail(stubTrace, 60));
-            } else {
-                sb.append("  (none)\n");
-            }
-        } catch (Throwable ignored) {
-        }
-        try {
-            java.io.File log = new java.io.File(getExternalFilesDir(null), "pocketdoja-log.txt");
-            if (!log.exists()) {
-                log = new java.io.File(getFilesDir(), "pocketdoja-log.txt");
-            }
-            if (log.exists()) {
-                appendLogMatches(sb, log);
-                sb.append("\nlog (").append(log.getName()).append("):\n").append(tail(log, 4000));
-            } else {
-                sb.append("\n(no runtime log file; enable Debugging to capture it)\n");
-            }
-        } catch (Throwable ignored) {
-        }
-        return sb.toString();
-    }
-
-    /** Surfaces manifest/HTTP diagnostics even when they are far outside the log tail. */
-    private static void appendLogMatches(StringBuilder sb, java.io.File log) {
-        sb.append("\nhttp/manifest log lines:\n");
-        int shown = 0;
-        try (java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.FileReader(log))) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                String lower = line.toLowerCase(java.util.Locale.ROOT);
-                if (lower.contains("manifest") || lower.contains("api.php") || lower.contains("zc=10")
-                        || lower.contains("http request") || lower.contains("http response")
-                        || lower.contains("appname") || lower.contains("package.lst")
-                        || lower.contains("no runtime") || lower.contains("stub")
-                        || lower.contains("text sample") || lower.contains("charset check")
-                        || lower.contains("sjis")) {
-                    if (shown < 80) {
-                        sb.append("  ").append(line).append('\n');
-                        shown++;
-                    }
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        if (shown == 0) {
-            sb.append("  (none)\n");
-        }
-    }
-
-    private static java.util.Map<String, TaskCpu> readProcTasks() {
-        java.util.Map<String, TaskCpu> map = new java.util.HashMap<>();
-        java.io.File[] tasks = new java.io.File("/proc/self/task").listFiles();
-        if (tasks == null) {
-            return map;
-        }
-        for (java.io.File task : tasks) {
-            String tid = task.getName();
-            try {
-                String comm = readFirstLine(new java.io.File(task, "comm"));
-                String stat = readFirstLine(new java.io.File(task, "stat"));
-                int close = stat.lastIndexOf(')');
-                if (close < 0) {
-                    continue;
-                }
-                String[] tokens = stat.substring(close + 2).split(" ");
-                long ticks = Long.parseLong(tokens[11]) + Long.parseLong(tokens[12]);
-                map.put(tid, new TaskCpu(comm, ticks));
-            } catch (Throwable ignored) {
-            }
-        }
-        return map;
-    }
-
-    private static String readFirstLine(java.io.File file) throws java.io.IOException {
-        try (java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.FileReader(file))) {
-            String line = reader.readLine();
-            return line == null ? "" : line;
-        }
-    }
-
-    private java.io.File writeDiagnostics(String report) {
-        java.io.File[] candidates = {
-                new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
-                        android.os.Environment.DIRECTORY_DOWNLOADS), "pocketdoja-diagnostics.txt"),
-                new java.io.File(getExternalFilesDir(null), "pocketdoja-diagnostics.txt"),
-                new java.io.File(getFilesDir(), "pocketdoja-diagnostics.txt")
-        };
-        for (java.io.File candidate : candidates) {
-            try {
-                java.io.File parent = candidate.getParentFile();
-                if (parent != null) {
-                    parent.mkdirs();
-                }
-                try (java.io.FileWriter writer = new java.io.FileWriter(candidate, false)) {
-                    writer.write(report);
-                }
-                return candidate;
-            } catch (Throwable ignored) {
-            }
-        }
-        return null;
-    }
-
-    /** Saves the complete current runtime log next to the diagnostics report. */
-    private java.io.File copyRuntimeLog() {
-        java.io.File source = new java.io.File(getExternalFilesDir(null), "pocketdoja-log.txt");
-        if (!source.exists()) {
-            source = new java.io.File(getFilesDir(), "pocketdoja-log.txt");
-        }
-        if (!source.exists()) {
-            return null;
-        }
-        java.io.File[] candidates = {
-                new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
-                        android.os.Environment.DIRECTORY_DOWNLOADS), "pocketdoja-log.txt"),
-                new java.io.File(getExternalFilesDir(null), "pocketdoja-log.txt"),
-                new java.io.File(getFilesDir(), "pocketdoja-log.txt")
-        };
-        for (java.io.File candidate : candidates) {
-            try {
-                if (candidate.getCanonicalFile().equals(source.getCanonicalFile())) {
-                    return candidate;
-                }
-                java.io.File parent = candidate.getParentFile();
-                if (parent != null) {
-                    parent.mkdirs();
-                }
-                try (java.io.FileInputStream in = new java.io.FileInputStream(source);
-                     java.io.FileOutputStream output = new java.io.FileOutputStream(candidate, false)) {
-                    byte[] buffer = new byte[16384];
-                    int read;
-                    while ((read = in.read(buffer)) > 0) {
-                        output.write(buffer, 0, read);
-                    }
-                }
-                return candidate;
-            } catch (Throwable ignored) {
-            }
-        }
-        return null;
-    }
-
-    /** Writes a small diagnostic report to Downloads / app storage under the given name. */
-    private java.io.File writeExternalReport(String name, String content) {
-        java.io.File[] candidates = {
-                new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
-                        android.os.Environment.DIRECTORY_DOWNLOADS), name),
-                new java.io.File(getExternalFilesDir(null), name),
-                new java.io.File(getFilesDir(), name)
-        };
-        for (java.io.File candidate : candidates) {
-            try {
-                java.io.File parent = candidate.getParentFile();
-                if (parent != null) {
-                    parent.mkdirs();
-                }
-                try (java.io.FileWriter writer = new java.io.FileWriter(candidate, false)) {
-                    writer.write(content);
-                }
-                return candidate;
-            } catch (Throwable ignored) {
-            }
-        }
-        return null;
-    }
-
-    private static String tail(java.io.File file, int maxLines) {
-        java.util.ArrayDeque<String> lines = new java.util.ArrayDeque<>();
-        try (java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.FileReader(file))) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                lines.addLast(line);
-                if (lines.size() > maxLines) {
-                    lines.removeFirst();
-                }
-            }
-        } catch (Throwable throwable) {
-            return "could not read log: " + throwable + "\n";
-        }
-        StringBuilder sb = new StringBuilder();
-        for (String line : lines) {
-            sb.append(line).append('\n');
-        }
-        return sb.toString();
     }
 
     static void applyDisplayOrientation(Activity activity) {
@@ -2133,7 +1776,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                 .show();
     }
     /** Icon size derives from physical PPI; the grid is a fixed 5 columns per row. */
-    private boolean isGridView() {
+    boolean isGridView() {
         SharedPreferences prefs = getSharedPreferences("home", MODE_PRIVATE);
         return prefs.getString("viewMode", "grid").equals("grid");
     }
@@ -2142,236 +1785,18 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         SharedPreferences prefs = getSharedPreferences("home", MODE_PRIVATE);
         prefs.edit().putString("viewMode", grid ? "grid" : "list").apply();
     }
-    private static android.media.MediaPlayer bgmPlayer;
-    private static MldBgmPlayer mldBgm;
-    private static int bgmPosition = 0;
-    private static boolean bgmPaused = false;
-    private static String bgmCurrentPath = "";
-    private static boolean bgmEnabled = true;
     public static volatile boolean gameRunning = false;
 
     private GLSurfaceView glView;
-    private ThemeRenderer themeRenderer;
+    ThemeRenderer themeRenderer;
     // The themed home background is decorative and animated; drive it at ~30 fps on demand
     // instead of RENDERMODE_CONTINUOUSLY (which repaints at the display refresh rate, e.g.
     // 60/120 Hz, forever and keeps the device hot even while idle on the game list).
     private static final long GL_FRAME_INTERVAL_MS = 50L; // ~20 fps ambient background
     private android.os.Handler glFrameHandler;
     private Runnable glFrameTick;
-    private volatile boolean glFrameLoopActive;
+    volatile boolean glFrameLoopActive;
     private String appliedGlTheme;
-
-    private void playBgm() {
-        if (gameRunning || bgmSuppressed) {
-            opendoja.host.OpenDoJaLog.info(HomeActivity.class, "playBgm: gameRunning, skip");
-            return;
-        }
-        SharedPreferences prefs = getSharedPreferences(ThemeActivity.PREFS_NAME, MODE_PRIVATE);
-        if (!prefs.getBoolean(ThemeActivity.KEY_BGM_ENABLED, true)) {
-            bgmEnabled = false;
-            stopBgmStatic();
-            return;
-        }
-        bgmEnabled = true;
-        String path = prefs.getString(ThemeActivity.KEY_BGM_PATH, "");
-        if (MldBgmPlayer.isMldPath(path)) {
-            playMldBgm(path);
-            return;
-        }
-        if (mldBgm != null) {
-            mldBgm.release();
-            mldBgm = null;
-        }
-        if (bgmPlayer != null && !path.equals(bgmCurrentPath)) {
-            releaseBgm();
-        }
-        if (bgmPlayer != null) {
-            try {
-                if (bgmPaused) {
-                    bgmPlayer.seekTo(bgmPosition);
-                    bgmPaused = false;
-                }
-                if (!bgmPlayer.isPlaying()) {
-                    bgmPlayer.start();
-                }
-                opendoja.host.OpenDoJaLog.info(HomeActivity.class, "playBgm: resumed from " + bgmPosition);
-            } catch (Exception e) {
-                releaseBgm();
-                createBgmPlayer(path);
-                bgmCurrentPath = path;
-            }
-            return;
-        }
-        createBgmPlayer(path);
-        bgmCurrentPath = path;
-        opendoja.host.OpenDoJaLog.info(HomeActivity.class, "playBgm: created new player");
-    }
-
-    private void playMldBgm(String path) {
-        if (bgmPlayer != null) {
-            releaseBgm();
-        }
-        if (mldBgm != null && !path.equals(bgmCurrentPath)) {
-            mldBgm.release();
-            mldBgm = null;
-        }
-        if (mldBgm != null) {
-            bgmPaused = false;
-            mldBgm.resume();
-            opendoja.host.OpenDoJaLog.info(HomeActivity.class, "playBgm: resumed MLD at " + bgmPosition);
-            return;
-        }
-        try {
-            java.io.File f = new java.io.File(path);
-            if (!f.exists() || !f.canRead()) {
-                createBgmPlayer("");
-                bgmCurrentPath = "";
-                return;
-            }
-            mldBgm = new MldBgmPlayer(f);
-            mldBgm.start(bgmPosition);
-            bgmPaused = false;
-            bgmCurrentPath = path;
-            opendoja.host.OpenDoJaLog.info(HomeActivity.class, "playBgm: created MLD player");
-        } catch (Exception e) {
-            opendoja.host.OpenDoJaLog.error(HomeActivity.class, "playBgm: MLD init failed", e);
-            try { if (mldBgm != null) mldBgm.release(); } catch (Exception ignored) {}
-            mldBgm = null;
-            createBgmPlayer("");
-            bgmCurrentPath = "";
-        }
-    }
-
-    private void createBgmPlayer(String path) {
-        try {
-            bgmPlayer = new android.media.MediaPlayer();
-            boolean useDefault = (path == null || path.isEmpty());
-            if (!useDefault) {
-                java.io.File f = new java.io.File(path);
-                if (!f.exists() || !f.canRead()) useDefault = true;
-            }
-            if (useDefault) {
-                android.content.res.AssetFileDescriptor afd = getResources().openRawResourceFd(R.raw.default_bgm);
-                bgmPlayer.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
-                afd.close();
-            } else {
-                bgmPlayer.setDataSource(path);
-            }
-            bgmPlayer.setLooping(true);
-            bgmPlayer.prepare();
-            if (bgmPosition > 0) {
-                bgmPlayer.seekTo(bgmPosition);
-            }
-            bgmPlayer.start();
-            bgmPaused = false;
-        } catch (Exception e) {
-            try { if (bgmPlayer != null) bgmPlayer.release(); } catch (Exception ignored) {}
-            bgmPlayer = null;
-            if (path != null && !path.isEmpty()) {
-                createBgmPlayer("");
-                bgmCurrentPath = "";
-            }
-        }
-    }
-
-    private void releaseBgm() {
-        stopBgmStatic();
-    }
-
-    public static void stopBgmStatic() {
-        if (mldBgm != null) {
-            mldBgm.release();
-            mldBgm = null;
-        }
-        if (bgmPlayer != null) {
-            try {
-                bgmPlayer.stop();
-            } catch (Exception ignored) {
-            }
-            try {
-                bgmPlayer.release();
-            } catch (Exception ignored) {
-            }
-            bgmPlayer = null;
-        }
-        bgmPosition = 0;
-        bgmPaused = false;
-        bgmCurrentPath = "";
-    }
-
-    private void stopBgm() {
-        if (mldBgm != null) {
-            if (mldBgm.isPlaying()) {
-                bgmPosition = mldBgm.getCurrentTimeMillis();
-                mldBgm.pause();
-                bgmPaused = true;
-                opendoja.host.OpenDoJaLog.info(HomeActivity.class, "stopBgm: paused MLD at " + bgmPosition);
-            }
-            return;
-        }
-        if (bgmPlayer != null) {
-            try {
-                if (bgmPlayer.isPlaying()) {
-                    bgmPosition = bgmPlayer.getCurrentPosition();
-                    bgmPlayer.pause();
-                    bgmPaused = true;
-                    opendoja.host.OpenDoJaLog.info(HomeActivity.class, "stopBgm: paused at " + bgmPosition);
-                }
-            } catch (Exception ignored) {
-            }
-        }
-    }
-
-    public static void pauseBgmStatic() {
-        if (mldBgm != null) {
-            if (mldBgm.isPlaying()) {
-                bgmPosition = mldBgm.getCurrentTimeMillis();
-                mldBgm.pause();
-                bgmPaused = true;
-            }
-            return;
-        }
-        if (bgmPlayer != null) {
-            try {
-                if (bgmPlayer.isPlaying()) {
-                    bgmPosition = bgmPlayer.getCurrentPosition();
-                    bgmPlayer.pause();
-                    bgmPaused = true;
-                }
-            } catch (Exception ignored) {
-            }
-        }
-    }
-
-    public static void resumeBgmStatic() {
-        if (gameRunning) return;
-        if (!bgmEnabled) {
-            stopBgmStatic();
-            return;
-        }
-        if (mldBgm != null) {
-            mldBgm.resume();
-            bgmPaused = false;
-            return;
-        }
-        if (bgmPlayer != null) {
-            try {
-                if (bgmPaused) {
-                    bgmPlayer.seekTo(bgmPosition);
-                    bgmPaused = false;
-                }
-                if (!bgmPlayer.isPlaying()) {
-                    bgmPlayer.start();
-                }
-            } catch (Exception ignored) {
-            }
-        }
-    }
-    public static void playBgmStatic() {
-        if (instance != null) {
-            instance.playBgm();
-        }
-    }
 
     private int themeTextColor() {
         SharedPreferences prefs = getSharedPreferences(ThemeActivity.PREFS_NAME, MODE_PRIVATE);
@@ -2406,7 +1831,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         iconSizePx = Math.max(icon, dp(48));
     }
 
-    private void refreshGames() {
+    void refreshGames() {
         refreshGames(false);
     }
 
@@ -2418,7 +1843,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
      *                  example opening Theme) cannot silently discard the
      *                  rearrangement the user has not saved yet.
      */
-    private void refreshGames(boolean forceScan) {
+    void refreshGames(boolean forceScan) {
         refreshGames(forceScan, false);
     }
 
@@ -2426,14 +1851,14 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
      * @param keepIfUnchanged true on return to the screen: when the rescan
      *                        finds exactly what is shown, nothing is redrawn.
      */
-    private void refreshGames(boolean forceScan, boolean keepIfUnchanged) {
+    void refreshGames(boolean forceScan, boolean keepIfUnchanged) {
         if (!forceScan && editMode && !currentGames.isEmpty()) {
             populateGrid(new ArrayList<>(currentGames));
             return;
         }
         worker.execute(() -> {
-            List<GameEntry> games = scanGames();
-            long signature = librarySignature(games);
+            List<GameEntry> games = gameLibrary.scanGames();
+            long signature = gameLibrary.librarySignature(games);
             if (isFinishing() || isDestroyed()) {
                 return;
             }
@@ -2452,284 +1877,11 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
     }
 
     /** Fingerprint of everything the list shows; equal means nothing to redraw. */
-    private long librarySignature(List<GameEntry> games) {
-        long h = 1125899906842597L;
-        String layout = effectiveTab() + "|" + sortMode() + "|" + nameStyle() + "|" + searchQuery + "|" + editMode
-                + "|" + isGridView() + "|" + columns + "|" + iconSizePx + "|"
-                + getSharedPreferences(ThemeActivity.PREFS_NAME, MODE_PRIVATE)
-                        .getString(ThemeActivity.KEY_THEME, "flow")
-                + "|" + getResources().getConfiguration().getLocales().toLanguageTags();
-        h = 31 * h + layout.hashCode();
-        for (GameEntry g : games) {
-            h = 31 * h + g.jam.getAbsolutePath().hashCode();
-            h = 31 * h + (g.displayName == null ? 0 : g.displayName.hashCode());
-            h = 31 * h + (g.romaji == null ? 0 : g.romaji.hashCode());
-            h = 31 * h + (g.stats.favorite ? 1 : 0);
-            h = 31 * h + Long.hashCode(g.stats.lastPlayed);
-            h = 31 * h + Long.hashCode(g.stats.playMillis);
-            h = 31 * h + g.phone.hashCode();
-            h = 31 * h + Long.hashCode(g.modified);
-        }
-        return h;
-    }
-
-    private List<GameEntry> scanGames() {
-        File gamesDir = JamAssets.gamesDir(this);
-        File[] jams = gamesDir.listFiles((dir, name) ->
-                name.toLowerCase(Locale.ROOT).endsWith(".jam"));
-        if (jams == null) {
-            jams = new File[0];
-        }
-        List<GameEntry> games = new ArrayList<>(jams.length);
-        java.util.Set<String> present = new java.util.HashSet<>();
-        for (File jam : jams) {
-            String path = jam.getAbsolutePath();
-            present.add(path);
-            long jamModified = jam.lastModified();
-            long statsModified = LibraryStats.fileFor(jam).lastModified();
-            File nameFile = new File(jam.getParentFile(), stripExtension(jam.getName()) + ".name.txt");
-            long nameModified = nameFile.lastModified();
-            CachedGame cached = gameCache.get(path);
-            if (cached != null && cached.jamModified == jamModified
-                    && cached.statsModified == statsModified && cached.nameModified == nameModified) {
-                games.add(cached.entry);
-                continue;
-            }
-
-            String name = stripExtension(jam.getName());
-            boolean customName = false;
-            Properties jamProps = null;
-            JamMeta meta = jamMetaCache.get(jam.getAbsolutePath());
-            if (meta != null && meta.modified == jamModified) {
-                jamProps = meta.properties;
-            } else {
-                try {
-                    jamProps = JamMetadataResolver.loadJamProperties(java.nio.file.Paths.get(jam.getAbsolutePath()));
-                    jamMetaCache.put(jam.getAbsolutePath(), new JamMeta(jamModified, jamProps));
-                } catch (IOException | RuntimeException exception) {
-                    opendoja.host.OpenDoJaLog.warn(HomeActivity.class, "cannot read jam metadata: " + jam.getName(), exception);
-                }
-            }
-            if (jamProps != null) {
-                String appName = jamProps.getProperty("AppName");
-                if (appName != null && !appName.isBlank()) {
-                    name = appName.trim();
-                }
-            }
-            if (nameModified != 0L) {
-                try {
-                    String custom = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(nameFile.getAbsolutePath()))).trim();
-                    if (!custom.isEmpty()) {
-                        name = custom;
-                        customName = true;
-                    }
-                } catch (IOException ignored) {
-                }
-            }
-            LibraryStats stats = LibraryStats.read(jam);
-            GameEntry entry = new GameEntry(jam, name,
-                    latinName(jam, name, customName), stats,
-                    PhoneSeries.detect(jamProps, stats.source), jamModified);
-            gameCache.put(path, new CachedGame(jamModified, statsModified, nameModified, entry));
-            games.add(entry);
-        }
-        gameCache.keySet().retainAll(present);
-        games.sort(Comparator.comparingLong((GameEntry e) -> e.modified).reversed());
-        applySavedGameOrder(games);
-        lastLibrary = new ArrayList<>(games);
-        return arrangeLibrary(games);
-    }
-
-    /** Full library of the last scan, in saved order; tab switches reuse it. */
-    private static volatile List<GameEntry> lastLibrary;
-
-    static final String NAME_ORIGINAL = "original";
-    static final String NAME_ROMAJI = "romaji";
-    static final String NAME_BOTH = "both";
-
-    private String nameStyle() {
-        return getSharedPreferences(DisplayActivity.PREFS_NAME, MODE_PRIVATE)
-                .getString(DisplayActivity.KEY_NAME_STYLE, NAME_ORIGINAL);
-    }
-
-    /**
-     * Title in Latin letters: a name the user typed is only romanized;
-     * otherwise Keitai Archive's title for the game when it is in that
-     * collection, else the romanized name. Null when it adds nothing.
-     */
-    private String latinName(File jam, String name, boolean customName) {
-        String latin = customName ? null
-                : KeitaiTitles.lookup(getApplicationContext(), jam, siblingFile(jam, ".jar"));
-        if (latin == null && Romaji.hasJapanese(Romaji.normalize(name))) {
-            latin = Romaji.kanaOnly(name);
-        }
-        return latin == null || latin.equalsIgnoreCase(name) ? null : latin;
-    }
-
-    /** The name shown as the game's title: romanized when chosen and available. */
-    private String shownName(GameEntry game) {
-        if (game.romaji != null && NAME_ROMAJI.equals(nameStyle())) {
-            return game.romaji;
-        }
-        return game.displayName == null ? "" : game.displayName;
-    }
-
-    /** Recent row, tab filter, order and search over an already read library. */
-    private List<GameEntry> arrangeLibrary(List<GameEntry> games) {
-        libraryCount = games.size();
-        List<GameEntry> recent = new ArrayList<>();
-        for (GameEntry g : games) {
-            if (g.stats.lastPlayed > 0L) {
-                recent.add(g);
-            }
-        }
-        recent.sort((a, b) -> Long.compare(b.stats.lastPlayed, a.stats.lastPlayed));
-        recentGames = new ArrayList<>(recent.subList(0, Math.min(RECENT_ROW_SIZE, recent.size())));
-        // Edit mode rearranges the custom order, so it always shows that order.
-        if (!editMode) {
-            games = applyTab(games, recent);
-        }
-        if (!searchQuery.isEmpty()) {
-            String q = searchQuery.toLowerCase(Locale.ROOT);
-            String folded = Romaji.fold(searchQuery);
-            List<GameEntry> filtered = new ArrayList<>();
-            for (GameEntry g : games) {
-                if ((g.displayName != null && g.displayName.toLowerCase(Locale.ROOT).contains(q))
-                        || (!folded.isEmpty() && (Romaji.fold(g.displayName).contains(folded)
-                        || (g.romaji != null && Romaji.fold(g.romaji).contains(folded))))) {
-                    filtered.add(g);
-                }
-            }
-            games = filtered;
-        }
-        return games;
-    }
-
-    /**
-     * Applies the order saved by edit mode. Matches by file name rather than
-     * absolute path so a library moved between storage locations keeps its
-     * layout. Games that are new (or were imported since the last save) keep
-     * their last-modified order and are appended after the saved entries.
-     */
-    private void applySavedGameOrder(List<GameEntry> games) {
-        String saved = getSharedPreferences(HOME_PREFS, MODE_PRIVATE)
-                .getString(KEY_GAME_ORDER, "");
-        if (saved == null || saved.isEmpty() || games.isEmpty()) {
-            return;
-        }
-        Map<String, GameEntry> remaining = new LinkedHashMap<>();
-        for (GameEntry game : games) {
-            remaining.put(game.jam.getName(), game);
-        }
-        List<GameEntry> ordered = new ArrayList<>(games.size());
-        for (String name : saved.split("\n")) {
-            if (name.isEmpty()) {
-                continue;
-            }
-            GameEntry game = remaining.remove(name);
-            if (game != null) {
-                ordered.add(game);
-            }
-        }
-        ordered.addAll(remaining.values());
-        games.clear();
-        games.addAll(ordered);
-    }
-
-    private static final String KEY_SORT_MODE = "sortMode";
-    private static final String SORT_CUSTOM = "custom";
-    private static final String SORT_NAME = "name";
-    private static final String SORT_RECENT = "recent";
-    private static final String SORT_PLAY_TIME = "playTime";
-    private static final String SORT_PHONE = "phone";
-    private static final String[] SORT_MODES = {SORT_CUSTOM, SORT_NAME, SORT_RECENT, SORT_PLAY_TIME};
-
-    /** Library split into phone groups with a header each (not while editing). */
-    private boolean groupedByPhone() {
-        return !editMode && TAB_PHONE.equals(effectiveTab());
-    }
-
-    private String sortMode() {
-        String mode = getSharedPreferences(HOME_PREFS, MODE_PRIVATE).getString(KEY_SORT_MODE, SORT_CUSTOM);
-        // "By phone" moved from the sort list to its own tab.
-        return SORT_PHONE.equals(mode) ? SORT_CUSTOM : mode;
-    }
-
-    private String currentTab() {
-        String tab = getSharedPreferences(HOME_PREFS, MODE_PRIVATE).getString(KEY_TAB, TAB_ALL);
-        for (String t : TABS) {
-            if (t.equals(tab)) {
-                return t;
-            }
-        }
-        return TAB_ALL;
-    }
-
-    /** The tab the list follows: a search always looks through all games. */
-    private String effectiveTab() {
-        return searchQuery.isEmpty() ? currentTab() : TAB_ALL;
-    }
-
-    /** Keeps and orders the games of the current tab. */
-    private List<GameEntry> applyTab(List<GameEntry> games, List<GameEntry> recentSorted) {
-        String tab = effectiveTab();
-        java.text.Collator collator = java.text.Collator.getInstance();
-        Comparator<GameEntry> byName = (a, b) -> collator.compare(shownName(a), shownName(b));
-        if (TAB_RECENT.equals(tab)) {
-            return new ArrayList<>(recentSorted);
-        }
-        if (TAB_FAVORITES.equals(tab)) {
-            List<GameEntry> favorites = new ArrayList<>();
-            for (GameEntry g : games) {
-                if (g.stats.favorite) {
-                    favorites.add(g);
-                }
-            }
-            favorites.sort(byName);
-            return favorites;
-        }
-        if (TAB_PHONE.equals(tab)) {
-            // Oldest handsets first; favourites first inside each group, then by name.
-            games.sort((a, b) -> {
-                int byGroup = Integer.compare(PhoneSeries.rank(a.phone), PhoneSeries.rank(b.phone));
-                if (byGroup != 0) {
-                    return byGroup;
-                }
-                int byFavorite = Boolean.compare(b.stats.favorite, a.stats.favorite);
-                if (byFavorite != 0) {
-                    return byFavorite;
-                }
-                return byName.compare(a, b);
-            });
-            return games;
-        }
-        applySortMode(games);
-        return games;
-    }
-
-    /**
-     * Orders the library by the chosen sort mode (the custom order already
-     * applied stays as the tie-breaker), then moves favourites to the top.
-     * Both sorts are stable.
-     */
-    private void applySortMode(List<GameEntry> games) {
-        String mode = sortMode();
-        if (SORT_NAME.equals(mode)) {
-            java.text.Collator collator = java.text.Collator.getInstance();
-            games.sort((a, b) -> collator.compare(shownName(a), shownName(b)));
-        } else if (SORT_RECENT.equals(mode)) {
-            games.sort((a, b) -> Long.compare(b.stats.lastPlayed, a.stats.lastPlayed));
-        } else if (SORT_PLAY_TIME.equals(mode)) {
-            games.sort((a, b) -> Long.compare(b.stats.playMillis, a.stats.playMillis));
-        }
-        games.sort((a, b) -> Boolean.compare(b.stats.favorite, a.stats.favorite));
-    }
-
     private void showSortDialog() {
-        String current = sortMode();
+        String current = gameLibrary.sortMode();
         int checked = 0;
-        for (int i = 0; i < SORT_MODES.length; i++) {
-            if (SORT_MODES[i].equals(current)) {
+        for (int i = 0; i < GameLibrary.SORT_MODES.length; i++) {
+            if (GameLibrary.SORT_MODES[i].equals(current)) {
                 checked = i;
             }
         }
@@ -2744,7 +1896,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                 .setSingleChoiceItems(labels, checked, (dialog, which) -> {
                     // The order belongs to the "All" tab: show it there.
                     getSharedPreferences(HOME_PREFS, MODE_PRIVATE).edit()
-                            .putString(KEY_SORT_MODE, SORT_MODES[which])
+                            .putString(GameLibrary.KEY_SORT_MODE, GameLibrary.SORT_MODES[which])
                             .putString(KEY_TAB, TAB_ALL).apply();
                     dialog.dismiss();
                     updateTabViews();
@@ -2768,7 +1920,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
     }
 
     private String favoriteLabel(GameEntry game) {
-        String name = shownName(game);
+        String name = gameLibrary.shownName(game);
         return game.stats.favorite ? "★ " + name : name;
     }
 
@@ -2798,7 +1950,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                 .setShortLabel(label)
                 .setLongLabel(label)
                 .setIntent(launch);
-        Bitmap shortcutIcon = loadGameIcon(game.jam);
+        Bitmap shortcutIcon = icons.loadGameIcon(game.jam);
         if (shortcutIcon != null && !shortcutIcon.isRecycled()) {
             info.setIcon(android.graphics.drawable.Icon.createWithBitmap(shortcutIcon));
         } else {
@@ -2843,7 +1995,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         launchJam(jam);
     }
 
-    private void persistGameOrder() {
+    void persistGameOrder() {
         StringBuilder value = new StringBuilder();
         for (GameEntry game : currentGames) {
             if (value.length() > 0) {
@@ -2855,267 +2007,10 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         // library back to the custom sort so it is not hidden by another sort.
         getSharedPreferences(HOME_PREFS, MODE_PRIVATE)
                 .edit().putString(KEY_GAME_ORDER, value.toString())
-                .putString(KEY_SORT_MODE, SORT_CUSTOM).apply();
+                .putString(GameLibrary.KEY_SORT_MODE, GameLibrary.SORT_CUSTOM).apply();
     }
 
-    private Bitmap loadGameIcon(File jam) {
-        File customIcon = new File(jam.getParentFile(), stripExtension(jam.getName()) + ".icon.png");
-        if (customIcon.exists()) {
-            Bitmap bmp = BitmapFactory.decodeFile(customIcon.getAbsolutePath());
-            if (bmp != null) {
-                Bitmap prepared = prepareGameIcon(bmp);
-                if (prepared != bmp) {
-                    bmp.recycle();
-                }
-                return prepared;
-            }
-        }
-        File jar = siblingFile(jam, ".jar");
-        String key = jam.getAbsolutePath() + ":" + jam.lastModified()
-                + ":" + (jar != null && jar.exists() ? jar.lastModified() : 0);
-        Bitmap cached = iconCache.get(key);
-        if (cached != null) {
-            return cached;
-        }
-        // Prepared icons are also kept on disk, so a big library does not have
-        // to open every .jar again after a restart.
-        File diskFile = new File(new File(getCacheDir(), "icons"),
-                Integer.toHexString((key + ":" + iconSizePx).hashCode()) + "_"
-                        + Integer.toHexString(key.length()) + ".png");
-        if (diskFile.isFile()) {
-            Bitmap disk = BitmapFactory.decodeFile(diskFile.getAbsolutePath());
-            if (disk != null) {
-                iconCache.put(key, disk);
-                return disk;
-            }
-        }
-        Bitmap icon = null;
-        if (jar != null && jar.exists()) {
-            try {
-                Properties properties = JamMetadataResolver.loadJamProperties(java.nio.file.Paths.get(jam.getAbsolutePath()));
-                String appIcon = properties.getProperty("AppIcon");
-                if (appIcon != null && !appIcon.isBlank()) {
-                    String[] candidates = appIcon.split(",");
-                    // DoJa lists 48x48 first and 96x96 second: try the bigger one first.
-                    for (int i = candidates.length - 1; i >= 0; i--) {
-                        icon = decodeJarImage(jar, candidates[i].trim());
-                        if (icon != null) {
-                            break;
-                        }
-                    }
-                }
-            } catch (IOException | RuntimeException exception) {
-                opendoja.host.OpenDoJaLog.warn(HomeActivity.class, "cannot read app icon: " + jam.getName(), exception);
-            }
-        }
-        if (icon == null) {
-            // No icon in the JAM: use the Pocket DoJa app icon, so resetting a
-            // custom icon always returns to the same recognizable default.
-            return defaultGameIconBitmap();
-        }
-        Bitmap prepared = prepareGameIcon(icon);
-        if (prepared != icon) {
-            icon.recycle();
-        }
-        iconCache.put(key, prepared);
-        File iconDir = diskFile.getParentFile();
-        if (iconDir != null && (iconDir.isDirectory() || iconDir.mkdirs())) {
-            File tmp = new File(iconDir, diskFile.getName() + ".tmp");
-            try (FileOutputStream out = new FileOutputStream(tmp)) {
-                prepared.compress(Bitmap.CompressFormat.PNG, 100, out);
-            } catch (IOException ignored) {
-            }
-            if (!tmp.renameTo(diskFile)) {
-                tmp.delete();
-            }
-        }
-        return prepared;
-    }
-
-    /**
-     * Renders an icon into the square tile format used by the launcher, with
-     * soft squircle corners instead of sharp square edges.
-     */
-    private Bitmap prepareGameIcon(Bitmap source) {
-        int size = Math.max(1, iconSizePx);
-        Bitmap output = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
-        Canvas canvas = new Canvas(output);
-        Path clip = new Path();
-        float radius = size * 0.235f;
-        clip.addRoundRect(new RectF(0f, 0f, size, size), radius, radius, Path.Direction.CW);
-        canvas.clipPath(clip);
-        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        float scale = Math.min(size / (float) source.getWidth(),
-                size / (float) source.getHeight());
-        float width = source.getWidth() * scale;
-        float height = source.getHeight() * scale;
-        float left = (size - width) / 2f;
-        float top = (size - height) / 2f;
-        canvas.drawBitmap(source, null,
-                new RectF(left, top, left + width, top + height), paint);
-        return output;
-    }
-
-    private Bitmap defaultGameIconBitmap() {
-        if (defaultGameIcon != null && defaultGameIcon.getWidth() == iconSizePx
-                && !defaultGameIcon.isRecycled()) {
-            return defaultGameIcon;
-        }
-        Bitmap raw = loadDefaultGameIconArtwork();
-        defaultGameIcon = prepareGameIcon(raw);
-        if (raw != defaultGameIcon) {
-            raw.recycle();
-        }
-        return defaultGameIcon;
-    }
-
-    /**
-     * Loads the full-square artwork used for games that ship no icon. The tile
-     * mask is applied by {@link #prepareGameIcon(Bitmap)}, so the source keeps
-     * its background in the corners; the pre-masked launcher icon does not and
-     * would end up looking rounded instead of squircle.
-     */
-    private Bitmap loadDefaultGameIconArtwork() {
-        int size = Math.max(1, iconSizePx);
-        try {
-            Bitmap artwork = BitmapFactory.decodeResource(getResources(), R.drawable.default_game_icon);
-            if (artwork != null) {
-                return artwork;
-            }
-        } catch (RuntimeException ignored) {
-        }
-        try {
-            android.graphics.drawable.Drawable drawable =
-                    getPackageManager().getApplicationIcon(getPackageName());
-            if (drawable != null) {
-                Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
-                Canvas canvas = new Canvas(bitmap);
-                drawable.setBounds(0, 0, size, size);
-                drawable.draw(canvas);
-                return bitmap;
-            }
-        } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException ignored) {
-        }
-        android.graphics.drawable.Drawable fallback = getDrawable(R.mipmap.ic_launcher);
-        Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
-        if (fallback != null) {
-            Canvas canvas = new Canvas(bitmap);
-            fallback.setBounds(0, 0, size, size);
-            fallback.draw(canvas);
-        }
-        return bitmap;
-    }
-
-    private Bitmap decodeJarImage(File jar, String entryName) {
-        try (ZipFile zip = new ZipFile(jar)) {
-            ZipEntry entry = zip.getEntry(entryName);
-            if (entry == null) {
-                return null;
-            }
-            try (InputStream in = zip.getInputStream(entry)) {
-                Bitmap bitmap = BitmapFactory.decodeStream(in);
-                if (bitmap == null) {
-                    return null;
-                }
-                int width = bitmap.getWidth();
-                int height = bitmap.getHeight();
-                float scale = iconSizePx / (float) Math.max(width, height);
-                if (Math.abs(scale - 1f) < 0.02f) {
-                    return bitmap;
-                }
-                Bitmap scaled = Bitmap.createScaledBitmap(bitmap,
-                        Math.max(1, Math.round(width * scale)),
-                        Math.max(1, Math.round(height * scale)), true);
-                if (scaled != bitmap) {
-                    bitmap.recycle();
-                }
-                return scaled;
-            }
-        } catch (IOException | RuntimeException exception) {
-            opendoja.host.OpenDoJaLog.warn(HomeActivity.class, "cannot decode " + entryName + " from " + jar.getName(), exception);
-            return null;
-        }
-    }
-
-    private void saveCustomIcon(GameEntry game, Uri uri) throws IOException {
-        try (InputStream in = getContentResolver().openInputStream(uri)) {
-            if (in == null) throw new IOException("Cannot open selected file");
-            byte[] data = readAllBytes(in);
-            saveCustomIconBytes(game, data);
-        }
-    }
-
-    private void saveCustomIconFromFile(GameEntry game, File file) throws IOException {
-        try (InputStream in = new java.io.FileInputStream(file)) {
-            byte[] data = readAllBytes(in);
-            saveCustomIconBytes(game, data);
-        }
-    }
-
-    private void saveCustomIconBytes(GameEntry game, byte[] data) throws IOException {
-        Bitmap bmp = decodeIconBytes(data);
-        if (bmp == null) throw new IOException("Unsupported or invalid image");
-        Bitmap scaled = scaleIcon(bmp);
-        File out = new File(game.jam.getParentFile(), stripExtension(game.jam.getName()) + ".icon.png");
-        try (FileOutputStream fos = new FileOutputStream(out)) {
-            scaled.compress(Bitmap.CompressFormat.PNG, 100, fos);
-        }
-        if (scaled != bmp) scaled.recycle();
-        bmp.recycle();
-    }
-
-    private Bitmap decodeIconBytes(byte[] data) {
-        // Try standard decode first
-        Bitmap bmp = BitmapFactory.decodeByteArray(data, 0, data.length);
-        if (bmp != null) return bmp;
-        // Try ICO: find largest PNG or BMP entry
-        if (data.length > 6 && data[0] == 0 && data[1] == 0 && data[2] == 1 && data[3] == 0) {
-            // ICO header: reserved(2), type(2), count(2)
-            int count = (data[5] & 0xFF) << 8 | (data[4] & 0xFF);
-            int bestSize = 0;
-            int bestOffset = 0;
-            int bestLen = 0;
-            int off = 6;
-            for (int i = 0; i < count; i++) {
-                int w = data[off] == 0 ? 256 : (data[off] & 0xFF);
-                int h = data[off + 1] == 0 ? 256 : (data[off + 1] & 0xFF);
-                int size = (data[off + 8] & 0xFF) | ((data[off + 9] & 0xFF) << 8)
-                        | ((data[off + 10] & 0xFF) << 16) | ((data[off + 11] & 0xFF) << 24);
-                int imgOff = (data[off + 12] & 0xFF) | ((data[off + 13] & 0xFF) << 8)
-                        | ((data[off + 14] & 0xFF) << 16) | ((data[off + 15] & 0xFF) << 24);
-                if (size > bestSize) {
-                    bestSize = size;
-                    bestOffset = imgOff;
-                    bestLen = size;
-                }
-                off += 16;
-            }
-            if (bestLen > 0) {
-                Bitmap b = BitmapFactory.decodeByteArray(data, bestOffset, bestLen);
-                if (b != null) return b;
-            }
-        }
-        return null;
-    }
-
-    private Bitmap scaleIcon(Bitmap bmp) {
-        int size = iconSizePx;
-        int w = bmp.getWidth();
-        int h = bmp.getHeight();
-        float scale = size / (float) Math.max(w, h);
-        if (Math.abs(scale - 1f) < 0.02f) return bmp;
-        return Bitmap.createScaledBitmap(bmp, Math.max(1, Math.round(w * scale)),
-                Math.max(1, Math.round(h * scale)), true);
-    }
-
-    private byte[] readAllBytes(InputStream in) throws IOException {
-        java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
-        byte[] buf = new byte[8192];
-        int n;
-        while ((n = in.read(buf)) > 0) baos.write(buf, 0, n);
-        return baos.toByteArray();
-    }
-    private void populateGrid(List<GameEntry> games) {
+    void populateGrid(List<GameEntry> games) {
         // Any rebuild outside refreshGames makes the remembered fingerprint stale.
         shownSignature = 0L;
         String previousSelection = selectedGamePath;
@@ -3133,7 +2028,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         updateContinueRow();
         if (games.isEmpty()) {
             selectedGamePath = null;
-            String tab = effectiveTab();
+            String tab = gameLibrary.effectiveTab();
             if (libraryCount > 0 && TAB_RECENT.equals(tab)) {
                 emptyView.setText(R.string.empty_recent);
             } else if (libraryCount > 0 && TAB_FAVORITES.equals(tab)) {
@@ -3199,7 +2094,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
             });
         }
 
-        applyEditModePresentation(games);
+        layoutEditor.applyEditModePresentation(games);
         buildIndex(games);
         selectedGamePath = games.get(restoreIndex).jam.getAbsolutePath();
         updateGameHighlight();
@@ -3302,7 +2197,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
     }
 
     /** Height of the fixed top bar plus the tab bar. */
-    private int topChromePx() {
+    int topChromePx() {
         return dp(56) + dp(TAB_BAR_DP);
     }
 
@@ -3344,7 +2239,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
             return;
         }
         AppStyle.Palette pal = AppStyle.palette(this);
-        String current = effectiveTab();
+        String current = gameLibrary.effectiveTab();
         for (int i = 0; i < TABS.length; i++) {
             TextView tab = tabViews[i];
             boolean on = TABS[i].equals(current);
@@ -3362,22 +2257,22 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
     }
 
     private void selectTab(String key) {
-        if (editMode || !searchQuery.isEmpty() || key.equals(currentTab())) {
+        if (editMode || !searchQuery.isEmpty() || key.equals(gameLibrary.currentTab())) {
             return;
         }
         getSharedPreferences(HOME_PREFS, MODE_PRIVATE).edit().putString(KEY_TAB, key).apply();
         selectFirstOnNextPopulate = true;
         updateTabViews();
         playNavSound();
-        List<GameEntry> library = lastLibrary;
+        List<GameEntry> library = GameLibrary.lastLibrary;
         if (library == null) {
             refreshGames();
             return;
         }
         // Changing tab changes nothing on disk: re-sort the games in memory.
         worker.execute(() -> {
-            List<GameEntry> games = arrangeLibrary(new ArrayList<>(library));
-            long signature = librarySignature(games);
+            List<GameEntry> games = gameLibrary.arrangeLibrary(new ArrayList<>(library));
+            long signature = gameLibrary.librarySignature(games);
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) {
                     return;
@@ -3390,7 +2285,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
 
     /** L1/R1 on a controller: previous / next tab. */
     private void cycleTab(int direction) {
-        String current = currentTab();
+        String current = gameLibrary.currentTab();
         int at = 0;
         for (int i = 0; i < TABS.length; i++) {
             if (TABS[i].equals(current)) {
@@ -3428,7 +2323,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
             return;
         }
         List<GameEntry> recent = recentGames;
-        boolean show = !editMode && searchQuery.isEmpty() && TAB_ALL.equals(currentTab())
+        boolean show = !editMode && searchQuery.isEmpty() && TAB_ALL.equals(gameLibrary.currentTab())
                 && !recent.isEmpty();
         continueSection.setVisibility(show ? View.VISIBLE : View.GONE);
         continueRow.removeAllViews();
@@ -3451,7 +2346,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
             bindIcon(icon, game);
             item.addView(icon, new LinearLayout.LayoutParams(dp(56), dp(56)));
             TextView name = new TextView(this);
-            name.setText(shownName(game));
+            name.setText(gameLibrary.shownName(game));
             name.setTextColor(pal.text);
             name.setTextSize(11f);
             name.setSingleLine(true);
@@ -3480,16 +2375,16 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
     private void buildIndex(List<GameEntry> games) {
         indexLabels.clear();
         indexStarts.clear();
-        String tab = effectiveTab();
-        boolean byPhone = groupedByPhone();
+        String tab = gameLibrary.effectiveTab();
+        boolean byPhone = gameLibrary.groupedByPhone();
         boolean byName = !editMode && searchQuery.isEmpty()
-                && (TAB_FAVORITES.equals(tab) || (TAB_ALL.equals(tab) && SORT_NAME.equals(sortMode())));
+                && (TAB_FAVORITES.equals(tab) || (TAB_ALL.equals(tab) && GameLibrary.SORT_NAME.equals(gameLibrary.sortMode())));
         if (byPhone || byName) {
             boolean allTab = TAB_ALL.equals(tab);
             for (int i = 0; i < games.size(); i++) {
                 GameEntry g = games.get(i);
                 String label = byPhone ? phoneIndexLabel(g.phone)
-                        : (allTab && g.stats.favorite ? "\u2605" : nameIndexLabel(shownName(g)));
+                        : (allTab && g.stats.favorite ? "\u2605" : nameIndexLabel(gameLibrary.shownName(g)));
                 if (!indexLabels.contains(label)) {
                     indexLabels.add(label);
                     indexStarts.add(i);
@@ -3729,7 +2624,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
      * Fills in the boxes near the visible part of the library and empties the
      * ones far from it. Called after layout and on every scroll.
      */
-    private void bindVisibleGames() {
+    void bindVisibleGames() {
         if (gameScrollView == null || gridContainer == null || bindUnits.isEmpty()) {
             return;
         }
@@ -3783,7 +2678,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
             if (editMode) {
                 // Only boxes on or near the screen wobble; thousands of endless
                 // animations made edit mode crawl.
-                wobble(unit.games.get(k).jam.getAbsolutePath(), unit.shells.get(k), unit.indices.get(k));
+                layoutEditor.wobble(unit.games.get(k).jam.getAbsolutePath(), unit.shells.get(k), unit.indices.get(k));
             }
         }
     }
@@ -3791,7 +2686,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
     private void unbindUnit(BindUnit unit) {
         unit.bound = false;
         for (int k = 0; k < unit.shells.size(); k++) {
-            Animator animator = wobbleAnimators.remove(unit.games.get(k).jam.getAbsolutePath());
+            Animator animator = layoutEditor.wobbleAnimators.remove(unit.games.get(k).jam.getAbsolutePath());
             if (animator != null) {
                 animator.cancel();
             }
@@ -3813,7 +2708,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
             if (!path.equals(view.getTag())) {
                 return;
             }
-            Bitmap icon = loadGameIcon(game.jam);
+            Bitmap icon = icons.loadGameIcon(game.jam);
             runOnUiThread(() -> {
                 if (path.equals(view.getTag())) {
                     view.setImageBitmap(icon);
@@ -3845,10 +2740,10 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         if (editMode) {
             return false;
         }
-        if (groupedByPhone()) {
+        if (gameLibrary.groupedByPhone()) {
             return true;
         }
-        if (!TAB_ALL.equals(effectiveTab())) {
+        if (!TAB_ALL.equals(gameLibrary.effectiveTab())) {
             return false;
         }
         for (GameEntry game : games) {
@@ -3860,7 +2755,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
     }
 
     private String sectionKey(GameEntry game) {
-        if (groupedByPhone()) {
+        if (gameLibrary.groupedByPhone()) {
             return game.phone;
         }
         return game.stats.favorite ? SECTION_FAVORITES : SECTION_ALL;
@@ -3966,7 +2861,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         texts.addView(name);
         TextView info = new TextView(this);
         // "Both" keeps the original title and adds the romaji in front of the play info.
-        info.setText(game.romaji != null && NAME_BOTH.equals(nameStyle())
+        info.setText(game.romaji != null && GameLibrary.NAME_BOTH.equals(gameLibrary.nameStyle())
                 ? game.romaji + " \u00B7 " + playInfo(game.stats) : playInfo(game.stats));
         info.setTextColor(0xFF888888);
         info.setTextSize(11f);
@@ -3983,24 +2878,6 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         size.setTextColor(0xFF888888);
         size.setTextSize(12f);
         row.addView(size);
-    }
-
-    /**
-     * Versions before the log cap let the debug log grow without limit, and the
-     * file stayed behind after debugging was turned off. Move any oversized log
-     * aside (and drop it) once per start, off the main thread.
-     */
-    private void trimOversizedLogs() {
-        final java.io.File external = getExternalFilesDir(null);
-        final java.io.File internal = getFilesDir();
-        new Thread(() -> {
-            if (external != null) {
-                opendoja.host.CappedLogStream.trimIfOversized(
-                        new java.io.File(external, "pocketdoja-log.txt"));
-            }
-            opendoja.host.CappedLogStream.trimIfOversized(
-                    new java.io.File(internal, "pocketdoja-log.txt"));
-        }, "log-trim").start();
     }
 
     private void confirmResetGameData(GameEntry game) {
@@ -4244,9 +3121,9 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                         intent.putExtra("gameId", game.jam.getName());
                         startActivity(intent);
                     } else if (which == 4) {
-                        startExportSave(game);
+                        dataTransfer.startExportSave(game);
                     } else if (which == 5) {
-                        startImportSave(game);
+                        dataTransfer.startImportSave(game);
                     } else if (which == 6) {
                         Intent kmIntent = new Intent(this, KeyMappingActivity.class);
                         kmIntent.putExtra("gameId", game.jam.getName());
@@ -4254,7 +3131,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                     } else if (which == 7) {
                         confirmResetGameData(game);
                     } else if (which == 8) {
-                        pickSdDataFolder(game);
+                        dataTransfer.pickSdDataFolder(game);
                     } else {
                         confirmRemoveGame(game);
                     }
@@ -4336,298 +3213,6 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
             for (File folder : sdFolders) {
                 deleteRecursively(folder);
             }
-        }
-    }
-
-    private void startExportSave(GameEntry game) {
-        // Built-in folder picker first: it is fully D-pad navigable. The
-        // system CREATE_DOCUMENT screen is only a fallback for devices where
-        // direct shared-storage access cannot be granted.
-        runWithStorageAccess(true,
-                () -> exportSaveCustom(game),
-                () -> launchSafExportSave(game));
-    }
-
-    private void exportSaveCustom(GameEntry game) {
-        CustomFilePicker.pickFolder(this, "Choose export folder", dir -> {
-            final GameEntry target = game;
-            new Thread(() -> {
-                try {
-                    File out = new File(dir, stripExtension(target.jam.getName()) + ".pdsave");
-                    exportSaveToUri(target, Uri.fromFile(out));
-                    runOnUiThread(() -> Toast.makeText(this,
-                            "Save exported to " + out.getAbsolutePath(), Toast.LENGTH_LONG).show());
-                } catch (Exception exception) {
-                    runOnUiThread(() -> Toast.makeText(this,
-                            "Export failed: " + exception.getMessage(), Toast.LENGTH_LONG).show());
-                }
-            }).start();
-        });
-    }
-
-    private void launchSafExportSave(GameEntry game) {
-        pendingSaveGame = game;
-        try {
-            Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.setType("application/zip");
-            intent.putExtra(Intent.EXTRA_TITLE,
-                    stripExtension(game.jam.getName()) + ".pdsave");
-            startActivityForResult(intent, REQUEST_EXPORT_SAVE);
-        } catch (Exception exception) {
-            pendingSaveGame = null;
-            Toast.makeText(this, "No system file picker available", Toast.LENGTH_LONG).show();
-        }
-    }
-
-    private void startImportSave(GameEntry game) {
-        // Built-in file picker (filtered to save archives); fall back to the
-        // system OPEN_DOCUMENT screen when direct storage is unavailable.
-        runWithStorageAccess(false,
-                () -> importSaveCustom(game),
-                () -> launchSafImportSave(game));
-    }
-
-    private void importSaveCustom(GameEntry game) {
-        CustomFilePicker.pickFile(this, "Select save file", new String[]{".pdsave", ".zip"}, file -> {
-            final GameEntry target = game;
-            new Thread(() -> {
-                try {
-                    importSaveFromUri(target, Uri.fromFile(file));
-                    runOnUiThread(() -> Toast.makeText(this, "Save imported", Toast.LENGTH_SHORT).show());
-                } catch (Exception exception) {
-                    runOnUiThread(() -> Toast.makeText(this,
-                            "Import failed: " + exception.getMessage(), Toast.LENGTH_LONG).show());
-                }
-            }).start();
-        });
-    }
-
-    private void launchSafImportSave(GameEntry game) {
-        pendingSaveGame = game;
-        try {
-            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.setType("*/*");
-            startActivityForResult(intent, REQUEST_IMPORT_SAVE);
-        } catch (Exception exception) {
-            pendingSaveGame = null;
-            Toast.makeText(this, "No system file picker available", Toast.LENGTH_LONG).show();
-        }
-    }
-
-    private void exportSaveToUri(GameEntry game, Uri uri) throws Exception {
-        File jam = game.jam;
-        String base = stripExtension(jam.getName());
-        File sp = siblingFile(jam, ".sp");
-
-        opendoja.host.LaunchConfig config = null;
-        try {
-            config = opendoja.host.JamLauncher.buildLaunchConfig(
-                    java.nio.file.Paths.get(jam.getAbsolutePath()), false, java.nio.file.Paths.get(getFilesDir().getAbsolutePath()).resolve("scratchpad"));
-        } catch (Exception ignored) {
-        }
-        String namespace = null;
-        if (config != null) {
-            String raw = config.sourceUrl();
-            if (raw == null || raw.isBlank()) {
-                raw = config.applicationClass() == null ? null : config.applicationClass().getName();
-            }
-            if (raw == null || raw.isBlank()) {
-                raw = config.parameters().get("AppName");
-            }
-            if (raw != null && !raw.isBlank()) {
-                namespace = java.util.UUID.nameUUIDFromBytes(
-                        raw.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
-            }
-        }
-
-        java.util.List<String[]> entries = new java.util.ArrayList<>(); // relPath, absPath
-        if (sp.exists()) {
-            entries.add(new String[]{"games/" + base + ".sp", sp.getAbsolutePath()});
-        }
-        File scratchDir = new File(getFilesDir(), "scratchpad");
-        if (scratchDir.isDirectory() && namespace != null) {
-            final String ns = namespace;
-            File[] files = scratchDir.listFiles((d, n) ->
-                    n.startsWith("sp-" + ns + "-") && n.endsWith(".bin"));
-            if (files != null) {
-                for (File f : files) {
-                    entries.add(new String[]{"scratchpad/" + f.getName(), f.getAbsolutePath()});
-                }
-            }
-        }
-
-        // SD storage scope (best effort)
-        String scopeKey = null;
-        String scopeDisplayName = null;
-        if (config != null) {
-            scopeKey = config.sourceUrl();
-            if (scopeKey == null || scopeKey.isBlank()) {
-                scopeKey = config.applicationClass() == null ? null : config.applicationClass().getName();
-            }
-            if (scopeKey == null || scopeKey.isBlank()) {
-                scopeKey = config.parameters().get("AppName");
-            }
-            scopeDisplayName = config.parameters().get("AppName");
-            if (scopeDisplayName == null || scopeDisplayName.isBlank()) {
-                scopeDisplayName = config.applicationClass() == null ? null
-                        : config.applicationClass().getSimpleName();
-            }
-        }
-        if (scopeKey != null && !scopeKey.isBlank()) {
-            String stableId = java.util.UUID.nameUUIDFromBytes(
-                    scopeKey.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString()
-                    .replace("-", "").toLowerCase(java.util.Locale.ROOT);
-            File bindingRoot = new File(getFilesDir(), ".opendoja/storage/ext0");
-            java.util.List<String> candidateDirs = new java.util.ArrayList<>();
-            String sanitized = scopeDisplayName == null ? null : scopeDisplayName.trim();
-            if (sanitized != null && !sanitized.isEmpty()) {
-                StringBuilder sb = new StringBuilder();
-                for (char ch : sanitized.toCharArray()) {
-                    if (Character.isLetterOrDigit(ch) || ch == '-' || ch == '_' || ch == '.') {
-                        sb.append(ch);
-                    } else {
-                        sb.append('_');
-                    }
-                }
-                candidateDirs.add(sb.toString());
-            }
-            candidateDirs.add("app-" + stableId);
-            if (bindingRoot.isDirectory()) {
-                for (String cand : candidateDirs) {
-                    File scopeDir = new File(bindingRoot, cand);
-                    if (scopeDir.isDirectory()) {
-                        collectFiles(scopeDir, scopeDir, "storage/ext0/" + cand, entries);
-                    }
-                }
-            }
-        }
-
-        if (entries.isEmpty()) {
-            throw new IOException("No save data found for this game");
-        }
-
-        java.util.Properties manifest = new java.util.Properties();
-        manifest.setProperty("pocketdoja.save.version", "1");
-        manifest.setProperty("game.baseName", base);
-        manifest.setProperty("game.jamName", jam.getName());
-        manifest.setProperty("game.displayName", game.displayName == null ? "" : game.displayName);
-        if (namespace != null) manifest.setProperty("legacy.namespace", namespace);
-
-        java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
-        java.util.zip.ZipOutputStream zos = new java.util.zip.ZipOutputStream(baos);
-        // manifest
-        java.util.zip.ZipEntry me = new java.util.zip.ZipEntry("manifest.properties");
-        zos.putNextEntry(me);
-        java.io.ByteArrayOutputStream mbos = new java.io.ByteArrayOutputStream();
-        manifest.store(mbos, null);
-        zos.write(mbos.toByteArray());
-        zos.closeEntry();
-        for (String[] e : entries) {
-            File src = new File(e[1]);
-            if (!src.isFile()) continue;
-            java.util.zip.ZipEntry ze = new java.util.zip.ZipEntry(e[0]);
-            zos.putNextEntry(ze);
-            java.io.FileInputStream fis = new java.io.FileInputStream(src);
-            byte[] buf = new byte[8192];
-            int r;
-            while ((r = fis.read(buf)) > 0) zos.write(buf, 0, r);
-            fis.close();
-            zos.closeEntry();
-        }
-        zos.finish();
-        zos.close();
-
-        try (java.io.OutputStream out = getContentResolver().openOutputStream(uri)) {
-            if (out == null) throw new IOException("Cannot open destination");
-            baos.writeTo(out);
-            out.flush();
-        }
-    }
-
-    private void collectFiles(File root, File dir, String prefix, java.util.List<String[]> entries) {
-        File[] children = dir.listFiles();
-        if (children == null) return;
-        for (File c : children) {
-            if (c.isDirectory()) {
-                collectFiles(root, c, prefix + "/" + c.getName(), entries);
-            } else if (c.isFile()) {
-                entries.add(new String[]{prefix + "/" + c.getName(), c.getAbsolutePath()});
-            }
-        }
-    }
-
-    private void importSaveFromUri(GameEntry game, Uri uri) throws Exception {
-        File jam = game.jam;
-        String base = stripExtension(jam.getName());
-        java.util.zip.ZipInputStream zis = new java.util.zip.ZipInputStream(getContentResolver().openInputStream(uri));
-        java.util.Properties manifest = null;
-        java.util.Map<String, byte[]> files = new java.util.LinkedHashMap<>();
-        java.util.zip.ZipEntry entry;
-        while ((entry = zis.getNextEntry()) != null) {
-            if (entry.isDirectory()) { zis.closeEntry(); continue; }
-            java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
-            byte[] buf = new byte[8192];
-            int r;
-            while ((r = zis.read(buf)) > 0) bos.write(buf, 0, r);
-            if ("manifest.properties".equals(entry.getName())) {
-                manifest = new java.util.Properties();
-                manifest.load(new java.io.ByteArrayInputStream(bos.toByteArray()));
-            } else {
-                files.put(entry.getName(), bos.toByteArray());
-            }
-            zis.closeEntry();
-        }
-        zis.close();
-        if (manifest == null) {
-            throw new IOException("Invalid save file (missing manifest)");
-        }
-        String savedBase = manifest.getProperty("game.baseName");
-        if (savedBase == null || !savedBase.equals(base)) {
-            throw new IOException("Save file is for a different game");
-        }
-        String savedJam = manifest.getProperty("game.jamName");
-        if (savedJam != null && !savedJam.isEmpty() && !savedJam.equals(jam.getName())) {
-            throw new IOException("Save file is for a different game");
-        }
-
-        // Extract files
-        for (java.util.Map.Entry<String, byte[]> fe : files.entrySet()) {
-            String rel = fe.getKey();
-            if (rel.contains("..")) throw new IOException("Invalid entry path");
-            File target;
-            if (rel.startsWith("games/")) {
-                target = new File(JamAssets.gamesDir(this), rel.substring("games/".length()));
-            } else if (rel.startsWith("scratchpad/")) {
-                target = new File(getFilesDir(), rel);
-            } else if (rel.startsWith("storage/ext0/") || rel.startsWith(".opendoja/")) {
-                // normalize
-                String path = rel;
-                if (path.startsWith("storage/")) {
-                    path = ".opendoja/" + path;
-                }
-                target = new File(getFilesDir(), path);
-            } else if (rel.startsWith(".opendoja/")) {
-                target = new File(getFilesDir(), rel);
-            } else {
-                // skip unknown
-                continue;
-            }
-            File parent = target.getParentFile();
-            if (parent != null) parent.mkdirs();
-            try (java.io.FileOutputStream fos = new java.io.FileOutputStream(target)) {
-                fos.write(fe.getValue());
-            }
-        }
-        // A freshly imported save must not be rolled back by a journal left over from the
-        // session that corrupted the old save.
-        try {
-            File undo = new File(JamAssets.gamesDir(this), base + ".sp.undo");
-            if (undo.exists()) {
-                undo.delete();
-            }
-        } catch (Throwable ignored) {
         }
     }
 
@@ -4717,7 +3302,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         }
     }
 
-    private void updateGameHighlight() {
+    void updateGameHighlight() {
         // Only the boxes whose state changes are repainted: repainting every
         // game on each D-pad step made big libraries crawl.
         boolean gridFocused = topBarFocusIndex < 0;
@@ -4725,14 +3310,14 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         if (gridFocused && selectedGamePath != null) {
             wanted.add(selectedGamePath);
         }
-        if (editMode && dragHoverPath != null && !dragHoverPath.equals(dragGamePath)) {
-            wanted.add(dragHoverPath);
+        if (editMode && layoutEditor.dragHoverPath != null && !layoutEditor.dragHoverPath.equals(layoutEditor.dragGamePath)) {
+            wanted.add(layoutEditor.dragHoverPath);
         }
         java.util.Set<String> touched = new java.util.HashSet<>(decoratedPaths);
         touched.addAll(wanted);
         for (String path : touched) {
             boolean selected = gridFocused && path.equals(selectedGamePath);
-            boolean dropTarget = editMode && path.equals(dragHoverPath) && !path.equals(dragGamePath);
+            boolean dropTarget = editMode && path.equals(layoutEditor.dragHoverPath) && !path.equals(layoutEditor.dragGamePath);
             applyGameItemBackground(gameItemViews.get(path), selected, dropTarget);
         }
         decoratedPaths.clear();
@@ -4755,554 +3340,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         item.setBackground(tile);
     }
 
-    // ------------------------------------------------------------------
-    // Layout edit mode (touch + controller)
-    // ------------------------------------------------------------------
-    private void onEditButtonClicked() {
-        if (editMode) {
-            requestExitEditMode();
-        } else {
-            enterEditMode();
-        }
-    }
-
-    private void enterEditMode() {
-        if (currentGames.isEmpty() && searchQuery.isEmpty()) {
-            return;
-        }
-        // A filtered list would save an incomplete order, so search is closed
-        // before editing starts.
-        if (searchBox != null && searchBox.getVisibility() == View.VISIBLE) {
-            toggleSearch();
-        }
-        searchQuery = "";
-        editMode = true;
-        editOrderDirty = false;
-        pendingEditEntrance = true;
-        topBarFocusIndex = -1;
-        updateTopBarFocus();
-        updateEditButtonAppearance();
-        updateGameHighlight();
-        if (gridContainer != null) {
-            gridContainer.requestFocus();
-        }
-        refreshGames(true);
-        Toast.makeText(this, getString(R.string.edit_hint), Toast.LENGTH_LONG).show();
-        playNavSound();
-    }
-
-    private void requestExitEditMode() {
-        if (!editMode) {
-            return;
-        }
-        if (dragOverlay != null) {
-            finishTouchDrag(null);
-        }
-        if (controllerDragging) {
-            endControllerDrag();
-        }
-        if (!editOrderDirty) {
-            exitEditMode();
-            return;
-        }
-        // Let the tiles rest while the decision dialog is open.
-        stopWobbleAnimations();
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.save_changes_title)
-                .setMessage(R.string.save_changes_message)
-                .setPositiveButton(R.string.save_changes_save, (dialog, which) -> {
-                    persistGameOrder();
-                    exitEditMode();
-                })
-                .setNegativeButton(R.string.save_changes_discard, (dialog, which) -> exitEditMode())
-                .setNeutralButton(android.R.string.cancel, null)
-                .setOnDismissListener(dialog -> {
-                    if (editMode) {
-                        startWobbleAnimations();
-                    }
-                })
-                .show();
-    }
-
-    private void exitEditMode() {
-        editMode = false;
-        editOrderDirty = false;
-        pendingEditEntrance = false;
-        dragHoverPath = null;
-        controllerDragging = false;
-        controllerDragPath = null;
-        controllerDragMoved = false;
-        stopWobbleAnimations();
-        updateEditButtonAppearance();
-        updateTopBarFocus();
-        updateGameHighlight();
-        // Back to the tab and order the user chose (editing shows all games in
-        // the custom order); the saved order, if any, is already on disk.
-        refreshGames();
-        if (gridContainer != null) {
-            gridContainer.requestFocus();
-        }
-        playNavSound();
-    }
-
-    private void applyEditModePresentation(List<GameEntry> games) {
-        if (!editMode) {
-            return;
-        }
-        for (GameEntry game : games) {
-            View item = gameItemViews.get(game.jam.getAbsolutePath());
-            if (item == null) {
-                continue;
-            }
-            item.setOnLongClickListener(v -> {
-                beginTouchDrag(game, item);
-                return true;
-            });
-        }
-        gridContainer.post(() -> {
-            if (!editMode) {
-                return;
-            }
-            bindVisibleGames();
-            startWobbleAnimations();
-            if (pendingEditEntrance) {
-                pendingEditEntrance = false;
-                animateEditEntrance();
-            }
-        });
-        if (controllerDragging && controllerDragPath != null) {
-            View lifted = gameItemViews.get(controllerDragPath);
-            if (lifted != null) {
-                lifted.setScaleX(1.06f);
-                lifted.setScaleY(1.06f);
-                lifted.setAlpha(0.94f);
-                lifted.setElevation(dp(8));
-            }
-        }
-    }
-
-    private void startWobbleAnimations() {
-        cancelWobbleAnimations();
-        if (!editMode) {
-            return;
-        }
-        for (BindUnit unit : boundUnits) {
-            for (int k = 0; k < unit.shells.size(); k++) {
-                wobble(unit.games.get(k).jam.getAbsolutePath(), unit.shells.get(k), unit.indices.get(k));
-            }
-        }
-    }
-
-    private void wobble(String path, View item, int index) {
-        if (wobbleAnimators.containsKey(path)) {
-            return;
-        }
-        {
-            View icon = findGameIconView(item);
-            if (icon == null) {
-                return;
-            }
-            PropertyValuesHolder rotation = PropertyValuesHolder.ofFloat(
-                    View.ROTATION, -2.8f, 2.8f);
-            PropertyValuesHolder scaleX = PropertyValuesHolder.ofFloat(
-                    View.SCALE_X, 1f, 1.025f);
-            PropertyValuesHolder scaleY = PropertyValuesHolder.ofFloat(
-                    View.SCALE_Y, 1f, 1.025f);
-            ObjectAnimator animator = ObjectAnimator.ofPropertyValuesHolder(
-                    icon, rotation, scaleX, scaleY);
-            animator.setDuration(210L + (index % 4) * 45L);
-            animator.setStartDelay((index % 6) * 35L);
-            animator.setRepeatCount(ValueAnimator.INFINITE);
-            animator.setRepeatMode(ValueAnimator.REVERSE);
-            animator.setInterpolator(new AccelerateDecelerateInterpolator());
-            animator.start();
-            wobbleAnimators.put(path, animator);
-        }
-    }
-
-    private void cancelWobbleAnimations() {
-        for (Animator animator : wobbleAnimators.values()) {
-            animator.cancel();
-        }
-        wobbleAnimators.clear();
-    }
-
-    private void stopWobbleAnimations() {
-        cancelWobbleAnimations();
-        for (View item : gameItemViews.values()) {
-            View icon = findGameIconView(item);
-            if (icon != null) {
-                icon.animate().cancel();
-                icon.setRotation(0f);
-                icon.setScaleX(1f);
-                icon.setScaleY(1f);
-            }
-            item.animate().cancel();
-            item.setAlpha(1f);
-            item.setScaleX(1f);
-            item.setScaleY(1f);
-            item.setElevation(0f);
-        }
-    }
-
-    private View findGameIconView(View item) {
-        if (item instanceof ImageView) {
-            return item;
-        }
-        if (item instanceof android.view.ViewGroup) {
-            android.view.ViewGroup group = (android.view.ViewGroup) item;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                if (group.getChildAt(i) instanceof ImageView) {
-                    return group.getChildAt(i);
-                }
-            }
-        }
-        return null;
-    }
-
-    private void animateEditEntrance() {
-        int index = 0;
-        List<View> visible = new ArrayList<>();
-        for (BindUnit unit : boundUnits) {
-            visible.addAll(unit.shells);
-        }
-        for (View item : visible) {
-            item.animate().cancel();
-            item.setAlpha(0.35f);
-            item.setScaleX(0.92f);
-            item.setScaleY(0.92f);
-            item.animate()
-                    .alpha(1f)
-                    .scaleX(1f)
-                    .scaleY(1f)
-                    .setStartDelay(Math.min(index * 20L, 320L))
-                    .setDuration(300L)
-                    .setInterpolator(new OvershootInterpolator(2.2f))
-                    .start();
-            index++;
-        }
-    }
-
-    private void animateSettle(String path) {
-        View item = gameItemViews.get(path);
-        if (item == null) {
-            return;
-        }
-        item.animate().cancel();
-        item.setScaleX(0.9f);
-        item.setScaleY(0.9f);
-        item.animate()
-                .scaleX(1f)
-                .scaleY(1f)
-                .alpha(1f)
-                .setDuration(260L)
-                .setInterpolator(new OvershootInterpolator(2.6f))
-                .start();
-    }
-
-    // ---- Touch: long-press a wobbling tile and drop it on another ----
-
-    private void beginTouchDrag(GameEntry game, View source) {
-        if (!editMode || controllerDragging || game == null || source == null) {
-            return;
-        }
-        removeDragOverlayNow();
-        dragGamePath = game.jam.getAbsolutePath();
-        dragSourceView = source;
-        dragHoverPath = null;
-        selectedGamePath = dragGamePath;
-        source.setAlpha(0.25f);
-        updateGameHighlight();
-        ButtonHaptics.tick(this);
-        playNavSound();
-        createDragOverlay(game, lastTouchRawX, lastTouchRawY);
-    }
-
-    private void createDragOverlay(GameEntry game, float rawX, float rawY) {
-        if (rootView == null) {
-            return;
-        }
-        int size = Math.max(dp(56), Math.min(iconSizePx + dp(18), dp(96)));
-        dragOverlaySizePx = size;
-        ImageView bubble = new ImageView(this);
-        bubble.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        bubble.setImageBitmap(loadGameIcon(game.jam));
-        GradientDrawable background = new GradientDrawable();
-        background.setShape(GradientDrawable.OVAL);
-        background.setColor(0xF2FFFFFF);
-        background.setStroke(dp(2), 0xFFFFD600);
-        bubble.setBackground(background);
-        bubble.setPadding(dp(10), dp(10), dp(10), dp(10));
-        bubble.setElevation(dp(12));
-        bubble.setAlpha(0f);
-        bubble.setScaleX(0.7f);
-        bubble.setScaleY(0.7f);
-        rootView.addView(bubble, new FrameLayout.LayoutParams(size, size));
-        dragOverlay = bubble;
-        positionDragOverlay(rawX, rawY);
-        bubble.animate()
-                .alpha(0.96f)
-                .scaleX(1.06f)
-                .scaleY(1.06f)
-                .setDuration(140L)
-                .setInterpolator(new OvershootInterpolator(2f))
-                .start();
-    }
-
-    private void positionDragOverlay(float rawX, float rawY) {
-        if (dragOverlay == null || rootView == null) {
-            return;
-        }
-        int[] location = new int[2];
-        rootView.getLocationOnScreen(location);
-        float half = dragOverlaySizePx / 2f;
-        dragOverlay.setX(rawX - location[0] - half);
-        dragOverlay.setY(rawY - location[1] - half);
-    }
-
-    private boolean handleTouchDragEvent(android.view.MotionEvent event) {
-        switch (event.getActionMasked()) {
-            case android.view.MotionEvent.ACTION_MOVE:
-                lastTouchRawX = event.getRawX();
-                lastTouchRawY = event.getRawY();
-                autoScrollDuringDrag(lastTouchRawY);
-                positionDragOverlay(lastTouchRawX, lastTouchRawY);
-                updateDragHover(findDropTarget(lastTouchRawX, lastTouchRawY));
-                return true;
-            case android.view.MotionEvent.ACTION_UP:
-                lastTouchRawX = event.getRawX();
-                lastTouchRawY = event.getRawY();
-                finishTouchDrag(findDropTarget(lastTouchRawX, lastTouchRawY));
-                return true;
-            case android.view.MotionEvent.ACTION_CANCEL:
-                finishTouchDrag(null);
-                return true;
-            default:
-                return true;
-        }
-    }
-
-    private void updateDragHover(String targetPath) {
-        if (TextUtils.equals(dragHoverPath, targetPath)) {
-            return;
-        }
-        dragHoverPath = targetPath;
-        updateGameHighlight();
-        if (targetPath != null) {
-            playNavSound();
-        }
-    }
-
-    private void autoScrollDuringDrag(float rawY) {
-        if (gameScrollView == null) {
-            return;
-        }
-        int[] location = new int[2];
-        gameScrollView.getLocationOnScreen(location);
-        int top = location[1] + topChromePx() + dp(8);
-        int bottom = location[1] + gameScrollView.getHeight() - dp(8);
-        int edge = dp(16);
-        int step = dp(18);
-        if (rawY < top + edge) {
-            gameScrollView.scrollBy(0, -step);
-        } else if (rawY > bottom - edge) {
-            gameScrollView.scrollBy(0, step);
-        }
-    }
-
-    private String findDropTarget(float rawX, float rawY) {
-        int[] location = new int[2];
-        int padding = dp(6);
-        for (Map.Entry<String, View> entry : gameItemViews.entrySet()) {
-            View item = entry.getValue();
-            if (item == null || item == dragSourceView) {
-                continue;
-            }
-            item.getLocationOnScreen(location);
-            int left = location[0] - padding;
-            int top = location[1] - padding;
-            int right = location[0] + item.getWidth() + padding;
-            int bottom = location[1] + item.getHeight() + padding;
-            if (rawX >= left && rawX <= right && rawY >= top && rawY <= bottom) {
-                return entry.getKey();
-            }
-        }
-        return null;
-    }
-
-    private void finishTouchDrag(String targetPath) {
-        String draggedPath = dragGamePath;
-        View source = dragSourceView;
-        if (source != null) {
-            source.setAlpha(1f);
-        }
-        dragGamePath = null;
-        dragSourceView = null;
-        dragHoverPath = null;
-        animateDragOverlayOut();
-        if (draggedPath == null) {
-            updateGameHighlight();
-            return;
-        }
-        if (targetPath != null && !targetPath.equals(draggedPath)) {
-            int targetIndex = indexOfGame(targetPath);
-            if (targetIndex >= 0 && moveGameToIndex(draggedPath, targetIndex)) {
-                editOrderDirty = true;
-                selectedGamePath = draggedPath;
-                populateGrid(new ArrayList<>(currentGames));
-                animateSettle(draggedPath);
-                ensureSelectedGameVisible();
-                ButtonHaptics.tick(this);
-                playNavSound();
-                return;
-            }
-        }
-        updateGameHighlight();
-    }
-
-    private void animateDragOverlayOut() {
-        final ImageView overlay = dragOverlay;
-        if (overlay == null) {
-            return;
-        }
-        dragOverlay = null;
-        overlay.animate().cancel();
-        overlay.animate()
-                .alpha(0f)
-                .scaleX(0.72f)
-                .scaleY(0.72f)
-                .setDuration(120L)
-                .withEndAction(() -> {
-                    if (overlay.getParent() instanceof android.view.ViewGroup) {
-                        ((android.view.ViewGroup) overlay.getParent()).removeView(overlay);
-                    }
-                })
-                .start();
-    }
-
-    private void removeDragOverlayNow() {
-        if (dragOverlay == null) {
-            return;
-        }
-        ImageView overlay = dragOverlay;
-        dragOverlay = null;
-        overlay.animate().cancel();
-        if (overlay.getParent() instanceof android.view.ViewGroup) {
-            ((android.view.ViewGroup) overlay.getParent()).removeView(overlay);
-        }
-    }
-
-    private boolean moveGameToIndex(String path, int targetIndex) {
-        int from = indexOfGame(path);
-        if (from < 0 || targetIndex < 0 || targetIndex >= currentGames.size() || from == targetIndex) {
-            return false;
-        }
-        GameEntry game = currentGames.remove(from);
-        currentGames.add(targetIndex, game);
-        return true;
-    }
-
-    // ---- Controller: hold Select, move with the D-pad, release to settle ----
-
-    private void beginControllerDrag() {
-        if (!editMode || controllerDragging || selectedGamePath == null) {
-            return;
-        }
-        if (indexOfGame(selectedGamePath) < 0) {
-            return;
-        }
-        controllerDragging = true;
-        controllerDragPath = selectedGamePath;
-        controllerDragMoved = false;
-        navSelectPressed = true;
-        navSelectLongPressed = false;
-        ButtonHaptics.tick(this);
-        playNavSound();
-        View item = gameItemViews.get(controllerDragPath);
-        if (item != null) {
-            item.animate().cancel();
-            item.animate()
-                    .scaleX(1.06f)
-                    .scaleY(1.06f)
-                    .alpha(0.94f)
-                    .setDuration(140L)
-                    .start();
-            item.setElevation(dp(8));
-        }
-    }
-
-    private void moveControllerDrag(int keyCode) {
-        int index = indexOfGame(controllerDragPath);
-        if (index < 0) {
-            return;
-        }
-        int count = currentGames.size();
-        int next = index;
-        if (isGridView()) {
-            int column = index % columns;
-            if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
-                if (column > 0) {
-                    next = index - 1;
-                }
-            } else if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
-                if (column < columns - 1 && index + 1 < count) {
-                    next = index + 1;
-                }
-            } else if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
-                if (index - columns >= 0) {
-                    next = index - columns;
-                }
-            } else if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
-                if (index + columns < count) {
-                    next = index + columns;
-                }
-            }
-        } else if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
-            next = Math.max(0, index - 1);
-        } else if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
-            next = Math.min(count - 1, index + 1);
-        }
-        if (next == index) {
-            return;
-        }
-        GameEntry game = currentGames.remove(index);
-        currentGames.add(next, game);
-        controllerDragMoved = true;
-        editOrderDirty = true;
-        selectedGamePath = controllerDragPath;
-        populateGrid(new ArrayList<>(currentGames));
-        ensureSelectedGameVisible();
-        playNavSound();
-    }
-
-    private void endControllerDrag() {
-        if (!controllerDragging) {
-            return;
-        }
-        String path = controllerDragPath != null ? controllerDragPath : selectedGamePath;
-        boolean moved = controllerDragMoved;
-        controllerDragging = false;
-        controllerDragPath = null;
-        controllerDragMoved = false;
-        View item = gameItemViews.get(path);
-        if (item != null) {
-            item.animate().cancel();
-            item.animate()
-                    .scaleX(1f)
-                    .scaleY(1f)
-                    .alpha(1f)
-                    .setDuration(220L)
-                    .setInterpolator(new OvershootInterpolator(2.5f))
-                    .start();
-            item.setElevation(0f);
-        }
-        updateGameHighlight();
-        if (moved) {
-            ButtonHaptics.tick(this);
-        }
-    }
-
-    private void ensureSelectedGameVisible() {
+    void ensureSelectedGameVisible() {
         if (gameScrollView == null || selectedGamePath == null) {
             return;
         }
@@ -5389,7 +3427,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         playNavSound();
     }
 
-    private int indexOfGame(String path) {
+    int indexOfGame(String path) {
         if (path == null) {
             return -1;
         }
@@ -5418,13 +3456,13 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         if (event != null) {
             int action = event.getActionMasked();
             if (action == android.view.MotionEvent.ACTION_DOWN) {
-                lastTouchRawX = event.getRawX();
-                lastTouchRawY = event.getRawY();
+                layoutEditor.lastTouchRawX = event.getRawX();
+                layoutEditor.lastTouchRawY = event.getRawY();
             }
             // Once a tile has been picked up, the rest of the gesture belongs
             // to the drag overlay rather than to the tile underneath.
-            if (dragOverlay != null) {
-                return handleTouchDragEvent(event);
+            if (layoutEditor.dragOverlay != null) {
+                return layoutEditor.handleTouchDragEvent(event);
             }
             // Any touch takes focus away from the remote-only top bar highlight.
             if (action == android.view.MotionEvent.ACTION_DOWN && topBarFocusIndex >= 0) {
@@ -5482,7 +3520,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         }
         // Back also leaves layout editing, with the save/discard prompt.
         if (action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_BACK && editMode) {
-            requestExitEditMode();
+            layoutEditor.requestExitEditMode();
             return true;
         }
         // Shoulder buttons: L1/R1 change tab, L2/R2 jump between sections.
@@ -5531,10 +3569,10 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                 lastNavDownTime = eventTime;
             }
             if (isGameMovementKey(keyCode)) {
-                if (editMode && controllerDragging) {
+                if (editMode && layoutEditor.controllerDragging) {
                     // The held game travels with the D-pad instead of moving
                     // the highlight onto a different tile.
-                    moveControllerDrag(keyCode);
+                    layoutEditor.moveControllerDrag(keyCode);
                 } else {
                     switch (keyCode) {
                         case KeyEvent.KEYCODE_DPAD_UP:
@@ -5562,7 +3600,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
             } else if (!repeating) {
                 if (editMode) {
                     // Press and hold Select to pick the highlighted game up.
-                    beginControllerDrag();
+                    layoutEditor.beginControllerDrag();
                 } else {
                     // Confirm/Select (D-pad center, OK, Enter): launch on release
                     // so a long press can open the game options menu instead.
@@ -5570,7 +3608,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                     navSelectPressed = true;
                     armNavSelectLongPress();
                 }
-            } else if (editMode && controllerDragging) {
+            } else if (editMode && layoutEditor.controllerDragging) {
                 // Repeats belong to the held tile; ignore them.
             } else if (navSelectPressed && !navSelectLongPressed) {
                 // Fallback: a repeat means the key is being held even if the
@@ -5592,7 +3630,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
             cancelNavSelectLongPress();
             if (editMode) {
                 // Releasing Select settles the held game in its new slot.
-                endControllerDrag();
+                layoutEditor.endControllerDrag();
                 return true;
             }
             if (wasPressed && !longPressed) {
@@ -5709,7 +3747,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         }
     }
 
-    private void updateTopBarFocus() {
+    void updateTopBarFocus() {
         setTopBarButtonFocused(searchButton, topBarFocusIndex == 0);
         setTopBarButtonFocused(viewToggleButton, topBarFocusIndex == 1);
         setTopBarButtonFocused(editButton, topBarFocusIndex == 2);
@@ -5749,7 +3787,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
             }
         } else if (index == 2) {
             setTopBarFocus(-1, false);
-            onEditButtonClicked();
+            layoutEditor.onEditButtonClicked();
         } else if (menuButton != null) {
             setTopBarFocus(-1, false);
             showOptionsMenu(menuButton);
@@ -5814,7 +3852,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         }
     }
 
-    private void playNavSound() {
+    void playNavSound() {
         if (!navSoundReady || navSoundPool == null || navSoundId == 0) {
             return;
         }
@@ -5841,7 +3879,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
     }
 
-    private int dp(int value) {
+    int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
@@ -5850,7 +3888,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         return Math.round(value * scale * getResources().getDisplayMetrics().density);
     }
 
-    private float dp(float value) {
+    float dp(float value) {
         return value * getResources().getDisplayMetrics().density;
     }
 
@@ -6010,230 +4048,8 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                 () -> CustomFilePicker.pickFolder(this, getString(R.string.import_pick_title),
                         getString(R.string.picker_import_folder),
                         getString(R.string.picker_import_hint),
-                        dir -> startBatchImportFromFiles(dir)),
+                        dir -> importer.startBatchImportFromFiles(dir)),
                 this::launchSafImportPicker);
-    }
-
-    /** Import a game's external SD-card data (e.g. a "sdcarddata" folder) into its SD folder. */
-    private void pickSdDataFolder(GameEntry game) {
-        pickSdFolderCustom(game.jam);
-    }
-
-    private void pickSdFolderCustom(File jam) {
-        // Built-in folder picker, same UI and D-pad support as the other flows.
-        runWithStorageAccess(false,
-                () -> pickSdFolderDirect(jam),
-                () -> launchSafSdData(jam));
-    }
-
-    private void pickSdFolderDirect(File jam) {
-        CustomFilePicker.pickFolder(this, "Select SD data folder", dir -> {
-            final File jamFile = jam;
-            new Thread(() -> {
-                try {
-                    String appName = readJamAppName(jamFile);
-                    if (appName == null) {
-                        appName = stripExtension(jamFile.getName());
-                    }
-                    File target = new File(getFilesDir(),
-                            ".opendoja/storage/ext0/SD_BIND/" + sanitizeSdName(appName));
-                    if (!target.exists() && !target.mkdirs()) {
-                        throw new java.io.IOException("cannot create " + target);
-                    }
-                    File source = new File(dir, "sdcarddata");
-                    if (!source.isDirectory()) {
-                        source = dir;
-                    }
-                    int count = copyDirectoryTo(source, target);
-                    final int copied = count;
-                    writeExternalReport("pocketdoja-sd-import.txt",
-                            "source=File\ndir=" + dir.getAbsolutePath()
-                                    + "\nusedSource=" + source.getAbsolutePath()
-                                    + "\ntarget=" + target.getAbsolutePath()
-                                    + "\ncopied=" + count + "\n");
-                    runOnUiThread(() -> {
-                        Toast.makeText(this,
-                                "Imported " + copied + " SD file(s) into " + target.getAbsolutePath(),
-                                Toast.LENGTH_LONG).show();
-                        if (copied == 0) {
-                            Toast.makeText(this,
-                                    "No files found in that folder (select the folder containing the .BIN files).",
-                                    Toast.LENGTH_LONG).show();
-                        }
-                    });
-                } catch (Throwable throwable) {
-                    runOnUiThread(() -> Toast.makeText(this,
-                            "SD data import failed: " + throwable.getMessage(), Toast.LENGTH_LONG).show());
-                }
-            }).start();
-        });
-    }
-
-    private void launchSafSdData(File jam) {
-        pendingSdDataGame = jam;
-        try {
-            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
-                    | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
-            startActivityForResult(intent, REQUEST_IMPORT_SD_DATA);
-        } catch (Exception exception) {
-            pendingSdDataGame = null;
-            Toast.makeText(this, "No system folder picker available", Toast.LENGTH_LONG).show();
-        }
-    }
-
-    private static int copyDirectoryTo(File sourceDir, File destDir) throws java.io.IOException {
-        destDir.mkdirs();
-        File[] children = sourceDir.listFiles();
-        if (children == null) {
-            return 0;
-        }
-        int copied = 0;
-        for (File child : children) {
-            File out = new File(destDir, child.getName());
-            if (child.isDirectory()) {
-                copied += copyDirectoryTo(child, out);
-            } else {
-                try (java.io.InputStream in = new java.io.FileInputStream(child);
-                     java.io.OutputStream os = new java.io.FileOutputStream(out)) {
-                    byte[] buffer = new byte[8192];
-                    int read;
-                    while ((read = in.read(buffer)) > 0) {
-                        os.write(buffer, 0, read);
-                    }
-                    copied++;
-                }
-            }
-        }
-        return copied;
-    }
-
-    private static String readJamAppName(File jam) {
-        try (java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.FileReader(jam))) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                int eq = line.indexOf('=');
-                if (eq > 0 && line.substring(0, eq).trim().equalsIgnoreCase("AppName")) {
-                    String value = line.substring(eq + 1).trim();
-                    return value.isEmpty() ? null : value;
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return null;
-    }
-
-    private static String sanitizeSdName(String value) {
-        StringBuilder builder = new StringBuilder();
-        boolean replaced = false;
-        for (int i = 0; i < value.length(); i++) {
-            char ch = value.charAt(i);
-            if (Character.isLetterOrDigit(ch) || ch == '_' || ch == '-' || ch == '.') {
-                builder.append(ch);
-                replaced = false;
-            } else if (!replaced) {
-                builder.append('_');
-                replaced = true;
-            }
-        }
-        String sanitized = builder.toString();
-        return sanitized.isEmpty() ? "app" : sanitized;
-    }
-
-    /** Finds a child directory named "sdcarddata" (so picking the game folder still works). */
-    private String findSdcardDataChild(Uri treeUri, String parentDocId) {
-        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocId);
-        try (android.database.Cursor cursor = getContentResolver().query(children, new String[]{
-                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                DocumentsContract.Document.COLUMN_MIME_TYPE}, null, null, null)) {
-            if (cursor == null) {
-                return null;
-            }
-            while (cursor.moveToNext()) {
-                String name = cursor.getString(1);
-                String mime = cursor.getString(2);
-                if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)
-                        && name != null && name.equalsIgnoreCase("sdcarddata")) {
-                    return cursor.getString(0);
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return null;
-    }
-
-    private static int countFiles(File dir) {
-        File[] children = dir.listFiles();
-        if (children == null) {
-            return 0;
-        }
-        int count = 0;
-        for (File child : children) {
-            count += child.isDirectory() ? countFiles(child) : 1;
-        }
-        return count;
-    }
-
-    private static void appendFileNames(StringBuilder sb, File dir, int max) {
-        File[] children = dir.listFiles();
-        if (children == null) {
-            return;
-        }
-        java.util.Arrays.sort(children, (a, b) -> a.getName().compareToIgnoreCase(b.getName()));
-        int shown = 0;
-        for (File child : children) {
-            if (shown >= max) {
-                sb.append("    ...\n");
-                break;
-            }
-            sb.append("    ").append(child.isDirectory() ? child.getName() + "/" : child.getName()).append('\n');
-            shown++;
-        }
-    }
-
-    private int copyTreeToDir(Uri treeUri, String parentDocId, File destDir, int depth) throws Exception {
-        if (depth > 8) {
-            return 0;
-        }
-        destDir.mkdirs();
-        int copied = 0;
-        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocId);
-        try (android.database.Cursor cursor = getContentResolver().query(children, new String[]{
-                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                DocumentsContract.Document.COLUMN_MIME_TYPE}, null, null, null)) {
-            if (cursor == null) {
-                return 0;
-            }
-            while (cursor.moveToNext()) {
-                String docId = cursor.getString(0);
-                String name = cursor.getString(1);
-                String mime = cursor.getString(2);
-                if (name == null || name.isEmpty()) {
-                    continue;
-                }
-                File out = new File(destDir, name);
-                if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
-                    copied += copyTreeToDir(treeUri, docId, out, depth + 1);
-                } else {
-                    Uri docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId);
-                    try (java.io.InputStream in = getContentResolver().openInputStream(docUri);
-                         java.io.OutputStream os = new java.io.FileOutputStream(out)) {
-                        if (in != null) {
-                            byte[] buffer = new byte[8192];
-                            int read;
-                            while ((read = in.read(buffer)) > 0) {
-                                os.write(buffer, 0, read);
-                            }
-                            copied++;
-                        }
-                    }
-                }
-            }
-        }
-        return copied;
     }
 
     @Override
@@ -6250,21 +4066,21 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                 }
                 new Thread(() -> {
                     try {
-                        String appName = readJamAppName(jam);
+                        String appName = GameDataTransfer.readJamAppName(jam);
                         if (appName == null) {
                             appName = stripExtension(jam.getName());
                         }
                         File target = new File(getFilesDir(),
-                                ".opendoja/storage/ext0/SD_BIND/" + sanitizeSdName(appName));
+                                ".opendoja/storage/ext0/SD_BIND/" + GameDataTransfer.sanitizeSdName(appName));
                         if (!target.exists() && !target.mkdirs()) {
                             throw new java.io.IOException("cannot create " + target);
                         }
                         String rootId = DocumentsContract.getTreeDocumentId(treeUri);
-                        String sdChild = findSdcardDataChild(treeUri, rootId);
+                        String sdChild = dataTransfer.findSdcardDataChild(treeUri, rootId);
                         String sourceId = sdChild != null ? sdChild : rootId;
-                        int count = copyTreeToDir(treeUri, sourceId, target, 0);
+                        int count = dataTransfer.copyTreeToDir(treeUri, sourceId, target, 0);
                         final int copied = count;
-                        writeExternalReport("pocketdoja-sd-import.txt",
+                        diagnostics.writeExternalReport("pocketdoja-sd-import.txt",
                                 "source=SAF\ntreeDocId=" + rootId
                                         + "\nsdcardChild=" + sdChild
                                         + "\ntarget=" + target.getAbsolutePath()
@@ -6277,11 +4093,11 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                                 Toast.makeText(this,
                                         "No files found there. Pick the folder that contains the .BIN files.",
                                         Toast.LENGTH_LONG).show();
-                                pickSdFolderCustom(jam);
+                                dataTransfer.pickSdFolderCustom(jam);
                             }
                         });
                     } catch (Throwable throwable) {
-                        writeExternalReport("pocketdoja-sd-import.txt",
+                        diagnostics.writeExternalReport("pocketdoja-sd-import.txt",
                                 "source=SAF\nerror=" + throwable + "\n");
                         runOnUiThread(() -> Toast.makeText(this,
                                 "SD data import failed: " + throwable.getMessage(),
@@ -6295,7 +4111,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         if (requestCode == REQUEST_CHANGE_ICON) {
             if (resultCode == RESULT_OK && data != null && data.getData() != null && pendingIconGame != null) {
                 try {
-                    saveCustomIcon(pendingIconGame, data.getData());
+                    icons.saveCustomIcon(pendingIconGame, data.getData());
                     refreshGames();
                 } catch (Exception e) {
                     Toast.makeText(this, "Invalid image: " + e.getMessage(), Toast.LENGTH_LONG).show();
@@ -6310,7 +4126,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                 final Uri uri = data.getData();
                 new Thread(() -> {
                     try {
-                        exportSaveToUri(game, uri);
+                        dataTransfer.exportSaveToUri(game, uri);
                         runOnUiThread(() -> Toast.makeText(this, "Save exported", Toast.LENGTH_SHORT).show());
                     } catch (Exception e) {
                         runOnUiThread(() -> Toast.makeText(this, "Export failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
@@ -6326,7 +4142,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                 final Uri uri = data.getData();
                 new Thread(() -> {
                     try {
-                        importSaveFromUri(game, uri);
+                        dataTransfer.importSaveFromUri(game, uri);
                         runOnUiThread(() -> Toast.makeText(this, "Save imported successfully", Toast.LENGTH_SHORT).show());
                     } catch (Exception e) {
                         runOnUiThread(() -> Toast.makeText(this, "Import failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
@@ -6353,7 +4169,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         scanning.setIndeterminate(true);
         scanning.show();
         new Thread(() -> {
-            List<DiscoveredFolder> folders = scanJamFolders(treeUri,
+            List<GameImporter.DiscoveredFolder> folders = importer.scanJamFolders(treeUri,
                     DocumentsContract.getTreeDocumentId(treeUri), 0, new int[]{0});
             runOnUiThread(() -> {
                 scanning.dismiss();
@@ -6365,7 +4181,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                         .setTitle("Import " + folders.size() + " game(s)?")
                         .setMessage("Found " + folders.size() + " game folder(s). Import them now?")
                         .setPositiveButton("Import", (dialog, which) ->
-                                startBatchImport(treeUri, folders))
+                                importer.startBatchImport(treeUri, folders))
                         .setNegativeButton("Cancel", null)
                         .show();
             });
@@ -6373,336 +4189,17 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         return;
     }
 
-    private void startBatchImport(Uri treeUri, List<DiscoveredFolder> folders) {
-        android.app.ProgressDialog progress = new android.app.ProgressDialog(this);
-        progress.setMessage("Importing games...");
-        progress.setIndeterminate(true);
-        progress.show();
-        new Thread(() -> {
-            ImportResult total = new ImportResult();
-            for (DiscoveredFolder folder : folders) {
-                ImportResult r = importJamFolder(treeUri, folder.documentId);
-                total.games += r.games;
-                total.skipped += r.skipped;
-                total.failed += r.failed;
-                total.files += r.files;
-                total.errors.addAll(r.errors);
-            }
-            runOnUiThread(() -> {
-                progress.dismiss();
-                StringBuilder msg = new StringBuilder();
-                msg.append("Imported ").append(total.games).append(" game(s)");
-                if (total.skipped > 0) {
-                    msg.append(", skipped ").append(total.skipped).append(" duplicate(s)");
-                }
-                if (total.failed > 0) {
-                    msg.append(", failed ").append(total.failed);
-                }
-                if (!total.errors.isEmpty()) {
-                    msg.append("\n").append(String.join("\n", total.errors));
-                }
-                Toast.makeText(this, msg.toString(),
-                        total.errors.isEmpty() ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG).show();
-                refreshGames();
-            });
-        }).start();
-    }
-
-    private List<DiscoveredFolder> scanJamFolders(Uri treeUri, String parentDocId, int depth, int[] counter) {
-        List<DiscoveredFolder> result = new ArrayList<>();
-        if (depth > 8 || counter[0] > 2000 || parentDocId == null) {
-            return result;
-        }
-        ContentResolver resolver = getContentResolver();
-        Uri childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocId);
-        List<String[]> dirs = new ArrayList<>();
-        boolean hasJam = false;
-        String firstJamDocId = null;
-        try (Cursor cursor = resolver.query(childrenUri, new String[]{
-                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                DocumentsContract.Document.COLUMN_MIME_TYPE,
-        }, null, null, null)) {
-            if (cursor == null) {
-                return result;
-            }
-            while (cursor.moveToNext()) {
-                counter[0]++;
-                if (counter[0] > 2000) {
-                    break;
-                }
-                String docId = cursor.getString(0);
-                String name = cursor.getString(1);
-                String mime = cursor.getString(2);
-                if (docId == null || name == null || mime == null) {
-                    continue;
-                }
-                if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
-                    dirs.add(new String[]{docId, name});
-                } else if (name.toLowerCase().endsWith(".jam")) {
-                    hasJam = true;
-                    if (firstJamDocId == null) {
-                        firstJamDocId = docId;
-                    }
-                }
-            }
-        } catch (Exception exception) {
-            opendoja.host.OpenDoJaLog.warn(HomeActivity.class, "scan failed", exception);
-            return result;
-        }
-        if (hasJam) {
-            String displayName = firstJamDocId != null ? readJamAppName(treeUri, firstJamDocId) : null;
-            if (displayName == null || displayName.isEmpty()) {
-                displayName = "Game folder";
-            }
-            result.add(new DiscoveredFolder(parentDocId, displayName));
-        }
-        for (String[] dir : dirs) {
-            result.addAll(scanJamFolders(treeUri, dir[0], depth + 1, counter));
-        }
-        return result;
-    }
-
-    private String readJamAppName(Uri treeUri, String jamDocId) {
-        Uri documentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, jamDocId);
-        try (InputStream in = getContentResolver().openInputStream(documentUri)) {
-            if (in == null) {
-                return null;
-            }
-            Properties properties = new Properties();
-            properties.load(in);
-            String appName = properties.getProperty("AppName");
-            if (appName != null && !appName.isBlank()) {
-                return appName.trim();
-            }
-        } catch (Exception ignored) {
-        }
-        return null;
-    }
-
-    /**
-     * Imports games from the picked folder. A game is only imported when its
-     * .jam, .jar and (if the jam declares SPsize) .sp files all live in that same
-     * folder - i-mode titles load their assets from the scratchpad .sp file, so an
-     * incomplete folder would install a broken game. Imported files are renamed to
-     * a canonical shared basename so the runtime can resolve jar/sp next to the jam.
-     */
-    private ImportResult importJamFolder(Uri treeUri, String targetDocumentId) {
-        ImportResult result = new ImportResult();
-        ContentResolver resolver = getContentResolver();
-        String treeDocumentId = DocumentsContract.getTreeDocumentId(treeUri);
-        String targetId = (targetDocumentId == null || targetDocumentId.isEmpty())
-                ? treeDocumentId : targetDocumentId;
-        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, targetId);
-
-        Map<String, Child> childDocs = new LinkedHashMap<>();
-        try (Cursor cursor = resolver.query(children, new String[]{
-                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                DocumentsContract.Document.COLUMN_MIME_TYPE,
-        }, null, null, null)) {
-            if (cursor == null) {
-                result.errors.add("?????????");
-                return result;
-            }
-            while (cursor.moveToNext()) {
-                String documentId = cursor.getString(0);
-                String displayName = cursor.getString(1);
-                String mimeType = cursor.getString(2);
-                if (displayName == null || mimeType == null
-                        || DocumentsContract.Document.MIME_TYPE_DIR.equals(mimeType)) {
-                    continue;
-                }
-                childDocs.put(displayName.toLowerCase(), new Child(documentId, displayName));
-            }
-        } catch (RuntimeException exception) {
-            opendoja.host.OpenDoJaLog.warn(HomeActivity.class, "folder listing failed", exception);
-            result.errors.add("?????????: " + exception.getMessage());
-            return result;
-        }
-
-        List<String> jamNames = namesEndingIn(childDocs, ".jam");
-        if (jamNames.isEmpty()) {
-            result.errors.add("?????????.jam ??");
-            return result;
-        }
-        List<String> jarNames = namesEndingIn(childDocs, ".jar");
-
-        // destName(lower) -> source child; canonical names keep jam/jar/sp resolvable.
-        Map<String, Child> toCopy = new LinkedHashMap<>();
-        for (String jamName : jamNames) {
-            String base = stripExtension(jamName);
-            // Duplicate detection: skip if a game with the same jam name is already imported.
-            File existingJam = new File(JamAssets.gamesDir(this), jamName.toLowerCase(java.util.Locale.ROOT));
-            if (existingJam.exists()) {
-                result.skipped++;
-                result.errors.add(jamName + ": already imported, skipped");
-                continue;
-            }
-            List<String> reasons = new ArrayList<>();
-
-            String jarName = findChild(childDocs, base + ".jar");
-            if (jarName == null) {
-                if (jarNames.isEmpty()) {
-                    reasons.add("?? .jar");
-                } else if (jarNames.size() == 1) {
-                    jarName = jarNames.get(0);
-                } else {
-                    reasons.add("???? .jam ????.jar");
-                }
-            }
-
-            // Also check sp/ subfolder for .sp files
-            String spFolderId = null;
-            for (Map.Entry<String, Child> e : childDocs.entrySet()) {
-                if (e.getKey().equalsIgnoreCase("sp")) {
-                    spFolderId = e.getValue().documentId;
-                    break;
-                }
-            }
-            if (spFolderId != null) {
-                Uri spChildren = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, spFolderId);
-                try (Cursor spCursor = resolver.query(spChildren, new String[]{
-                        DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                        DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                        DocumentsContract.Document.COLUMN_MIME_TYPE,
-                }, null, null, null)) {
-                    if (spCursor != null) {
-                        while (spCursor.moveToNext()) {
-                            String spDocId = spCursor.getString(0);
-                            String spName = spCursor.getString(1);
-                            if (spName != null && spName.toLowerCase().endsWith(".sp")) {
-                                childDocs.put(("sp/" + spName).toLowerCase(), new Child(spDocId, spName));
-                            }
-                        }
-                    }
-                }
-            }
-            String spName = findChild(childDocs, base + ".sp");
-            if (spName == null) {
-                spName = findChild(childDocs, "sp/" + base + ".sp");
-            }
-            if (spName == null && jamDeclaresScratchpad(treeUri, childDocs.get(jamName.toLowerCase()))) {
-                reasons.add("Invalid .sp next to jam or missing SPsize");
-            }
-
-            if (!reasons.isEmpty()) {
-                result.failed++;
-                result.errors.add(jamName + ": " + String.join(", ", reasons));
-                continue;
-            }
-
-            toCopy.put(jamName.toLowerCase(), childDocs.get(jamName.toLowerCase()));
-            toCopy.put((base + ".jar").toLowerCase(), childDocs.get(jarName.toLowerCase()));
-            if (spName != null) {
-                toCopy.put((base + ".sp").toLowerCase(), childDocs.get(spName.toLowerCase()));
-            }
-            result.games++;
-        }
-
-        if (toCopy.isEmpty()) {
-            return result;
-        }
-
-        File gamesDir = JamAssets.gamesDir(this);
-        for (Map.Entry<String, Child> entry : toCopy.entrySet()) {
-            String destName = entry.getKey();
-            Child source = entry.getValue();
-            Uri documentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, source.documentId);
-            try (InputStream in = resolver.openInputStream(documentUri);
-                 OutputStream out = new FileOutputStream(new File(gamesDir, destName))) {
-                if (in == null) {
-                    result.errors.add("???? " + source.displayName);
-                    continue;
-                }
-                byte[] buffer = new byte[8192];
-                int read;
-                while ((read = in.read(buffer)) > 0) {
-                    out.write(buffer, 0, read);
-                }
-                result.files++;
-            } catch (IOException | SecurityException exception) {
-                opendoja.host.OpenDoJaLog.warn(HomeActivity.class, "cannot import " + source.displayName, exception);
-                result.failed++;
-                result.errors.add("????: " + source.displayName);
-                continue;
-            }
-        }
-        // Keep a pristine copy of each imported scratchpad so a later corrupt or
-        // network-gated .sp can be restored without re-importing the game.
-        for (String destName : toCopy.keySet()) {
-            if (!destName.endsWith(".sp")) {
-                continue;
-            }
-            File live = new File(gamesDir, destName);
-            File snapshot = new File(gamesDir, destName + ".orig");
-            if (live.exists() && !snapshot.exists()) {
-                try {
-                    java.nio.file.Files.copy(live.toPath(), snapshot.toPath(),
-                            java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                } catch (IOException ignored) {
-                }
-            }
-        }
-        return result;
-    }
-
-    private boolean jamDeclaresScratchpad(Uri treeUri, Child jamChild) {
-        if (jamChild == null) {
-            return true;
-        }
-        Uri documentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, jamChild.documentId);
-        try (InputStream in = getContentResolver().openInputStream(documentUri)) {
-            if (in == null) {
-                return true;
-            }
-            Properties properties = new Properties();
-            properties.load(in);
-            String spSize = properties.getProperty("SPsize");
-            return spSize != null && !spSize.isBlank();
-        } catch (IOException | RuntimeException exception) {
-            opendoja.host.OpenDoJaLog.warn(HomeActivity.class, "cannot read jam properties of " + jamChild.displayName, exception);
-            // Be strict: when in doubt the game needs its .sp next to the .jam.
-            return true;
-        }
-    }
-
-    private static File siblingFile(File jam, String extension) {
+    static File siblingFile(File jam, String extension) {
         String name = stripExtension(jam.getName());
         return new File(jam.getParentFile(), name + extension);
     }
 
-    private static String stripExtension(String name) {
+    static String stripExtension(String name) {
         int dot = name.lastIndexOf('.');
         return dot < 0 ? name : name.substring(0, dot);
     }
 
-    private static List<String> namesEndingIn(Map<String, Child> childDocs, String suffix) {
-        List<String> names = new ArrayList<>();
-        for (Child child : childDocs.values()) {
-            if (child.displayName.toLowerCase().endsWith(suffix)) {
-                names.add(child.displayName);
-            }
-        }
-        return names;
-    }
-
-    private static String findChild(Map<String, Child> childDocs, String lowerName) {
-        Child child = childDocs.get(lowerName.toLowerCase());
-        return child == null ? null : child.displayName;
-    }
-
-    private static final class DiscoveredFolder {
-        final String documentId;
-        final String displayName;
-
-        DiscoveredFolder(String documentId, String displayName) {
-            this.documentId = documentId;
-            this.displayName = displayName;
-        }
-    }
-
-    private static final class GameEntry {
+    static final class GameEntry {
         final File jam;
         final String displayName;
         final LibraryStats stats;
@@ -6726,7 +4223,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         }
     }
 
-    private static final class CachedGame {
+    static final class CachedGame {
         final long jamModified;
         final long statsModified;
         final long nameModified;
@@ -6740,7 +4237,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         }
     }
 
-    private static final class JamMeta {
+    static final class JamMeta {
         final long modified;
         final Properties properties;
 
@@ -6751,7 +4248,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
     }
 
     /** A list row or grid row of the library and the games in it. */
-    private static final class BindUnit {
+    static final class BindUnit {
         final View container;
         final List<LinearLayout> shells = new ArrayList<>();
         final List<GameEntry> games = new ArrayList<>();
@@ -6762,16 +4259,6 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
         BindUnit(View container, boolean grid) {
             this.container = container;
             this.grid = grid;
-        }
-    }
-
-    private static final class Child {
-        final String documentId;
-        final String displayName;
-
-        Child(String documentId, String displayName) {
-            this.documentId = documentId;
-            this.displayName = displayName;
         }
     }
 
@@ -6803,7 +4290,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
      * Otherwise asks for permission, or offers the system picker (SAF) as a
      * fallback for devices that still have DocumentsUI.
      */
-    private void runWithStorageAccess(boolean needWrite, Runnable directAction, Runnable safAction) {
+    void runWithStorageAccess(boolean needWrite, Runnable directAction, Runnable safAction) {
         if (hasDirectStorageAccess(needWrite)) {
             clearPendingStorageAction();
             directAction.run();
@@ -6963,7 +4450,7 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
                         return;
                     }
                     try {
-                        saveCustomIconFromFile(target, file);
+                        icons.saveCustomIconFromFile(target, file);
                         refreshGames();
                         Toast.makeText(this, "Icon updated", Toast.LENGTH_SHORT).show();
                     } catch (Exception exception) {
@@ -6991,309 +4478,4 @@ opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: req
      * them. A live count shows while it searches, so big collections are not
      * cut off silently.
      */
-    private void startBatchImportFromFiles(File root) {
-        android.app.ProgressDialog scanning = new android.app.ProgressDialog(this);
-        scanning.setMessage(getString(R.string.import_scanning));
-        scanning.setIndeterminate(true);
-        scanning.setCancelable(false);
-        scanning.show();
-        new Thread(() -> {
-            ScanProgress progress = new ScanProgress();
-            List<File> folders = new ArrayList<>();
-            scanJamFoldersFiles(root, 0, progress, folders, scanning);
-            runOnUiThread(() -> {
-                scanning.dismiss();
-                if (folders.isEmpty()) {
-                    new AlertDialog.Builder(this)
-                            .setTitle(R.string.import_none_title)
-                            .setMessage(R.string.import_none)
-                            .setPositiveButton(android.R.string.ok, null)
-                            .show();
-                    return;
-                }
-                new AlertDialog.Builder(this)
-                        .setTitle(getString(R.string.import_found_title, progress.games))
-                        .setMessage(getString(R.string.import_found_message,
-                                progress.games, folders.size()))
-                        .setPositiveButton(R.string.import_action, (dialog, which) ->
-                                runBatchImport(folders, progress.games))
-                        .setNegativeButton(R.string.cancel, null)
-                        .show();
-            });
-        }).start();
-    }
-
-    private void runBatchImport(List<File> folders, int expected) {
-        android.app.ProgressDialog progress = new android.app.ProgressDialog(this);
-        progress.setMessage(getString(R.string.importing, 0, expected));
-        progress.setIndeterminate(true);
-        progress.setCancelable(false);
-        progress.show();
-        new Thread(() -> {
-            ImportResult total = new ImportResult();
-            int done = 0;
-            for (File folder : folders) {
-                ImportResult r = importJamFolderFromFile(folder);
-                total.games += r.games;
-                total.skipped += r.skipped;
-                total.failed += r.failed;
-                total.files += r.files;
-                total.errors.addAll(r.errors);
-                done += r.games + r.skipped + r.failed;
-                int shown = Math.min(done, expected);
-                runOnUiThread(() -> progress.setMessage(getString(R.string.importing, shown, expected)));
-            }
-            runOnUiThread(() -> {
-                progress.dismiss();
-                showImportSummary(total);
-                refreshGames();
-            });
-        }).start();
-    }
-
-    private void showImportSummary(ImportResult total) {
-        StringBuilder msg = new StringBuilder();
-        msg.append(getString(R.string.import_summary_imported, total.games));
-        if (total.skipped > 0) {
-            msg.append('\n').append(getString(R.string.import_summary_skipped, total.skipped));
-        }
-        if (total.failed > 0) {
-            msg.append('\n').append(getString(R.string.import_summary_failed, total.failed));
-        }
-        if (!total.errors.isEmpty()) {
-            msg.append("\n\n");
-            int shown = Math.min(total.errors.size(), 40);
-            for (int i = 0; i < shown; i++) {
-                msg.append("• ").append(total.errors.get(i)).append('\n');
-            }
-            if (total.errors.size() > shown) {
-                msg.append("…");
-            }
-        }
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.import_done_title)
-                .setMessage(msg.toString().trim())
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
-    }
-
-    private static final class ScanProgress {
-        int folders;
-        int games;
-        long lastUpdate;
-    }
-
-    private void scanJamFoldersFiles(File dir, int depth, ScanProgress progress, List<File> result,
-                                     android.app.ProgressDialog dialog) {
-        if (dir == null || depth > 24) return;
-        File[] children = dir.listFiles();
-        if (children == null) return;
-        progress.folders++;
-        int jams = 0;
-        List<File> subdirs = new ArrayList<>();
-        for (File c : children) {
-            String name = c.getName();
-            if (name.startsWith(".")) continue;
-            if (c.isDirectory()) {
-                // Other apps' private folders cannot be read on recent Android.
-                if (name.equals("data") || name.equals("obb")) {
-                    File parent = c.getParentFile();
-                    if (parent != null && parent.getName().equals("Android")) continue;
-                }
-                subdirs.add(c);
-            } else if (name.toLowerCase(java.util.Locale.ROOT).endsWith(".jam")) {
-                jams++;
-            }
-        }
-        if (jams > 0) {
-            result.add(dir);
-            progress.games += jams;
-        }
-        long now = android.os.SystemClock.uptimeMillis();
-        if (now - progress.lastUpdate > 250) {
-            progress.lastUpdate = now;
-            int games = progress.games;
-            int folders = progress.folders;
-            runOnUiThread(() -> dialog.setMessage(
-                    getString(R.string.import_scanning_progress, games, folders)));
-        }
-        subdirs.sort((a, b) -> a.getName().compareToIgnoreCase(b.getName()));
-        for (File d : subdirs) scanJamFoldersFiles(d, depth + 1, progress, result, dialog);
-    }
-
-    private ImportResult importJamFolderFromFile(File folder) {
-        ImportResult result = new ImportResult();
-        File[] children = folder.listFiles();
-        if (children == null) {
-            result.errors.add("cannot list folder");
-            return result;
-        }
-        Map<String, File> childFiles = new LinkedHashMap<>();
-        File spDir = null;
-        List<String> jamNames = new ArrayList<>();
-        List<String> jarNames = new ArrayList<>();
-        for (File c : children) {
-            if (c.isDirectory()) {
-                if (c.getName().equalsIgnoreCase("sp")) spDir = c;
-            } else {
-                childFiles.put(c.getName().toLowerCase(java.util.Locale.ROOT), c);
-                String lower = c.getName().toLowerCase(java.util.Locale.ROOT);
-                if (lower.endsWith(".jam")) jamNames.add(c.getName());
-                if (lower.endsWith(".jar")) jarNames.add(c.getName());
-            }
-        }
-        if (jamNames.isEmpty()) {
-            result.errors.add("no .jam in folder");
-            return result;
-        }
-
-        Map<String, File> toCopy = new LinkedHashMap<>();
-        for (String jamName : jamNames) {
-            String base = stripExtension(jamName);
-            List<String> reasons = new ArrayList<>();
-            String jarName = null;
-            File jarFile = childFiles.get((base + ".jar").toLowerCase(java.util.Locale.ROOT));
-            if (jarFile != null) {
-                jarName = jarFile.getName();
-            } else if (jarNames.isEmpty()) {
-                reasons.add(getString(R.string.import_err_missing_jar));
-            } else if (jarNames.size() == 1) {
-                jarName = jarNames.get(0);
-            } else {
-                reasons.add(getString(R.string.import_err_multi_jar));
-            }
-
-            File spSrc = childFiles.get((base + ".sp").toLowerCase(java.util.Locale.ROOT));
-            if (spSrc == null && spDir != null) {
-                File[] spEntries = spDir.listFiles();
-                if (spEntries != null) {
-                    for (File spCandidate : spEntries) {
-                        if (spCandidate.isFile() && spCandidate.getName().equalsIgnoreCase(base + ".sp")) {
-                            spSrc = spCandidate;
-                            break;
-                        }
-                    }
-                }
-                if (spSrc == null) {
-                    File cand = new File(spDir, base + ".sp");
-                    if (cand.isFile()) spSrc = cand;
-                }
-            }
-            boolean spDeclared = jamDeclaresScratchpadFromFile(new File(folder, jamName));
-            if (spDeclared && spSrc == null) {
-                reasons.add(getString(R.string.import_err_missing_sp));
-            }
-
-            if (!reasons.isEmpty()) {
-                result.failed++;
-                result.errors.add(jamName + ": " + String.join(", ", reasons));
-                continue;
-            }
-
-            File jamSrc = childFiles.get(jamName.toLowerCase(java.util.Locale.ROOT));
-            File jf = jarName == null ? null : childFiles.get(jarName.toLowerCase(java.util.Locale.ROOT));
-            // Collections reuse short file names for different games (d.jam,
-            // 0000.jam...): keep each one under a free name instead of
-            // treating it as already imported.
-            String destBase = freeLibraryBase(base, jamSrc, jf);
-            if (destBase == null) {
-                result.skipped++;
-                continue;
-            }
-            toCopy.put(destBase + ".jam", jamSrc);
-            if (jf != null) toCopy.put(destBase + ".jar", jf);
-            if (spSrc != null) {
-                toCopy.put(destBase + ".sp", spSrc);
-            }
-            result.games++;
-        }
-
-        if (toCopy.isEmpty()) return result;
-
-        File gamesDir = JamAssets.gamesDir(this);
-        for (Map.Entry<String, File> entry : toCopy.entrySet()) {
-            String destName = entry.getKey();
-            File src = entry.getValue();
-            try (java.io.InputStream in = new java.io.FileInputStream(src);
-                 java.io.OutputStream out = new java.io.FileOutputStream(new File(gamesDir, destName))) {
-                byte[] buffer = new byte[8192];
-                int read;
-                while ((read = in.read(buffer)) > 0) out.write(buffer, 0, read);
-                result.files++;
-            } catch (java.io.IOException | SecurityException exception) {
-                opendoja.host.OpenDoJaLog.warn(HomeActivity.class, "cannot import " + src.getName(), exception);
-                result.failed++;
-                result.errors.add(getString(R.string.import_err_copy, src.getName()));
-            }
-        }
-        // Remember where each game came from: the folder names often say which
-        // phone it was dumped from, which the library uses to group it.
-        for (String destName : toCopy.keySet()) {
-            if (destName.endsWith(".jam")) {
-                File imported = new File(gamesDir, destName);
-                if (imported.isFile()) {
-                    LibraryStats.setSource(imported, folder.getAbsolutePath());
-                }
-            }
-        }
-        return result;
-    }
-
-    /**
-     * Library base name to import a game under: its own name when free, else
-     * name_2, name_3... Returns null when a game with that name already in the
-     * library is this same game (same .jam text and same .jar size).
-     */
-    private String freeLibraryBase(String base, File jamSrc, File jarSrc) {
-        File gamesDir = JamAssets.gamesDir(this);
-        String lower = base.toLowerCase(java.util.Locale.ROOT);
-        for (int n = 1; n < 1000; n++) {
-            String candidate = n == 1 ? lower : lower + "_" + n;
-            File existing = new File(gamesDir, candidate + ".jam");
-            if (!existing.exists()) {
-                return candidate;
-            }
-            if (sameGame(existing, new File(gamesDir, candidate + ".jar"), jamSrc, jarSrc)) {
-                return null;
-            }
-        }
-        return null;
-    }
-
-    private static boolean sameGame(File jamA, File jarA, File jamB, File jarB) {
-        try {
-            if (jamB == null || !java.util.Arrays.equals(
-                    java.nio.file.Files.readAllBytes(jamA.toPath()),
-                    java.nio.file.Files.readAllBytes(jamB.toPath()))) {
-                return false;
-            }
-        } catch (IOException e) {
-            return false;
-        }
-        long a = jarA.isFile() ? jarA.length() : -1L;
-        long b = jarB != null && jarB.isFile() ? jarB.length() : -1L;
-        return a == b;
-    }
-
-    private boolean jamDeclaresScratchpadFromFile(File jamFile) {
-        try (java.io.InputStream in = new java.io.FileInputStream(jamFile)) {
-            Properties p = new Properties();
-            p.load(in);
-            String spSize = p.getProperty("SPsize");
-            return spSize != null && !spSize.isBlank();
-        } catch (Exception e) {
-            return true;
-        }
-    }
-
-    // Handle pending custom import after returning from settings (Android 11+).
-    // (onResume hook added separately.)
-
-    private static final class ImportResult {
-        int games;
-        int files;
-        int skipped;
-        int failed;
-        final List<String> errors = new ArrayList<>();
-    }
 }

@@ -152,7 +152,7 @@ public class DisplayActivity extends Activity {
             pendingFilter = prefs.getString(KEY_FILTER, GameFilters.ID_NONE);
         }
         pendingDebug = prefs.getString(KEY_DEBUG, "disable");
-        pendingNameStyle = prefs.getString(KEY_NAME_STYLE, HomeActivity.NAME_ORIGINAL);
+        pendingNameStyle = prefs.getString(KEY_NAME_STYLE, GameLibrary.NAME_ORIGINAL);
         pendingShowFps = prefs.getBoolean(KEY_SHOW_FPS, false);
         pendingHideSystemBars = prefs.getBoolean(KEY_HIDE_SYSTEM_BARS, true);
         pendingDpadDiagonals = prefs.getBoolean(KEY_DPAD_DIAGONALS, true);
@@ -435,7 +435,7 @@ public class DisplayActivity extends Activity {
         choiceRow(library, getString(R.string.name_style),
                 new String[] {getString(R.string.name_style_original), getString(R.string.name_style_romaji),
                         getString(R.string.name_style_both)},
-                new String[] {HomeActivity.NAME_ORIGINAL, HomeActivity.NAME_ROMAJI, HomeActivity.NAME_BOTH},
+                new String[] {GameLibrary.NAME_ORIGINAL, GameLibrary.NAME_ROMAJI, GameLibrary.NAME_BOTH},
                 () -> pendingNameStyle, v -> pendingNameStyle = v);
 
         ui.sectionLabel(content, getString(R.string.language));

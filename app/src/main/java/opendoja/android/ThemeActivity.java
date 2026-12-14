@@ -119,7 +119,7 @@ public class ThemeActivity extends Activity {
             pendingBgmEnabled = true;
             pendingBgmPath = "";
             pendingBgmName = "";
-            HomeActivity.stopBgmStatic();
+            HomeBgm.stopBgmStatic();
             render();
         }).setTag("bgm:default");
         String trackName = customExists
@@ -133,7 +133,7 @@ public class ThemeActivity extends Activity {
             pendingBgmEnabled = false;
             pendingBgmPath = "";
             pendingBgmName = "";
-            HomeActivity.stopBgmStatic();
+            HomeBgm.stopBgmStatic();
             render();
         }).setTag("bgm:none");
 
@@ -415,7 +415,7 @@ public class ThemeActivity extends Activity {
         pendingBgmPath = out.getAbsolutePath();
         pendingBgmEnabled = true;
         pendingBgmName = name;
-        HomeActivity.stopBgmStatic();
+        HomeBgm.stopBgmStatic();
         updateBgmSelection();
     }
 

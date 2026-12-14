@@ -1274,7 +1274,7 @@ private static volatile Thread gameThread;
         reapLingeringLaunchThreads();
 
         HomeActivity.bgmSuppressed = true;
-        HomeActivity.stopBgmStatic();
+        HomeBgm.stopBgmStatic();
         HomeActivity.gameRunning = true;
         sessionId++;
         activeLaunchSession = sessionId;
