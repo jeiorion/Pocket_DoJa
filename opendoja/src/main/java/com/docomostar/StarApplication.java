@@ -59,4 +59,13 @@ public abstract class StarApplication extends IApplication {
     public int getAppState() {
         return APP_STATE_ACTIVE;
     }
+
+    /**
+     * Asks the handset to start this application again later. The emulator
+     * cannot wake a closed game, so the request is ignored.
+     *
+     * @param time the delay in milliseconds
+     */
+    public void setWakeupTimer(long time) {
+    }
 }

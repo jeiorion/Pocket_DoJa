@@ -39,6 +39,24 @@ public final class Matrix4f extends com.nttdocomo.ui.ogl.math.Matrix4f {
         super.mul(matrix);
     }
 
+    /**
+     * Transforms the specified Star tuple in place.
+     *
+     * @param tuple the tuple to transform
+     */
+    public void transform(Tuple4f tuple) {
+        if (tuple == null) {
+            throw new NullPointerException("tuple");
+        }
+        com.nttdocomo.ui.ogl.math.Point4f point =
+                new com.nttdocomo.ui.ogl.math.Point4f(tuple.x, tuple.y, tuple.z, tuple.w);
+        super.transform(point);
+        tuple.x = point.x;
+        tuple.y = point.y;
+        tuple.z = point.z;
+        tuple.w = point.w;
+    }
+
     @Override
     public void invert() {
         super.invert();
@@ -47,5 +65,21 @@ public final class Matrix4f extends com.nttdocomo.ui.ogl.math.Matrix4f {
     @Override
     public void setIdentity() {
         super.setIdentity();
+    }
+
+    /**
+     * Sets this matrix to a look-at transform built from Star points and vectors.
+     *
+     * @param eye the eye position
+     * @param center the point looked at
+     * @param up the up direction
+     */
+    public void lookAt(Point3f eye, Point3f center, Vector3f up) {
+        if (eye == null || center == null || up == null) {
+            throw new NullPointerException("lookAt argument");
+        }
+        super.lookAt(new com.nttdocomo.ui.ogl.math.Point3f(eye.x, eye.y, eye.z),
+                new com.nttdocomo.ui.ogl.math.Point3f(center.x, center.y, center.z),
+                new com.nttdocomo.ui.ogl.math.Vector3f(up.x, up.y, up.z));
     }
 }

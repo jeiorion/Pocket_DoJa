@@ -881,6 +881,21 @@ public final class C3DGraphics extends Graphics {
         });
     }
 
+    public void texEnvf(int target, int pname, int[] params) {
+        if (params == null) {
+            throw new NullPointerException("params");
+        }
+        int[] copy = params.clone();
+        recordOrRun(gfx -> gfx.texEnvf(target, pname, copy), () -> {
+            ensure3D();
+            float[] values = new float[copy.length];
+            for (int i = 0; i < copy.length; i++) {
+                values[i] = C3DData.fixedToFloat(copy[i]);
+            }
+            graphics.glTexEnvfv(mapShiftedEnum(target), mapShiftedEnum(pname), values);
+        });
+    }
+
     public void texEnvi(int target, int pname, int param) {
         recordOrRun(gfx -> gfx.texEnvi(target, pname, param), () -> {
             ensure3D();
@@ -891,6 +906,10 @@ public final class C3DGraphics extends Graphics {
     public void texGenf(int coord, int pname, int param) {
         recordOrRun(gfx -> gfx.texGenf(coord, pname, param), () -> {
         });
+    }
+
+    public void texGeni(int coord, int pname, int param) {
+        texGeni0(coord, pname, param);
     }
 
     public void texGeni0(int coord, int pname, int param) {

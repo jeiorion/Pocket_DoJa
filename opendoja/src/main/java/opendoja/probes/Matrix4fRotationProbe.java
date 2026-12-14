@@ -29,8 +29,14 @@ public final class Matrix4fRotationProbe {
         assertApprox("z", 0f, point.z);
         assertApprox("w", 1f, point.w);
 
+        // A matrix with no inverse is left as it was: games such as Katamari Damacy
+        // Mobile invert degenerate matrices and keep running on the real handsets.
         Matrix4f singular = new Matrix4f();
-        expectIllegalArgument(() -> singular.invert());
+        singular.m[5] = 1f;
+        singular.invert();
+        for (int i = 0; i < 16; i++) {
+            assertApprox("singular[" + i + "]", i == 5 ? 1f : 0f, singular.m[i]);
+        }
 
         System.out.println("Matrix4f rotation probe OK");
     }
@@ -39,21 +45,5 @@ public final class Matrix4fRotationProbe {
         if (Math.abs(expected - actual) > EPSILON) {
             throw new IllegalStateException(label + " expected=" + expected + " actual=" + actual);
         }
-    }
-
-    private static void expectIllegalArgument(ThrowingRunnable runnable) {
-        try {
-            runnable.run();
-        } catch (IllegalArgumentException expected) {
-            return;
-        } catch (Throwable throwable) {
-            throw new IllegalStateException("expected IllegalArgumentException but got " + throwable.getClass().getName(), throwable);
-        }
-        throw new IllegalStateException("expected IllegalArgumentException");
-    }
-
-    @FunctionalInterface
-    private interface ThrowingRunnable {
-        void run();
     }
 }

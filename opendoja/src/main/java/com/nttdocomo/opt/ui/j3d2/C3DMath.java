@@ -31,6 +31,14 @@ public final class C3DMath {
         return C3DData.doubleToFixed(java.lang.Math.cos(C3DData.fixedDegreesToRadians(value)));
     }
 
+    public static int add(int a, int b) {
+        return a + b;
+    }
+
+    public static int sub(int a, int b) {
+        return a - b;
+    }
+
     public static int div(int a, int b) {
         return C3DData.doubleToFixed(C3DData.fixedToDouble(a) / C3DData.fixedToDouble(b));
     }

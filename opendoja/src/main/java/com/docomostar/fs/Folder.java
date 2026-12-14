@@ -56,4 +56,37 @@ public class Folder {
             throw StarExceptions.translate(exception);
         }
     }
+
+    public File createFile(String fileName, FileAttribute[] attributes) throws IOException {
+        com.nttdocomo.fs.FileAttribute[] converted = null;
+        if (attributes != null) {
+            converted = new com.nttdocomo.fs.FileAttribute[attributes.length];
+            System.arraycopy(attributes, 0, converted, 0, attributes.length);
+        }
+        try {
+            return new File(delegate.createFile(fileName, converted));
+        } catch (IOException exception) {
+            throw StarExceptions.translate(exception);
+        }
+    }
+
+    public File[] getFiles() throws IOException {
+        try {
+            com.nttdocomo.fs.File[] files = delegate.getFiles();
+            if (files == null) {
+                return null;
+            }
+            File[] result = new File[files.length];
+            for (int i = 0; i < files.length; i++) {
+                result[i] = new File(files[i]);
+            }
+            return result;
+        } catch (IOException exception) {
+            throw StarExceptions.translate(exception);
+        }
+    }
+
+    public String getPath() {
+        return delegate.getPath();
+    }
 }

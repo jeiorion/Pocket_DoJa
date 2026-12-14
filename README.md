@@ -102,6 +102,10 @@ tried locally on one phone, as described above.
 - Storage usage screen: space per game (game, save, cache, SD data), leftover folders and actions to free space.
 - Smaller footprint: the debug log is capped, save backups are compressed, temporary files are cleaned up, and an unused compiler library was removed (the APK is about 40% smaller).
 
+**Game compatibility**
+- More i-appli Star games start: about 40 missing Star classes and methods were added (timers, 3D math, file access, mail, picture folder, exceptions), and Bluetooth reports itself as unavailable instead of stopping the game. Taisen Puzzle Bobble, Dokodemo Chocobo 2, Famista Wireless and Power Smash were tried and reach their title or first screen.
+- Two 3D fixes: point sprites get room for all their values (Puzzle Bobble's launcher), and inverting a matrix that has no inverse no longer stops the game (Katamari Damacy Mobile now loads its levels).
+
 ## Reporting problems with this fork
 
 Report problems of this fork in this repository's

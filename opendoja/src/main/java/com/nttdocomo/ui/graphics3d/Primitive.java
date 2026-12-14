@@ -146,7 +146,13 @@ public class Primitive extends DrawableObject3D {
         };
         this.textureCoordArray = (primitiveParam & 0x3000) == TEXTURE_COORD_PER_VERTEX ? new int[vertexCount * 2] : null;
         int pointSpriteMode = primitiveParam & 0x3000;
-        this.pointSpriteArray = primitiveType == PRIMITIVE_POINT_SPRITES && pointSpriteMode != 0 ? new int[primitiveCount * 2] : null;
+        // Each sprite takes 8 values: width, height, angle, u0, v0, u1, v1 and flags.
+        // Per-primitive mode shares one set for every point; per-vertex mode has one set per point.
+        this.pointSpriteArray = primitiveType != PRIMITIVE_POINT_SPRITES ? null : switch (pointSpriteMode) {
+            case POINT_SPRITE_PER_PRIMITIVE -> new int[8];
+            case POINT_SPRITE_PER_VERTEX -> new int[primitiveCount * 8];
+            default -> null;
+        };
     }
 
     /**

@@ -57,4 +57,36 @@ public class FileEntity {
             throw StarExceptions.translate(exception);
         }
     }
+
+    public FileDataInput openDataInput() throws IOException {
+        try {
+            return new FileDataInput(delegate.openDataInput());
+        } catch (IOException exception) {
+            throw StarExceptions.translate(exception);
+        }
+    }
+
+    public FileDataOutput openDataOutput() throws IOException {
+        try {
+            return new FileDataOutput(delegate.openDataOutput());
+        } catch (IOException exception) {
+            throw StarExceptions.translate(exception);
+        }
+    }
+
+    public void setBufferSize(int bufferSize) throws IOException {
+        try {
+            delegate.setBufferSize(bufferSize);
+        } catch (IOException exception) {
+            throw StarExceptions.translate(exception);
+        }
+    }
+
+    public int getBufferSize() throws IOException {
+        try {
+            return delegate.getBufferSize();
+        } catch (IOException exception) {
+            throw StarExceptions.translate(exception);
+        }
+    }
 }

@@ -35,6 +35,11 @@ public abstract class Graphics extends com.nttdocomo.ui.Graphics
         super.drawScaledImage(image, dx, dy, dw, dh, sx, sy, sw, sh);
     }
 
+    @Override
+    public com.docomostar.ui.Graphics copy() {
+        return (com.docomostar.ui.Graphics) super.copy();
+    }
+
     public void setFont(com.docomostar.ui.Font font) {
         super.setFont(font);
     }

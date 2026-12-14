@@ -105,8 +105,11 @@ public class Matrix4f {
                     swap = row;
                 }
             }
-            if (java.lang.Math.abs(augmented[swap][pivot]) < 1e-8d) {
-                throw new IllegalArgumentException("matrix is singular");
+            if (augmented[swap][pivot] == 0d || !Double.isFinite(augmented[swap][pivot])) {
+                // No inverse. The DoJa API defines no exception for this, and games such as
+                // Katamari Damacy Mobile invert degenerate matrices while loading a level,
+                // so leave the matrix as it was instead of stopping the game.
+                return;
             }
             if (swap != pivot) {
                 double[] tmp = augmented[pivot];

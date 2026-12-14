@@ -10,4 +10,8 @@ public final class Dialog extends com.nttdocomo.ui.Dialog {
     public Dialog(int type, String title) {
         super(type, title);
     }
+
+    public void setFont(com.docomostar.ui.Font font) {
+        super.setFont(font);
+    }
 }

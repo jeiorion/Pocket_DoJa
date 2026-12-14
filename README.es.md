@@ -103,6 +103,10 @@ probó de forma local en un solo teléfono, como se explica arriba.
 - Pantalla de uso de almacenamiento: espacio por juego (juego, partida, caché, datos de SD), carpetas sobrantes y acciones para liberar espacio.
 - Menos espacio ocupado: el registro de depuración tiene un límite, las copias de las partidas se comprimen, se limpian los archivos temporales y se quitó una biblioteca de compilación que no se usaba (el APK es alrededor de un 40% más pequeño).
 
+**Compatibilidad de juegos**
+- Arrancan más juegos i-appli Star: se añadieron unas 40 clases y métodos de Star que faltaban (temporizadores, matemáticas 3D, acceso a archivos, correo, carpeta de imágenes, excepciones), y Bluetooth se declara no disponible en lugar de detener el juego. Se probaron Taisen Puzzle Bobble, Dokodemo Chocobo 2, Famista Wireless y Power Smash, que llegan a su título o primera pantalla.
+- Dos arreglos de 3D: los sprites de puntos tienen espacio para todos sus valores (el lanzador de Puzzle Bobble), e invertir una matriz que no tiene inversa ya no detiene el juego (Katamari Damacy Mobile ya carga sus niveles).
+
 ## Reportar problemas de este fork
 
 Reporta los problemas de este fork en los

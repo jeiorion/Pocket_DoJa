@@ -80,7 +80,14 @@ public final class MediaManager {
         return adaptSound(com.nttdocomo.ui.MediaManager.createMediaSound(size));
     }
 
-    private static MediaImage adaptImage(com.nttdocomo.ui.MediaImage image) {
+    /**
+     * Gives the Star view of a DoJa media image. Used by other Star classes;
+     * not part of the Star API.
+     *
+     * @param image the DoJa image, or {@code null}
+     * @return the Star image, or {@code null}
+     */
+    public static MediaImage adaptImage(com.nttdocomo.ui.MediaImage image) {
         if (image == null) {
             return null;
         }

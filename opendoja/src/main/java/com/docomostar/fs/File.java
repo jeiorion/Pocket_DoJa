@@ -63,4 +63,8 @@ public class File {
             throw StarExceptions.translate(exception);
         }
     }
+
+    public String getPath() {
+        return delegate.getPath();
+    }
 }
