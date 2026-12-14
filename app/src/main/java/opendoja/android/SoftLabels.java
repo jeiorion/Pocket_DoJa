@@ -3,6 +3,8 @@ package opendoja.android;
 import android.content.Context;
 
 import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
@@ -84,7 +86,8 @@ final class SoftLabels {
         }
     }
 
-    private static String lookup(String caption, String column) {
+    /** The caption in {@code column}'s language, or the caption itself; needs the table loaded. */
+    static String lookup(String caption, String column) {
         int col = indexOf(column);
         if (col < 0) {
             return caption;
@@ -138,27 +141,36 @@ final class SoftLabels {
         if (table != null) {
             return;
         }
-        Map<String, String[]> map = new HashMap<>();
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
-                context.getAssets().open(ASSET), StandardCharsets.UTF_8))) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                if (line.isEmpty() || line.startsWith("#")) {
-                    continue;
-                }
-                String[] parts = line.split("\t", -1);
-                String[] values = new String[parts.length - 1];
-                System.arraycopy(parts, 1, values, 0, values.length);
-                if ("key".equals(parts[0])) {
-                    columns = values;
-                } else {
-                    map.put(Normalizer.normalize(parts[0], Normalizer.Form.NFKC), values);
-                }
-            }
+        try (InputStream input = context.getAssets().open(ASSET)) {
+            load(input);
         } catch (Exception e) {
             opendoja.host.OpenDoJaLog.warn(SoftLabels.class,
                     "soft_labels.tsv could not be read: " + e);
+            table = new HashMap<>();
         }
+    }
+
+    /** Reads the table (the asset's format) and replaces any loaded one. */
+    static synchronized void load(InputStream input) throws IOException {
+        Map<String, String[]> map = new HashMap<>();
+        String[] header = null;
+        BufferedReader reader = new BufferedReader(new InputStreamReader(input, StandardCharsets.UTF_8));
+        String line;
+        while ((line = reader.readLine()) != null) {
+            if (line.isEmpty() || line.startsWith("#")) {
+                continue;
+            }
+            String[] parts = line.split("\t", -1);
+            String[] values = new String[parts.length - 1];
+            System.arraycopy(parts, 1, values, 0, values.length);
+            if ("key".equals(parts[0])) {
+                header = values;
+            } else {
+                map.put(Normalizer.normalize(parts[0], Normalizer.Form.NFKC), values);
+            }
+        }
+        columns = header;
         table = map;
+        cache.clear();
     }
 }

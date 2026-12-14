@@ -38,6 +38,12 @@ android {
         manifestPlaceholders = [appLabel: "Pocket DoJa"]
     }
 
+    testOptions {
+        // Unit tests run on the PC. Android calls they touch by accident
+        // return defaults instead of failing.
+        unitTests.returnDefaultValues = true
+    }
+
     lint {
         // The shared source root contains dev-only folders that are excluded
         // from the APK but still scanned by lint; lint.xml keeps their JDK API
@@ -97,6 +103,7 @@ dependencies {
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs_nio:2.1.4'
     implementation project(':dexlib')
     implementation 'org.ow2.asm:asm:9.6'
+    testImplementation 'junit:junit:4.13.2'
 }
 
 tasks.withType(JavaCompile).configureEach {
