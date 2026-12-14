@@ -55,11 +55,15 @@ Todo lo siguiente existe solo en este fork; no forma parte de la app oficial.
 - Orientación automática que gira con el dispositivo (respetando el bloqueo de rotación del sistema); la vertical invertida y la horizontal invertida ya funcionan.
 - Modo inmersivo que oculta las barras del sistema.
 - Botón de captura de pantalla en el menú del juego.
+- Filtro "LCD de móvil": el aspecto de una pantalla de móvil de la época, con una rejilla de píxeles que sigue la resolución del juego, subpíxeles RGB y los colores de esos paneles.
 
 **Importación y biblioteca**
 - Explorador de carpetas a pantalla completa: atajos a almacenamiento interno, tarjeta SD, Descargas y la última carpeta importada; ruta que se puede tocar; cada carpeta indica cuántos juegos tiene; Atrás sube una carpeta.
 - Al importar una carpeta se encuentran los juegos de todas sus subcarpetas, con el avance en pantalla y un resumen final de lo importado, lo omitido y lo que falló.
-- Orden "Por móvil": juegos agrupados por generación de teléfono (DoJa 1 / 503i … DoJa 5.1 / 905i-906i, i-appli Star), detectada con los datos de cada juego o la carpeta de donde vino, o elegida a mano.
+- Pestañas en la biblioteca: Recientes, Favoritos, Todos y Por móvil, con una fila "Seguir jugando" y un índice a la derecha para saltar (A–Z, kana, kanji o serie de teléfono). Con un mando, L1/R1 cambian de pestaña y L2/R2 saltan entre secciones.
+- "Por móvil" agrupa los juegos por generación de teléfono (DoJa 1 / 503i … DoJa 5.1 / 905i-906i, i-appli Star), detectada con los datos de cada juego o la carpeta de donde vino, o elegida a mano.
+- Rápida con miles de juegos: la biblioteca carga solo lo que está en pantalla, recuerda lo que ya leyó y se abre al instante cuando vuelves a ella.
+- Al importar se conservan todos los juegos aunque vengan de colecciones distintas con el mismo nombre de archivo.
 - Favoritos, tiempo de juego, opciones de orden y accesos directos en la pantalla de inicio.
 
 **Almacenamiento**

@@ -55,11 +55,15 @@ Everything below exists only in this fork; it is not part of the official app.
 - Automatic orientation that rotates with the device (respecting the system rotation lock); reverse portrait and reverse landscape now work.
 - Immersive mode that hides the system bars.
 - Screenshot button in the in-game menu.
+- "Phone LCD" filter: the look of a period handset screen, with a pixel grid that follows the game's resolution, RGB subpixels and the colours of those panels.
 
 **Importing and library**
 - A full-screen folder browser: shortcuts to internal storage, SD card, Downloads and the last import folder; a tappable path; folders show how many games they hold; Back goes up one folder.
 - Importing a folder finds games in all its subfolders, shows a live count and ends with a summary of what was imported, skipped or failed.
-- "By phone" library order: games grouped by handset generation (DoJa 1 / 503i … DoJa 5.1 / 905i-906i, i-appli Star), detected from each game's data or the folder it came from, or set by hand.
+- Library tabs: Recent, Favorites, All and By phone, with a "Continue playing" row and a jump index on the right edge (A–Z, kana, kanji, or handset series). L1/R1 change tab and L2/R2 jump between sections on a controller.
+- "By phone" groups games by handset generation (DoJa 1 / 503i … DoJa 5.1 / 905i-906i, i-appli Star), detected from each game's data or the folder it came from, or set by hand.
+- Fast with thousands of games: the library loads only what is on screen, remembers what it already read, and opens instantly when you come back to it.
+- Games from different collections with the same file name are all kept on import.
 - Favorites, play time, sorting options and home-screen shortcuts.
 
 **Storage**
