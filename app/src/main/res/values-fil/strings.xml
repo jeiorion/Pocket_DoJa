@@ -127,6 +127,10 @@
     <string name="default_bgm">Default BGM</string>
     <string name="game_menu">Menu ng Emulator</string>
     <string name="edit_buttons">I-edit ang mga Button</string>
+    <string name="button_style">Istilo ng mga button</string>
+    <string name="button_style_keitai">Keitai</string>
+    <string name="button_style_keitai_glass">Keitai na translucent</string>
+    <string name="button_style_original">Orihinal</string>
     <string name="translate_soft_labels">Isalin ang caption ng mga soft key</string>
     <string name="translate_soft_labels_desc">Ipinapakita sa wika ng app ang mga Japanese na caption ng laro, gaya ng 終了</string>
     <string name="library_loading">Nilo-load ang mga laro…</string>

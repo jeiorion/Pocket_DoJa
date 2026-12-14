@@ -59,7 +59,7 @@ Tomadas en el teléfono del responsable del fork, con la app en inglés. El jueg
 
 <table>
 <tr><td align="center"><img src="docs/screenshots/game_skin_land.png" width="400" alt="Carcasa de móvil, en horizontal"><br><sub>Carcasa de móvil, en horizontal</sub></td><td align="center"><img src="docs/screenshots/game_classic_land.png" width="400" alt="Móvil clásico, en horizontal"><br><sub>Móvil clásico, en horizontal</sub></td></tr>
-<tr><td align="center"><img src="docs/screenshots/game_console_land.png" width="400" alt="Consola, en horizontal"><br><sub>Consola, en horizontal</sub></td><td align="center"><img src="docs/screenshots/library_land.png" width="400" alt="Biblioteca, en horizontal"><br><sub>Biblioteca, en horizontal</sub></td></tr>
+<tr><td align="center"><img src="docs/screenshots/game_console_land.png" width="400" alt="Consola, en horizontal, botones Keitai translúcidos"><br><sub>Consola, en horizontal, botones Keitai translúcidos</sub></td><td align="center"><img src="docs/screenshots/library_land.png" width="400" alt="Biblioteca, en horizontal"><br><sub>Biblioteca, en horizontal</sub></td></tr>
 </table>
 
 <table>
@@ -80,6 +80,7 @@ probó de forma local en un solo teléfono, como se explica arriba.
 - Esquemas de controles: *Carcasa de móvil* (la carcasa original del teléfono, predeterminado), *Móvil clásico* (un teclado más holgado) y *Consola*, cada uno con su acomodo para vertical y horizontal.
 - Crea tus propios esquemas: en el editor de botones puedes mover y cambiar de tamaño la cruceta, las teclas numéricas, las teclas suaves y la propia pantalla del juego. Cada orientación guarda su propio acomodo. Elige un esquema por juego desde el menú del juego, o define uno predeterminado, renómbralos y elimínalos en Ajustes.
 - Los botones SOFT1/SOFT2 muestran los textos que pone el juego (por ejemplo "Menu" o "Exit"), como la franja de etiquetas de un teléfono real. Los textos japoneses más comunes (como 終了 o 戻る) se muestran en el idioma de la app; se puede desactivar en Ajustes → Controles.
+- Botones en pantalla al estilo de un móvil japonés de tapa ("Keitai"): teclas perla con relieve que se hunden al pulsarlas, letras bajo los números y una cruceta redonda. También hay una versión translúcida, y el aspecto original sigue disponible, en Ajustes → Controles → Estilo de los botones.
 - Cruceta táctil redonda con diagonales, opacidad de los botones ajustable y opción para ocultar la cruceta en horizontal cuando no se usa.
 
 **Pantalla**

@@ -127,6 +127,10 @@
     <string name="default_bgm">Nhạc nền mặc định</string>
     <string name="game_menu">Menu giả lập</string>
     <string name="edit_buttons">Chỉnh sửa nút</string>
+    <string name="button_style">Kiểu nút</string>
+    <string name="button_style_keitai">Keitai</string>
+    <string name="button_style_keitai_glass">Keitai trong mờ</string>
+    <string name="button_style_original">Gốc</string>
     <string name="translate_soft_labels">Dịch nhãn phím mềm</string>
     <string name="translate_soft_labels_desc">Hiển thị nhãn tiếng Nhật của trò chơi, như 終了, bằng ngôn ngữ của ứng dụng</string>
     <string name="library_loading">Đang tải trò chơi…</string>

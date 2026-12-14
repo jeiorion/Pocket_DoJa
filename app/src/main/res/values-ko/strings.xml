@@ -127,6 +127,10 @@
     <string name="default_bgm">기본 BGM</string>
     <string name="game_menu">에뮬레이터 메뉴</string>
     <string name="edit_buttons">버튼 편집</string>
+    <string name="button_style">버튼 스타일</string>
+    <string name="button_style_keitai">케이타이</string>
+    <string name="button_style_keitai_glass">케이타이 반투명</string>
+    <string name="button_style_original">원래 스타일</string>
     <string name="translate_soft_labels">소프트 키 문구 번역</string>
     <string name="translate_soft_labels_desc">게임의 일본어 문구(예: 終了)를 앱 언어로 표시합니다</string>
     <string name="library_loading">게임을 불러오는 중…</string>

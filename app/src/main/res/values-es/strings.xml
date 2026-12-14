@@ -127,6 +127,10 @@
     <string name="default_bgm">Música predeterminada</string>
     <string name="game_menu">Menú del emulador</string>
     <string name="edit_buttons">Editar botones</string>
+    <string name="button_style">Estilo de los botones</string>
+    <string name="button_style_keitai">Keitai</string>
+    <string name="button_style_keitai_glass">Keitai translúcido</string>
+    <string name="button_style_original">Original</string>
     <string name="translate_soft_labels">Traducir los textos de las teclas suaves</string>
     <string name="translate_soft_labels_desc">Muestra en el idioma de la app los textos japoneses del juego, como 終了</string>
     <string name="library_loading">Cargando juegos…</string>

@@ -127,6 +127,10 @@
     <string name="default_bgm">デフォルトBGM</string>
     <string name="game_menu">エミュレーターメニュー</string>
     <string name="edit_buttons">ボタンを編集</string>
+    <string name="button_style">ボタンのスタイル</string>
+    <string name="button_style_keitai">ケータイ</string>
+    <string name="button_style_keitai_glass">ケータイ（半透明）</string>
+    <string name="button_style_original">オリジナル</string>
     <string name="translate_soft_labels">ソフトキーの表示を翻訳</string>
     <string name="translate_soft_labels_desc">日本語のアプリでは元の表示のままです</string>
     <string name="library_loading">ゲームを読み込み中…</string>

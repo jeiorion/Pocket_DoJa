@@ -127,6 +127,10 @@
     <string name="default_bgm">BGM lalai</string>
     <string name="game_menu">Menu Emulator</string>
     <string name="edit_buttons">Sunting butang</string>
+    <string name="button_style">Gaya butang</string>
+    <string name="button_style_keitai">Keitai</string>
+    <string name="button_style_keitai_glass">Keitai lut sinar</string>
+    <string name="button_style_original">Asal</string>
     <string name="translate_soft_labels">Terjemah kapsyen kekunci lembut</string>
     <string name="translate_soft_labels_desc">Papar kapsyen Jepun permainan, seperti 終了, dalam bahasa aplikasi</string>
     <string name="library_loading">Memuatkan permainan…</string>

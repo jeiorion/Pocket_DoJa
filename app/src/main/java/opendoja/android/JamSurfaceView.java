@@ -241,6 +241,9 @@ public class JamSurfaceView extends View {
     private boolean dpadDiagonals = true;
     private boolean dpadAutoHide = true;
     private boolean translateSoftLabels = true;
+    private final KeitaiKeys keitaiKeys = new KeitaiKeys();
+    private String buttonStyle = KeitaiKeys.STYLE_KEITAI;
+    private final RectF keitaiDpadBounds = new RectF();
     private int buttonAlpha = 255;
     private android.graphics.Bitmap cachedSkinBitmap;
     private String cachedSkinBitmapId;
@@ -2307,6 +2310,9 @@ try {
 
     private void drawKeypad(Canvas canvas) {
         if (padRect.height() <= 0f) return;
+        boolean keitai = usesKeitaiKeys();
+        boolean dpadShown = false;
+        int dpadAlpha = 255;
         for (KeyDef def : keys) {
             int group = groupForControl(def.id);
             boolean hidden = group >= 0 && activeButtonLayout(group) != null
@@ -2320,8 +2326,77 @@ try {
                 continue;
             }
             int alpha = buttonEditMode ? (hidden ? 92 : 255) : buttonAlpha;
+            if (keitai && isDpadControl(def.id)) {
+                // The Keitai D-pad is one round key, drawn once below.
+                dpadShown = true;
+                dpadAlpha = alpha;
+                continue;
+            }
             drawKey(canvas, def, alpha);
         }
+        if (dpadShown) {
+            drawKeitaiDpad(canvas, dpadAlpha);
+        }
+    }
+
+    private boolean usesKeitaiKeys() {
+        return !KeitaiKeys.STYLE_ORIGINAL.equals(buttonStyle);
+    }
+
+    private static boolean isDpadControl(int id) {
+        return id == CTRL_UP || id == CTRL_DOWN || id == CTRL_LEFT || id == CTRL_RIGHT
+                || id == CTRL_SELECT;
+    }
+
+    /** Which Keitai key shape a control takes, or -1 when it keeps the plain look. */
+    private static int keitaiKind(int id) {
+        if (id == CTRL_SOFT1 || id == CTRL_SOFT2) return KeitaiKeys.KIND_SOFT;
+        if (id == CTRL_MENU || id == CTRL_CLEAR) return KeitaiKeys.KIND_FUNCTION;
+        if (id >= CTRL_DIAL_BASE && id < CTRL_DIAL_BASE + DIAL_LABELS.length) {
+            return KeitaiKeys.KIND_NUMBER;
+        }
+        return -1;
+    }
+
+    /**
+     * Draws the five D-pad keys as one round pad that fills the cross they
+     * form, like the touch area dpadHitTest already treats them as.
+     */
+    private void drawKeitaiDpad(Canvas canvas, int alpha) {
+        keitaiDpadBounds.setEmpty();
+        KeyDef centre = null;
+        boolean up = false, down = false, left = false, right = false, select = false;
+        for (KeyDef def : keys) {
+            if (!isDpadControl(def.id) || def.rect.width() <= 0f || def.rect.height() <= 0f) {
+                continue;
+            }
+            if (keitaiDpadBounds.isEmpty()) {
+                keitaiDpadBounds.set(def.rect);
+            } else {
+                keitaiDpadBounds.union(def.rect);
+            }
+            boolean held = activeControls.contains(def.id);
+            if (def.id == CTRL_UP) up = held;
+            else if (def.id == CTRL_DOWN) down = held;
+            else if (def.id == CTRL_LEFT) left = held;
+            else if (def.id == CTRL_RIGHT) right = held;
+            else {
+                select = held;
+                centre = def;
+            }
+        }
+        if (keitaiDpadBounds.isEmpty()) {
+            return;
+        }
+        float cx = centre != null ? centre.rect.centerX() : keitaiDpadBounds.centerX();
+        float cy = centre != null ? centre.rect.centerY() : keitaiDpadBounds.centerY();
+        float radius = Math.max(keitaiDpadBounds.width(), keitaiDpadBounds.height()) / 2f * 0.97f;
+        boolean glass = KeitaiKeys.STYLE_KEITAI_GLASS.equals(buttonStyle);
+        if (!glass && isLandscapeOrientation()) {
+            // A little see-through in landscape, where it may overlap the game.
+            alpha = alpha * 204 / 255;
+        }
+        keitaiKeys.drawDpad(canvas, cx, cy, radius, up, down, left, right, select, glass, alpha);
     }
 
     /**
@@ -2334,6 +2409,7 @@ try {
         dpadDiagonals = prefs.getBoolean(DisplayActivity.KEY_DPAD_DIAGONALS, true);
         dpadAutoHide = prefs.getBoolean(DisplayActivity.KEY_DPAD_AUTO_HIDE, true);
         translateSoftLabels = prefs.getBoolean(DisplayActivity.KEY_TRANSLATE_SOFT_LABELS, true);
+        buttonStyle = prefs.getString(DisplayActivity.KEY_BUTTON_STYLE, KeitaiKeys.STYLE_KEITAI);
         int percent = prefs.getInt(DisplayActivity.KEY_BUTTON_OPACITY, 100);
         buttonAlpha = Math.max(0, Math.min(255, Math.round(percent * 2.55f)));
         if (!dpadAutoHide) {
@@ -2356,6 +2432,17 @@ try {
         RectF rect = def.rect;
         if (rect.width() <= 0f || rect.height() <= 0f) return;
         boolean pressed = activeControls.contains(def.id);
+        int keitaiKind = usesKeitaiKeys() ? keitaiKind(def.id) : -1;
+        if (keitaiKind >= 0) {
+            String text = gameSoftLabel(def.id);
+            if (text == null) {
+                text = def.label;
+            }
+            keitaiKeys.drawKey(canvas, rect, keitaiKind, text,
+                    keitaiKind == KeitaiKeys.KIND_NUMBER ? KeitaiKeys.lettersFor(def.label) : null,
+                    pressed, KeitaiKeys.STYLE_KEITAI_GLASS.equals(buttonStyle), alphaOverride);
+            return;
+        }
         if (controlsSkin != null) {
             String artId = skinIdForControl(def.id);
             if (artId != null) {

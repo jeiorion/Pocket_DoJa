@@ -127,6 +127,10 @@
     <string name="default_bgm">默认背景音乐</string>
     <string name="game_menu">模拟器菜单</string>
     <string name="edit_buttons">编辑按钮</string>
+    <string name="button_style">按键样式</string>
+    <string name="button_style_keitai">日式手机</string>
+    <string name="button_style_keitai_glass">日式手机（半透明）</string>
+    <string name="button_style_original">原始</string>
     <string name="translate_soft_labels">翻译软键文字</string>
     <string name="translate_soft_labels_desc">将游戏的日文软键文字（如 終了）显示为应用语言</string>
     <string name="library_loading">正在加载游戏…</string>

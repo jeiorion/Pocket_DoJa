@@ -127,6 +127,10 @@
     <string name="default_bgm">เพลงพื้นหลังเริ่มต้น</string>
     <string name="game_menu">เมนูอีมูเลเตอร์</string>
     <string name="edit_buttons">แก้ไขปุ่ม</string>
+    <string name="button_style">รูปแบบปุ่ม</string>
+    <string name="button_style_keitai">เคไต</string>
+    <string name="button_style_keitai_glass">เคไตแบบโปร่งแสง</string>
+    <string name="button_style_original">ต้นฉบับ</string>
     <string name="translate_soft_labels">แปลข้อความปุ่มซอฟต์คีย์</string>
     <string name="translate_soft_labels_desc">แสดงข้อความภาษาญี่ปุ่นของเกม เช่น 終了 เป็นภาษาของแอป</string>
     <string name="library_loading">กำลังโหลดเกม…</string>

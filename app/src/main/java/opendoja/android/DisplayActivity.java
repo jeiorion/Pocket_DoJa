@@ -27,6 +27,7 @@ public class DisplayActivity extends Activity {
     static final String KEY_DPAD_DIAGONALS = "dpadDiagonals";
     static final String KEY_DPAD_AUTO_HIDE = "dpadAutoHide";
     static final String KEY_TRANSLATE_SOFT_LABELS = "translateSoftLabels";
+    static final String KEY_BUTTON_STYLE = "buttonStyle";
     static final String KEY_BUTTON_OPACITY = "buttonOpacity";
     static final String KEY_USE_HARDWARE_RENDERER = "useHardwareRenderer";
     static final String KEY_USE_SYSTEM_KEYBOARD = "useSystemKeyboard";
@@ -61,6 +62,7 @@ public class DisplayActivity extends Activity {
     private boolean pendingDpadDiagonals;
     private boolean pendingDpadAutoHide;
     private boolean pendingTranslateSoftLabels;
+    private String pendingButtonStyle;
     private int pendingButtonOpacity;
     private boolean pendingUseHardwareRenderer;
     private boolean pendingUseSystemKeyboard;
@@ -160,6 +162,7 @@ public class DisplayActivity extends Activity {
         pendingDpadDiagonals = prefs.getBoolean(KEY_DPAD_DIAGONALS, true);
         pendingDpadAutoHide = prefs.getBoolean(KEY_DPAD_AUTO_HIDE, true);
         pendingTranslateSoftLabels = prefs.getBoolean(KEY_TRANSLATE_SOFT_LABELS, true);
+        pendingButtonStyle = prefs.getString(KEY_BUTTON_STYLE, KeitaiKeys.STYLE_KEITAI);
         pendingButtonOpacity = prefs.getInt(KEY_BUTTON_OPACITY, 100);
         pendingUseHardwareRenderer = prefs.getBoolean(KEY_USE_HARDWARE_RENDERER, true);
         pendingUseSystemKeyboard = prefs.getBoolean(KEY_USE_SYSTEM_KEYBOARD, false);
@@ -287,6 +290,13 @@ public class DisplayActivity extends Activity {
 
         ui.sectionLabel(content, getString(R.string.touch_controls));
         LinearLayout touch = ui.group(content);
+        choiceRow(touch, getString(R.string.button_style),
+                new String[]{getString(R.string.button_style_keitai),
+                        getString(R.string.button_style_keitai_glass),
+                        getString(R.string.button_style_original)},
+                new String[]{KeitaiKeys.STYLE_KEITAI, KeitaiKeys.STYLE_KEITAI_GLASS,
+                        KeitaiKeys.STYLE_ORIGINAL},
+                () -> pendingButtonStyle, v -> pendingButtonStyle = v);
         ui.switchRow(touch, getString(R.string.dpad_diagonals),
                 getString(R.string.dpad_diagonals_desc), pendingDpadDiagonals,
                 v -> pendingDpadDiagonals = v);
@@ -617,6 +627,7 @@ public class DisplayActivity extends Activity {
              editor.putBoolean(KEY_DPAD_DIAGONALS, pendingDpadDiagonals);
              editor.putBoolean(KEY_DPAD_AUTO_HIDE, pendingDpadAutoHide);
              editor.putBoolean(KEY_TRANSLATE_SOFT_LABELS, pendingTranslateSoftLabels);
+             editor.putString(KEY_BUTTON_STYLE, pendingButtonStyle);
              editor.putInt(KEY_BUTTON_OPACITY, pendingButtonOpacity);
              editor.putBoolean(KEY_USE_HARDWARE_RENDERER, pendingUseHardwareRenderer);
              editor.putBoolean(KEY_USE_SYSTEM_KEYBOARD, pendingUseSystemKeyboard);

@@ -58,7 +58,7 @@ Taken on the maintainer's phone with the app in English. The game shown is Katam
 
 <table>
 <tr><td align="center"><img src="docs/screenshots/game_skin_land.png" width="400" alt="Phone skin, landscape"><br><sub>Phone skin, landscape</sub></td><td align="center"><img src="docs/screenshots/game_classic_land.png" width="400" alt="Classic phone, landscape"><br><sub>Classic phone, landscape</sub></td></tr>
-<tr><td align="center"><img src="docs/screenshots/game_console_land.png" width="400" alt="Console, landscape"><br><sub>Console, landscape</sub></td><td align="center"><img src="docs/screenshots/library_land.png" width="400" alt="Library, landscape"><br><sub>Library, landscape</sub></td></tr>
+<tr><td align="center"><img src="docs/screenshots/game_console_land.png" width="400" alt="Console, landscape, translucent Keitai buttons"><br><sub>Console, landscape, translucent Keitai buttons</sub></td><td align="center"><img src="docs/screenshots/library_land.png" width="400" alt="Library, landscape"><br><sub>Library, landscape</sub></td></tr>
 </table>
 
 <table>
@@ -79,6 +79,7 @@ tried locally on one phone, as described above.
 - Control schemes: *Phone skin* (the original handset casing, default), *Classic phone* (a roomier keypad) and *Console*, each laid out for portrait and landscape.
 - Make your own schemes: in the button editor you can move and resize the D-pad, number keys, soft keys and the game screen itself. Each orientation keeps its own layout. Pick a scheme per game from the in-game menu, or set a default, rename and delete them in Settings.
 - The SOFT1/SOFT2 buttons show the captions the game sets (for example "Menu" or "Exit"), like the label strip of a real handset. The most common Japanese captions (such as 終了 or 戻る) are shown in the app's language; this can be turned off in Settings → Controls.
+- On-screen buttons in the style of a Japanese flip phone ("Keitai"): pearl keys with relief that sink when pressed, letters under the digits, and a round D-pad. There is also a translucent version, and the original look is still available, in Settings → Controls → Button style.
 - Round touch D-pad with diagonals, adjustable button opacity, and an option to hide the landscape D-pad when unused.
 
 **Screen**

@@ -127,6 +127,10 @@
     <string name="default_bgm">Музыка по умолчанию</string>
     <string name="game_menu">Меню эмулятора</string>
     <string name="edit_buttons">Редактировать кнопки</string>
+    <string name="button_style">Стиль кнопок</string>
+    <string name="button_style_keitai">Кэйтай</string>
+    <string name="button_style_keitai_glass">Кэйтай, полупрозрачный</string>
+    <string name="button_style_original">Оригинальный</string>
     <string name="translate_soft_labels">Переводить подписи софт-клавиш</string>
     <string name="translate_soft_labels_desc">Показывает японские подписи игры, например 終了, на языке приложения</string>
     <string name="library_loading">Загрузка игр…</string>
