@@ -508,6 +508,15 @@ public final class JamLauncher {
         if (data == null) {
             return;
         }
+        if (!isPlaceholderFat(data)) {
+            // Only some titles (Tekken 2) use this fat.bin layout. Read with it, other
+            // titles' tables give garbage names and sizes of up to 2 GB, which filled the
+            // device with filler files on every launch and replaced real data files.
+            opendoja.host.OpenDoJaLog.info(JamLauncher.class,
+                    "seedNamespacePlaceholders: fat.bin is not a placeholder table, skipped");
+            removeBrokenPlaceholders(namespaceRoot);
+            return;
+        }
         int count = (data.length - 16) / 36;
         int created = 0;
         for (int i = 0; i < count; i++) {
@@ -564,6 +573,74 @@ public final class JamLauncher {
             }
         }
         opendoja.host.OpenDoJaLog.info(JamLauncher.class, "seedNamespacePlaceholders: created " + created + " placeholders");
+    }
+
+    /**
+     * Deletes filler files that earlier versions created from a misread fat.bin. Their names
+     * hold a control character (e.g. "M\u0002mdlobj001.dat"), which no game file name has.
+     */
+    private static void removeBrokenPlaceholders(Path namespaceRoot) {
+        java.io.File[] files = namespaceRoot.toFile().listFiles();
+        if (files == null) {
+            return;
+        }
+        for (java.io.File file : files) {
+            String name = file.getName();
+            boolean broken = false;
+            for (int i = 0; i < name.length(); i++) {
+                if (name.charAt(i) < 0x20) {
+                    broken = true;
+                    break;
+                }
+            }
+            if (broken && file.isFile() && file.delete()) {
+                opendoja.host.OpenDoJaLog.info(JamLauncher.class,
+                        "removed broken placeholder " + file.getAbsolutePath());
+            }
+        }
+    }
+
+    /** Largest placeholder file and total accepted from a fat.bin table. */
+    private static final int MAX_PLACEHOLDER_BYTES = 16 * 1024 * 1024;
+    private static final long MAX_PLACEHOLDER_TOTAL = 128L * 1024 * 1024;
+
+    /**
+     * True when every record of the table has the layout seedNamespacePlaceholders reads:
+     * a plain file name (letters, digits, '_', '-', '.') at +9 and a sane size at +32.
+     */
+    static boolean isPlaceholderFat(byte[] data) {
+        if (data == null || data.length < 16 + 36) {
+            return false;
+        }
+        int count = (data.length - 16) / 36;
+        long total = 0L;
+        int records = 0;
+        for (int i = 0; i < count; i++) {
+            int rec = 16 + i * 36;
+            int len = 0;
+            while (len < 15 && data[rec + 9 + len] != (byte) ' ' && data[rec + 9 + len] != 0) {
+                int c = data[rec + 9 + len] & 0xFF;
+                boolean plain = (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')
+                        || c == '_' || c == '-' || c == '.';
+                if (!plain) {
+                    return false;
+                }
+                len++;
+            }
+            if (len == 0) {
+                continue;
+            }
+            int size = ((data[rec + 32] & 0xFF) << 24)
+                    | ((data[rec + 33] & 0xFF) << 16)
+                    | ((data[rec + 34] & 0xFF) << 8)
+                    | (data[rec + 35] & 0xFF);
+            if (size < 0 || size > MAX_PLACEHOLDER_BYTES) {
+                return false;
+            }
+            total += size;
+            records++;
+        }
+        return records > 0 && total <= MAX_PLACEHOLDER_TOTAL;
     }
 
     private static boolean jarContainsEntry(Path jarPath, String entryName) {
