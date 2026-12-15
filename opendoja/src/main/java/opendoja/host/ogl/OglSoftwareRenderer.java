@@ -190,6 +190,18 @@ final class OglSoftwareRenderer {
         }
         boolean useExtensionMatrices = positionSize >= 3 && ogl.usesExtensionMatrices();
         owner.transformVertex(clipVector, owner.eyeVectorTemp(), x, y, z, vertexIndex, useExtensionMatrices);
+        if (ogl.cubeTexGenActive(0)) {
+            generateCubeTexCoords(unit0, vertexIndex);
+            u0 = texGenCoords[0];
+            v0 = texGenCoords[1];
+            q0 = 1f;
+        }
+        if (ogl.cubeTexGenActive(1)) {
+            generateCubeTexCoords(unit1, vertexIndex);
+            u1 = texGenCoords[0];
+            v1 = texGenCoords[1];
+            q1 = 1f;
+        }
         float w = OglRenderer.absFloat(clipVector.w) < 0.000001f ? (clipVector.w < 0f ? -0.000001f : 0.000001f) : clipVector.w;
         float ndcX = clipVector.x / w;
         float ndcY = clipVector.y / w;
@@ -235,6 +247,61 @@ final class OglSoftwareRenderer {
         );
         drawScratch.cacheVertex(vertexIndex, targetVertex);
         return true;
+    }
+
+    private final OglRenderer.ClipVector texGenNormal = new OglRenderer.ClipVector();
+    private final float[] texGenCoords = new float[2];
+
+    /**
+     * GraphicsOGL2 texture-coordinate generation for a cube map: the eye-space reflection
+     * vector (or normal), through the texture matrix, turned into sphere-map coordinates.
+     * Expects the vertex just transformed, so the eye position is in eyeVectorTemp.
+     */
+    private void generateCubeTexCoords(OglRenderer.OglTextureUnit unit, int vertexIndex) {
+        OglRenderer.ClipVector eye = owner.eyeVectorTemp();
+        owner.resolveEyeNormal(texGenNormal, vertexIndex, false);
+        float nx = texGenNormal.x;
+        float ny = texGenNormal.y;
+        float nz = texGenNormal.z;
+        float normalLength = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+        if (normalLength > 0.000001f) {
+            nx /= normalLength;
+            ny /= normalLength;
+            nz /= normalLength;
+        }
+        float dx;
+        float dy;
+        float dz;
+        if (unit.texGenMode == com.nttdocomo.opt.ui.ogl.GraphicsOGL2.GL_NORMAL_MAP) {
+            dx = nx;
+            dy = ny;
+            dz = nz;
+        } else {
+            float w = Math.abs(eye.w) < 0.000001f ? 1f : eye.w;
+            float ux = eye.x / w;
+            float uy = eye.y / w;
+            float uz = eye.z / w;
+            float eyeLength = (float) Math.sqrt(ux * ux + uy * uy + uz * uz);
+            if (eyeLength > 0.000001f) {
+                ux /= eyeLength;
+                uy /= eyeLength;
+                uz /= eyeLength;
+            }
+            float dot = 2f * (nx * ux + ny * uy + nz * uz);
+            dx = ux - dot * nx;
+            dy = uy - dot * ny;
+            dz = uz - dot * nz;
+        }
+        if (!unit.textureMatrixIdentity && unit.textureMatrix != null) {
+            float[] m = unit.textureMatrix;
+            float tx = (m[0] * dx) + (m[4] * dy) + (m[8] * dz) + m[12];
+            float ty = (m[1] * dx) + (m[5] * dy) + (m[9] * dz) + m[13];
+            float tz = (m[2] * dx) + (m[6] * dy) + (m[10] * dz) + m[14];
+            dx = tx;
+            dy = ty;
+            dz = tz;
+        }
+        OglRenderer.OglTexture.sphereCoordinates(dx, dy, dz, texGenCoords);
     }
 
     private boolean populateTexCoords(OglRenderer.OglTextureUnit unit, int vertexIndex, float[] out) {

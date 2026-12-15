@@ -629,6 +629,33 @@ public final void glActiveTexture(int texture) {
     ogl.activeTexture = texture;
 }
 
+/**
+ * Sets the GraphicsOGL2 texture-coordinate generation mode (normal or reflection map)
+ * for the active unit. Used with GL_TEXTURE_GEN_STR and a cube map.
+ */
+public final void glTexGeni(int coord, int pname, int param) {
+    if (coord != com.nttdocomo.opt.ui.ogl.GraphicsOGL2.GL_STR
+            || pname != com.nttdocomo.opt.ui.ogl.GraphicsOGL2.GL_TEXTURE_GEN_MODE) {
+        ogl.lastError = GraphicsOGL.GL_INVALID_ENUM;
+        return;
+    }
+    if (param != com.nttdocomo.opt.ui.ogl.GraphicsOGL2.GL_NORMAL_MAP
+            && param != com.nttdocomo.opt.ui.ogl.GraphicsOGL2.GL_REFLECTION_MAP) {
+        ogl.lastError = GraphicsOGL.GL_INVALID_ENUM;
+        return;
+    }
+    ogl.textureUnits[ogl.activeTextureIndex()].texGenMode = param;
+}
+
+public final int glGetTexGeni(int coord, int pname) {
+    if (coord != com.nttdocomo.opt.ui.ogl.GraphicsOGL2.GL_STR
+            || pname != com.nttdocomo.opt.ui.ogl.GraphicsOGL2.GL_TEXTURE_GEN_MODE) {
+        ogl.lastError = GraphicsOGL.GL_INVALID_ENUM;
+        return 0;
+    }
+    return ogl.textureUnits[ogl.activeTextureIndex()].texGenMode;
+}
+
 public final void glClientActiveTexture(int texture) {
     if (texture < GraphicsOGL.GL_TEXTURE0 || texture >= GraphicsOGL.GL_TEXTURE0 + OGL_TEXTURE_UNIT_COUNT) {
         ogl.lastError = GraphicsOGL.GL_INVALID_ENUM;
@@ -679,8 +706,12 @@ public final void glViewport(int x, int y, int width, int height) {
 }
 
 public final void glTexParameterf(int target, int pname, float param) {
-    OglTexture texture = ogl.boundTexture();
-    if (texture == null || target != GraphicsOGL.GL_TEXTURE_2D) {
+    if (target != GraphicsOGL.GL_TEXTURE_2D && target != com.nttdocomo.opt.ui.ogl.GraphicsOGL2.GL_TEXTURE_CUBE_MAP) {
+        ogl.lastError = GraphicsOGL.GL_INVALID_ENUM;
+        return;
+    }
+    OglTexture texture = ogl.targetTexture(target);
+    if (texture == null) {
         return;
     }
     texture.setParameter(pname, Math.round(param));
@@ -691,6 +722,13 @@ public final void glTexParameteri(int target, int pname, int param) {
 }
 
 public final void glBindTexture(int target, int texture) {
+    if (target == com.nttdocomo.opt.ui.ogl.GraphicsOGL2.GL_TEXTURE_CUBE_MAP) {
+        if (texture != 0) {
+            ogl.textures.computeIfAbsent(texture, ignored -> new OglTexture());
+        }
+        ogl.activeTextureUnit().boundCubeMapId = texture;
+        return;
+    }
     if (target != GraphicsOGL.GL_TEXTURE_2D) {
         ogl.lastError = GraphicsOGL.GL_INVALID_ENUM;
         return;
@@ -725,6 +763,9 @@ public final void glDeleteTextures(int n, int[] textures) {
             if (unit.boundTextureId == textureId) {
                 unit.boundTextureId = 0;
             }
+            if (unit.boundCubeMapId == textureId) {
+                unit.boundCubeMapId = 0;
+            }
         }
     }
 }
@@ -734,11 +775,12 @@ public final void glDeleteTextures(int[] textures) {
 }
 
 public final void glCompressedTexImage2D(int target, int level, int internalformat, int width, int height, int border, int imageSize, DirectBuffer pixels) {
-    if (target != GraphicsOGL.GL_TEXTURE_2D || level != 0 || border != 0) {
+    if ((target != GraphicsOGL.GL_TEXTURE_2D && OglState.cubeFaceIndex(target) < 0)
+            || level != 0 || border != 0) {
         ogl.lastError = GraphicsOGL.GL_INVALID_VALUE;
         return;
     }
-    OglTexture texture = ogl.boundTexture();
+    OglTexture texture = ogl.targetTexture(target);
     if (texture == null) {
         ogl.lastError = GraphicsOGL.GL_INVALID_OPERATION;
         return;
@@ -770,11 +812,12 @@ public final void glCompressedTexImage2D(int target, int level, int internalform
 
 public final void glTexImage2D(int target, int level, int internalformat, int width, int height, int border,
                          int format, int type, DirectBuffer pixels) {
-    if (target != GraphicsOGL.GL_TEXTURE_2D || level != 0 || border != 0 || width <= 0 || height <= 0) {
+    if ((target != GraphicsOGL.GL_TEXTURE_2D && OglState.cubeFaceIndex(target) < 0)
+            || level != 0 || border != 0 || width <= 0 || height <= 0) {
         ogl.lastError = GraphicsOGL.GL_INVALID_VALUE;
         return;
     }
-    OglTexture texture = ogl.boundTexture();
+    OglTexture texture = ogl.targetTexture(target);
     if (texture == null) {
         ogl.lastError = GraphicsOGL.GL_INVALID_OPERATION;
         return;
@@ -1284,14 +1327,25 @@ private void drawOgl(int mode, int first, int count, OglIndexSource indexSource)
     if (ogl.vertexPointer == null || count <= 0) {
         return;
     }
-    if (usesHardwareRenderer() && hardware.draw(mode, first, count, indexSource)) {
-        return;
+    // The vertex path checks lastError to detect bad array reads. An error left over from an
+    // earlier call is sticky until the game calls glGetError, which many games never do, so set
+    // it aside while drawing. GL keeps the first error, so a pending one wins afterwards.
+    int pendingError = ogl.lastError;
+    ogl.lastError = GraphicsOGL.GL_NO_ERROR;
+    try {
+        if (usesHardwareRenderer() && hardware.draw(mode, first, count, indexSource)) {
+            return;
+        }
+        hardware.flushForReadback();
+        host.onSoftwareSurfaceMutation();
+        SceneTrace.onDraw(ogl, mode, first, count, indexSource);
+        software.draw(mode, first, count, indexSource);
+        SceneTrace.endDraw();
+    } finally {
+        if (pendingError != GraphicsOGL.GL_NO_ERROR) {
+            ogl.lastError = pendingError;
+        }
     }
-    hardware.flushForReadback();
-    host.onSoftwareSurfaceMutation();
-    SceneTrace.onDraw(ogl, mode, first, count, indexSource);
-    software.draw(mode, first, count, indexSource);
-    SceneTrace.endDraw();
 }
 
 /**
@@ -2269,8 +2323,8 @@ private void rasterizeProjectedTriangle(RasterVertex v0, RasterVertex v1, Raster
     boolean depthWriteEnabled = ogl.depthMask && depthEnabled;
     OglTextureUnit unit0 = ogl.textureUnit(0);
     OglTextureUnit unit1 = ogl.textureUnit(1);
-    OglTexture texture0 = ogl.textureEnabled(0) ? ogl.boundTexture(0) : null;
-    OglTexture texture1 = ogl.textureEnabled(1) ? ogl.boundTexture(1) : null;
+    OglTexture texture0 = ogl.samplingTexture(0);
+    OglTexture texture1 = ogl.samplingTexture(1);
     boolean texturing0 = texture0 != null;
     boolean texturing1 = texture1 != null;
     // Most geometry uses the default q=1 texture coordinates. In that case the
@@ -3446,6 +3500,13 @@ static final class OglTexture {
     int uploadRevision;
 
     void setParameter(int pname, int value) {
+        if (cubeFaces != null) {
+            for (OglTexture face : cubeFaces) {
+                if (face != null) {
+                    face.setParameter(pname, value);
+                }
+            }
+        }
         switch (pname) {
             case GraphicsOGL.GL_TEXTURE_MIN_FILTER -> {
                 minFilter = value;
@@ -3563,6 +3624,130 @@ static final class OglTexture {
 
     int uploadRevision() {
         return uploadRevision;
+    }
+
+    // Cube maps (GraphicsOGL2). The software rasterizer samples 2D textures only, so a complete
+    // cube map is turned into a sphere map: generated coordinates index it by direction.
+    static final int SPHERE_MAP_SIZE = 128;
+    private OglTexture[] cubeFaces;
+    private OglTexture sphereMap;
+    private long sphereMapKey = -1;
+
+    OglTexture cubeFace(int face) {
+        if (cubeFaces == null) {
+            cubeFaces = new OglTexture[6];
+        }
+        if (cubeFaces[face] == null) {
+            OglTexture created = new OglTexture();
+            created.minFilter = minFilter;
+            created.magFilter = magFilter;
+            created.updateLinearFilter();
+            cubeFaces[face] = created;
+        }
+        return cubeFaces[face];
+    }
+
+    /** Sphere map built from the six faces, or null until every face has pixels. */
+    OglTexture cubeSphereMap() {
+        if (cubeFaces == null) {
+            return null;
+        }
+        long key = 17;
+        for (OglTexture face : cubeFaces) {
+            if (face == null || face.pixels.length == 0) {
+                return null;
+            }
+            key = key * 31 + System.identityHashCode(face.pixels) + face.uploadRevision;
+        }
+        if (sphereMap != null && key == sphereMapKey) {
+            return sphereMap;
+        }
+        int size = SPHERE_MAP_SIZE;
+        int[] out = new int[size * size];
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x++) {
+                float nx = ((x + 0.5f) / size) * 2f - 1f;
+                float ny = ((y + 0.5f) / size) * 2f - 1f;
+                float lengthSquared = nx * nx + ny * ny;
+                if (lengthSquared > 1f) {
+                    float inverse = 1f / (float) Math.sqrt(lengthSquared);
+                    nx *= inverse;
+                    ny *= inverse;
+                    lengthSquared = 1f;
+                }
+                float nz = (float) Math.sqrt(Math.max(0f, 1f - lengthSquared));
+                // Direction reflected by a sphere point seen along -z.
+                out[y * size + x] = sampleCube(2f * nz * nx, 2f * nz * ny, 2f * nz * nz - 1f);
+            }
+        }
+        OglTexture sphere = new OglTexture();
+        sphere.width = size;
+        sphere.height = size;
+        sphere.pixels = out;
+        sphere.baseFormat = cubeFaces[0].baseFormat;
+        sphere.minFilter = GraphicsOGL.GL_LINEAR;
+        sphere.magFilter = GraphicsOGL.GL_LINEAR;
+        sphere.wrapS = GraphicsOGL.GL_CLAMP_TO_EDGE;
+        sphere.wrapT = GraphicsOGL.GL_CLAMP_TO_EDGE;
+        sphere.updateLinearFilter();
+        sphere.uploadRevision = (int) key;
+        sphereMap = sphere;
+        sphereMapKey = key;
+        return sphere;
+    }
+
+    /** GL cube map lookup: the major axis picks the face, the other two give (s, t). */
+    int sampleCube(float rx, float ry, float rz) {
+        float ax = Math.abs(rx);
+        float ay = Math.abs(ry);
+        float az = Math.abs(rz);
+        int face;
+        float sc;
+        float tc;
+        float ma;
+        if (ax >= ay && ax >= az) {
+            face = rx >= 0f ? 0 : 1;
+            sc = rx >= 0f ? -rz : rz;
+            tc = -ry;
+            ma = ax;
+        } else if (ay >= az) {
+            face = ry >= 0f ? 2 : 3;
+            sc = rx;
+            tc = ry >= 0f ? rz : -rz;
+            ma = ay;
+        } else {
+            face = rz >= 0f ? 4 : 5;
+            sc = rz >= 0f ? rx : -rx;
+            tc = -ry;
+            ma = az;
+        }
+        if (ma < 0.000001f) {
+            return 0xFFFFFFFF;
+        }
+        float s = Math.min(0.9999f, Math.max(0f, (sc / ma + 1f) * 0.5f));
+        float t = Math.min(0.9999f, Math.max(0f, (tc / ma + 1f) * 0.5f));
+        return cubeFaces[face].sample(s, t);
+    }
+
+    /** Sphere-map coordinates for a direction, matching {@link #cubeSphereMap()}. */
+    static void sphereCoordinates(float dx, float dy, float dz, float[] out) {
+        float length = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (length < 0.000001f) {
+            out[0] = 0.5f;
+            out[1] = 0.5f;
+            return;
+        }
+        dx /= length;
+        dy /= length;
+        dz /= length;
+        float m = 2f * (float) Math.sqrt(dx * dx + dy * dy + (dz + 1f) * (dz + 1f));
+        if (m < 0.000001f) {
+            out[0] = 1f;
+            out[1] = 0.5f;
+            return;
+        }
+        out[0] = dx / m + 0.5f;
+        out[1] = dy / m + 0.5f;
     }
 
     int sample(float u, float v) {
@@ -3836,6 +4021,11 @@ static final class OglLight {
      */
     static final class OglTextureUnit {
         boolean texture2DEnabled;
+        /** GraphicsOGL2 cube map and texture-coordinate generation state. */
+        boolean cubeMapEnabled;
+        boolean texGenEnabled;
+        int boundCubeMapId;
+        int texGenMode = com.nttdocomo.opt.ui.ogl.GraphicsOGL2.GL_REFLECTION_MAP;
         boolean texCoordArrayEnabled;
         int boundTextureId;
         int textureEnvMode = GraphicsOGL.GL_MODULATE;
@@ -3980,6 +4170,8 @@ static final class OglState {
     void enableCap(int cap) {
         switch (cap) {
             case GraphicsOGL.GL_TEXTURE_2D -> activeTextureUnit().texture2DEnabled = true;
+            case com.nttdocomo.opt.ui.ogl.GraphicsOGL2.GL_TEXTURE_CUBE_MAP -> activeTextureUnit().cubeMapEnabled = true;
+            case com.nttdocomo.opt.ui.ogl.GraphicsOGL2.GL_TEXTURE_GEN_STR -> activeTextureUnit().texGenEnabled = true;
             case GraphicsOGL.GL_BLEND -> blendCapEnabled = true;
             case GraphicsOGL.GL_DEPTH_TEST -> depthTestEnabled = true;
             case GraphicsOGL.GL_LIGHTING -> lightingCapEnabled = true;
@@ -4001,6 +4193,8 @@ static final class OglState {
     void disableCap(int cap) {
         switch (cap) {
             case GraphicsOGL.GL_TEXTURE_2D -> activeTextureUnit().texture2DEnabled = false;
+            case com.nttdocomo.opt.ui.ogl.GraphicsOGL2.GL_TEXTURE_CUBE_MAP -> activeTextureUnit().cubeMapEnabled = false;
+            case com.nttdocomo.opt.ui.ogl.GraphicsOGL2.GL_TEXTURE_GEN_STR -> activeTextureUnit().texGenEnabled = false;
             case GraphicsOGL.GL_BLEND -> blendCapEnabled = false;
             case GraphicsOGL.GL_DEPTH_TEST -> depthTestEnabled = false;
             case GraphicsOGL.GL_LIGHTING -> lightingCapEnabled = false;
@@ -4077,8 +4271,56 @@ static final class OglState {
     }
 
     boolean textureEnabled(int index) {
+        return samplingTexture(index) != null;
+    }
+
+    /**
+     * The texture a unit samples while drawing. An enabled, complete cube map wins over the
+     * 2D texture, as in GL; it is sampled through a sphere map built from its six faces.
+     */
+    OglTexture samplingTexture(int index) {
         OglTextureUnit unit = textureUnit(index);
-        return unit != null && unit.texture2DEnabled && boundTexture(index) != null;
+        if (unit == null) {
+            return null;
+        }
+        if (unit.cubeMapEnabled && unit.boundCubeMapId != 0) {
+            OglTexture cube = textures.get(unit.boundCubeMapId);
+            OglTexture sphere = cube == null ? null : cube.cubeSphereMap();
+            if (sphere != null) {
+                return sphere;
+            }
+        }
+        return unit.texture2DEnabled ? boundTexture(index) : null;
+    }
+
+    /** True when the unit generates reflection or normal coordinates for a cube map. */
+    boolean cubeTexGenActive(int index) {
+        OglTextureUnit unit = textureUnit(index);
+        return unit != null && unit.texGenEnabled && unit.cubeMapEnabled && unit.boundCubeMapId != 0
+                && textures.get(unit.boundCubeMapId) != null
+                && textures.get(unit.boundCubeMapId).cubeSphereMap() != null;
+    }
+
+    /** Texture that uploads and parameters for {@code target} go to on the active unit. */
+    OglTexture targetTexture(int target) {
+        if (target == GraphicsOGL.GL_TEXTURE_2D) {
+            return boundTexture();
+        }
+        int face = cubeFaceIndex(target);
+        if (face < 0 && target != com.nttdocomo.opt.ui.ogl.GraphicsOGL2.GL_TEXTURE_CUBE_MAP) {
+            return null;
+        }
+        int id = activeTextureUnit().boundCubeMapId;
+        OglTexture cube = id == 0 ? null : textures.get(id);
+        if (cube == null || face < 0) {
+            return cube;
+        }
+        return cube.cubeFace(face);
+    }
+
+    static int cubeFaceIndex(int target) {
+        int face = target - com.nttdocomo.opt.ui.ogl.GraphicsOGL2.GL_TEXTURE_CUBE_MAP_POSITIVE_X;
+        return face >= 0 && face < 6 ? face : -1;
     }
 
     boolean blendEnabled() {

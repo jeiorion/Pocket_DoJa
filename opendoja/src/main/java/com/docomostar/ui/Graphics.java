@@ -6,6 +6,7 @@ package com.docomostar.ui;
  */
 public abstract class Graphics extends com.nttdocomo.ui.Graphics
         implements com.docomostar.opt.ui.j3d.Graphics3D, com.docomostar.ui.ogl.GraphicsOGL,
+        com.docomostar.opt.ui.ogl.GraphicsOGL2,
         com.docomostar.ui.graphics3d.Graphics3D {
     protected Graphics() {
         super();

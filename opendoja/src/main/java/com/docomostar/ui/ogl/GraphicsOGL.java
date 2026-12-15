@@ -69,4 +69,12 @@ public interface GraphicsOGL extends com.nttdocomo.ui.ogl.GraphicsOGL {
         glTexSubImage2D(target, level, xoffset, yoffset, width, height, format, type,
                 (com.nttdocomo.ui.ogl.DirectBuffer) pixels);
     }
+
+    /**
+     * Sends the OpenGL commands issued so far. The emulator draws them as they come,
+     * so this is the same as {@link #glFlush()}.
+     */
+    default void flushAndStoreCommands() {
+        glFlush();
+    }
 }

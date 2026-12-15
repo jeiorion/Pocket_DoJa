@@ -19,7 +19,8 @@ import java.util.function.Consumer;
 /**
  * Represents the graphics context used for canvases and images.
  */
-public class Graphics implements com.nttdocomo.ui.graphics3d.Graphics3D, com.nttdocomo.opt.ui.j3d.Graphics3D, com.nttdocomo.ui.ogl.GraphicsOGL {
+public class Graphics implements com.nttdocomo.ui.graphics3d.Graphics3D, com.nttdocomo.opt.ui.j3d.Graphics3D, com.nttdocomo.ui.ogl.GraphicsOGL,
+        com.nttdocomo.opt.ui.ogl.GraphicsOGL2 {
     private static final boolean TRACE_FAILURES = opendoja.host.OpenDoJaLaunchArgs.getBoolean(opendoja.host.OpenDoJaLaunchArgs.TRACE_FAILURES);
     private static final boolean TRACE_3D_CALLS = opendoja.host.OpenDoJaLaunchArgs.getBoolean(opendoja.host.OpenDoJaLaunchArgs.DEBUG3D_CALLS);
     private static final boolean TRACE_OPEN_GLES_SYNC = opendoja.host.OpenDoJaLaunchArgs.getBoolean(opendoja.host.OpenDoJaLaunchArgs.TRACE_OPEN_GLES_SYNC);
@@ -478,6 +479,59 @@ public class Graphics implements com.nttdocomo.ui.graphics3d.Graphics3D, com.ntt
     @Override
     public void glActiveTexture(int texture) {
         oglRenderer.glActiveTexture(texture);
+    }
+
+    // GraphicsOGL2 texture-coordinate generation. Games such as Ridge Racers and Ace Combat
+    // cast their Graphics to GraphicsOGL2 without checking, so every Graphics offers it.
+
+    @Override
+    public void glTexGeni(int coord, int pname, int param) {
+        oglRenderer.glTexGeni(coord, pname, param);
+    }
+
+    @Override
+    public void glTexGenf(int coord, int pname, float param) {
+        oglRenderer.glTexGeni(coord, pname, (int) param);
+    }
+
+    @Override
+    public void glTexGeniv(int coord, int pname, int[] params) {
+        if (params == null) {
+            throw new NullPointerException("params");
+        }
+        if (params.length > 0) {
+            oglRenderer.glTexGeni(coord, pname, params[0]);
+        }
+    }
+
+    @Override
+    public void glTexGenfv(int coord, int pname, float[] params) {
+        if (params == null) {
+            throw new NullPointerException("params");
+        }
+        if (params.length > 0) {
+            oglRenderer.glTexGeni(coord, pname, (int) params[0]);
+        }
+    }
+
+    @Override
+    public void glGetTexGeniv(int coord, int pname, int[] params) {
+        if (params == null) {
+            throw new NullPointerException("params");
+        }
+        if (params.length > 0) {
+            params[0] = oglRenderer.glGetTexGeni(coord, pname);
+        }
+    }
+
+    @Override
+    public void glGetTexGenfv(int coord, int pname, float[] params) {
+        if (params == null) {
+            throw new NullPointerException("params");
+        }
+        if (params.length > 0) {
+            params[0] = oglRenderer.glGetTexGeni(coord, pname);
+        }
     }
 
     @Override

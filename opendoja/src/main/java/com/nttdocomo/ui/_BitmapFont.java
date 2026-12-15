@@ -673,6 +673,18 @@ class _BitmapFont extends Font {
             codePointToGlyph = Map.copyOf(codePointToGlyph);
         }
 
+        // Each strike is loaded once, so compare by identity. The record defaults would hash and
+        // compare the whole glyph map on every cached drawString, which made text-heavy games crawl.
+        @Override
+        public boolean equals(Object other) {
+            return this == other;
+        }
+
+        @Override
+        public int hashCode() {
+            return System.identityHashCode(this);
+        }
+
         int fullAdvance() {
             return height;
         }
