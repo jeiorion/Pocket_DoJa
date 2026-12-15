@@ -1003,7 +1003,38 @@ private static volatile Thread gameThread;
         if (gameAction != null) {
             return gameAction;
         }
-        return mappedActionFromPrefs(getSharedPreferences(KeyMappingActivity.PREFS_NAME, MODE_PRIVATE), keyCode);
+        opendoja.host.HostControlAction globalAction = mappedActionFromPrefs(
+                getSharedPreferences(KeyMappingActivity.PREFS_NAME, MODE_PRIVATE), keyCode);
+        return globalAction != null ? globalAction : defaultGamepadAction(keyCode);
+    }
+
+    /**
+     * What a game controller does when the key is not assigned in Key mapping, so a
+     * controller works without setup. Its stick also arrives here: Android turns the
+     * stick and the hat into D-pad keys.
+     */
+    private static opendoja.host.HostControlAction defaultGamepadAction(int keyCode) {
+        switch (keyCode) {
+            case android.view.KeyEvent.KEYCODE_DPAD_UP:
+                return opendoja.host.HostControlAction.MOVE_UP;
+            case android.view.KeyEvent.KEYCODE_DPAD_DOWN:
+                return opendoja.host.HostControlAction.MOVE_DOWN;
+            case android.view.KeyEvent.KEYCODE_DPAD_LEFT:
+                return opendoja.host.HostControlAction.MOVE_LEFT;
+            case android.view.KeyEvent.KEYCODE_DPAD_RIGHT:
+                return opendoja.host.HostControlAction.MOVE_RIGHT;
+            case android.view.KeyEvent.KEYCODE_DPAD_CENTER:
+            case android.view.KeyEvent.KEYCODE_BUTTON_A:
+                return opendoja.host.HostControlAction.SELECT;
+            case android.view.KeyEvent.KEYCODE_BUTTON_B:
+                return opendoja.host.HostControlAction.CLEAR;
+            case android.view.KeyEvent.KEYCODE_BUTTON_START:
+                return opendoja.host.HostControlAction.SOFT_KEY_LEFT;
+            case android.view.KeyEvent.KEYCODE_BUTTON_SELECT:
+                return opendoja.host.HostControlAction.SOFT_KEY_RIGHT;
+            default:
+                return null;
+        }
     }
 
     private opendoja.host.HostControlAction mappedActionFromPrefs(android.content.SharedPreferences prefs, int keyCode) {
@@ -1027,10 +1058,13 @@ private static volatile Thread gameThread;
                 input.releaseSoft(action.dispatchCode());
             }
         } else {
+            // With landscape controls the D-pad turns with the phone, as on screen.
+            int key = surfaceView != null ? surfaceView.turnDpadKey(action.dispatchCode())
+                    : action.dispatchCode();
             if (pressed) {
-                input.pressDojaKey(action.dispatchCode());
+                input.pressDojaKey(key);
             } else {
-                input.releaseDojaKey(action.dispatchCode());
+                input.releaseDojaKey(key);
             }
         }
     }

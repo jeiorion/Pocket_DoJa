@@ -1799,9 +1799,13 @@ try {
         if (!hasSwitch && !ControlSchemes.PAD_KEY_SWITCH.equals(key)) {
             // The first button brings the switch and, since the D-pad then has no centre,
             // a separate Select button.
-            editPads.add(new ControlSchemes.PadButton(ControlSchemes.PAD_KEY_SWITCH, 0.5f, 0.1f, 0.6f));
-            if (!"select".equals(key)) {
-                editPads.add(new ControlSchemes.PadButton("select", 0.62f, 0.3f, 0.85f));
+            List<ControlSchemes.PadButton> defaults = new java.util.ArrayList<>();
+            ControlSchemes.addDefaultPads(defaults, "land".equals(buttonLayoutOrientation != null
+                    ? buttonLayoutOrientation : currentLayoutOrientation()));
+            for (ControlSchemes.PadButton d : defaults) {
+                if (!d.key.equals(key)) {
+                    editPads.add(d);
+                }
             }
         }
         editPads.add(new ControlSchemes.PadButton(key, 0.5f, 0.5f, 1f));
@@ -1814,15 +1818,16 @@ try {
         postInvalidate();
     }
 
-    /** Removes a gamepad button; the switch goes too once no other button is left. */
+    /** Removes a gamepad button. The switch cannot be removed. */
     private void removeEditPad(int index) {
         if (index < 0 || index >= editPads.size()) {
             return;
         }
-        editPads.remove(index);
-        if (!hasPlayPads(editPads)) {
-            editPads.removeIf(p -> ControlSchemes.PAD_KEY_SWITCH.equals(p.key));
+        if (ControlSchemes.PAD_KEY_SWITCH.equals(editPads.get(index).key)) {
+            // The switch is the way back to the keypad, so it stays.
+            return;
         }
+        editPads.remove(index);
         editSelectedGroup = -1;
         editPressGroup = -1;
         rebuildPadKeys();
@@ -3367,6 +3372,20 @@ try {
     private boolean rotatesDpad() {
         return ControlSchemes.landscapeControls(getContext(), EntryActivity.gameId)
                 && isLandscapeOrientation();
+    }
+
+    /** A D-pad key from a controller or keyboard, turned like the on-screen D-pad. */
+    public int turnDpadKey(int dojaKey) {
+        if (!rotatesDpad()) {
+            return dojaKey;
+        }
+        switch (dojaKey) {
+            case Display.KEY_LEFT: return Display.KEY_UP;
+            case Display.KEY_RIGHT: return Display.KEY_DOWN;
+            case Display.KEY_UP: return Display.KEY_RIGHT;
+            case Display.KEY_DOWN: return Display.KEY_LEFT;
+            default: return dojaKey;
+        }
     }
 
     private int controlToKeyCode(int control) {

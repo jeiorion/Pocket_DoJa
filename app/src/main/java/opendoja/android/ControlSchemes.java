@@ -139,10 +139,29 @@ final class ControlSchemes {
         list.add(new Scheme(ID_SKIN, context.getString(R.string.scheme_skin), BASE_SKIN, true));
         list.add(new Scheme(ID_CLASSIC, context.getString(R.string.scheme_classic),
                 BASE_CLASSIC, true));
-        list.add(new Scheme(ID_CONSOLE, context.getString(R.string.scheme_console),
-                BASE_CONSOLE, true));
+        Scheme console = new Scheme(ID_CONSOLE, context.getString(R.string.scheme_console),
+                BASE_CONSOLE, true);
+        addDefaultPads(console.portraitPads, false);
+        addDefaultPads(console.landscapePads, true);
+        list.add(console);
         list.addAll(readCustom(context));
         return list;
+    }
+
+    /**
+     * The buttons every console scheme starts with: the switch between the gamepad buttons
+     * and the keypad, and Select, since the D-pad has no centre while the buttons show.
+     */
+    static void addDefaultPads(List<PadButton> pads, boolean landscapeView) {
+        // Off the game screen and clear of the keypad: Select across from the D-pad, the
+        // switch in a corner that is empty in both modes.
+        if (landscapeView) {
+            pads.add(new PadButton(PAD_KEY_SWITCH, 0.044f, 0.281f, 0.6f));
+            pads.add(new PadButton("select", 0.873f, 0.688f, 1f));
+        } else {
+            pads.add(new PadButton(PAD_KEY_SWITCH, 0.063f, 0.698f, 0.5f));
+            pads.add(new PadButton("select", 0.813f, 0.815f, 1f));
+        }
     }
 
     static Scheme find(Context context, String id) {
@@ -321,6 +340,15 @@ final class ControlSchemes {
                 scheme.opacity = o.optInt("opacity", -1);
                 readPads(o.optJSONArray("portraitPads"), scheme.portraitPads);
                 readPads(o.optJSONArray("landscapePads"), scheme.landscapePads);
+                if (BASE_CONSOLE.equals(base)) {
+                    // Console schemes always have their switch; older ones saved none.
+                    if (scheme.portraitPads.isEmpty()) {
+                        addDefaultPads(scheme.portraitPads, false);
+                    }
+                    if (scheme.landscapePads.isEmpty()) {
+                        addDefaultPads(scheme.landscapePads, true);
+                    }
+                }
                 list.add(scheme);
             }
         } catch (JSONException ignored) {
