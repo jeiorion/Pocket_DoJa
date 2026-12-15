@@ -3659,6 +3659,9 @@ try {
         if (editSliderDragging) {
             editSliderDragging = false;
             editPressGroup = -1;
+            editScreenSnappedX = false;
+            editScreenSnappedY = false;
+            postInvalidate();
             return;
         }
         if (editTool == EDIT_TOOL_MOVE && editPressGroup >= 0
