@@ -1607,6 +1607,9 @@ public class HomeActivity extends Activity {
         }
     }
 
+    /** Internal value: landscape, used by the landscape control scheme. */
+    private static final String ORIENTATION_SENSOR_LANDSCAPE = "sensor_landscape";
+
     static void applyDisplayOrientation(Activity activity) {
         applyDisplayOrientation(activity, null);
     }
@@ -1619,6 +1622,9 @@ public class HomeActivity extends Activity {
             opendoja.host.OpenDoJaLog.info(HomeActivity.class, "applyDisplayOrientation: gameId=" + gameId + " override=" + override);
             if (!override.equals(DisplayActivity.INHERIT)) {
                 orientation = override;
+            } else if (ControlSchemes.landscapeControls(activity, gameId)) {
+                // Landscape controls turn the phone sideways unless the game fixes its own orientation.
+                orientation = ORIENTATION_SENSOR_LANDSCAPE;
             } else {
                 orientation = prefs.getString(DisplayActivity.KEY_ORIENTATION, DisplayActivity.ORIENTATION_PORTRAIT);
             }
@@ -1633,6 +1639,9 @@ public class HomeActivity extends Activity {
             requested = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT;
         } else if (DisplayActivity.ORIENTATION_LANDSCAPE_REV.equals(orientation)) {
             requested = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE;
+        } else if (ORIENTATION_SENSOR_LANDSCAPE.equals(orientation)) {
+            // Fixed landscape: the sensor variants stay upright on some phones while the sensor reads portrait.
+            requested = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
         } else if (DisplayActivity.ORIENTATION_AUTO.equals(orientation)) {
             // All four directions, but the system rotation lock is respected.
             requested = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER;

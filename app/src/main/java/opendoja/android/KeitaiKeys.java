@@ -237,7 +237,8 @@ final class KeitaiKeys {
      * which parts are held; diagonals light two neighbouring arrows.
      */
     void drawDpad(Canvas canvas, float cx, float cy, float radius, boolean up, boolean down,
-                  boolean left, boolean right, boolean centre, boolean translucent, int alpha) {
+                  boolean left, boolean right, boolean centre, boolean withCentre,
+                  boolean translucent, int alpha) {
         Palette p = translucent ? glass : opaque;
         if (radius <= 0f || alpha <= 0) {
             return;
@@ -272,13 +273,22 @@ final class KeitaiKeys {
         canvas.drawOval(oval, stroke);
         stroke.setShader(null);
 
+        float arrowDistance = radius * 0.69f;
+        float arrowSize = radius * 0.12f;
+        if (!withCentre) {
+            // A plain ring: Select is a separate button.
+            drawArrow(canvas, p, cx, cy - arrowDistance, 270f, arrowSize, up, alpha);
+            drawArrow(canvas, p, cx, cy + arrowDistance, 90f, arrowSize, down, alpha);
+            drawArrow(canvas, p, cx - arrowDistance, cy, 180f, arrowSize, left, alpha);
+            drawArrow(canvas, p, cx + arrowDistance, cy, 0f, arrowSize, right, alpha);
+            return;
+        }
+
         // The groove around the centre button.
         stroke.setColor(scale(p.groove, alpha));
         stroke.setStrokeWidth(edgeWidth * 1.4f);
         canvas.drawCircle(cx, cy, centreRadius * 1.22f, stroke);
 
-        float arrowDistance = radius * 0.69f;
-        float arrowSize = radius * 0.12f;
         drawArrow(canvas, p, cx, cy - arrowDistance, 270f, arrowSize, up, alpha);
         drawArrow(canvas, p, cx, cy + arrowDistance, 90f, arrowSize, down, alpha);
         drawArrow(canvas, p, cx - arrowDistance, cy, 180f, arrowSize, left, alpha);

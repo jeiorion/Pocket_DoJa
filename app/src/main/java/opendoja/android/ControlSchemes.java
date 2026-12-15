@@ -22,9 +22,13 @@ final class ControlSchemes {
     static final String BASE_SKIN = "skin";
     static final String BASE_CLASSIC = "classic";
     static final String BASE_CONSOLE = "console";
+    /** For landscape games: the phone turns sideways and the game takes most of the screen. */
     static final String ID_SKIN = "skin";
     static final String ID_CLASSIC = "classic";
     static final String ID_CONSOLE = "console";
+
+    /** Key of the gamepad button that switches between the buttons and the full keypad. */
+    static final String PAD_KEY_SWITCH = "switch";
 
     /** Sets: D-pad, number keys, soft keys and the game screen. */
     static final int GROUPS = 4;
@@ -53,6 +57,38 @@ final class ControlSchemes {
         }
     }
 
+    /**
+     * A free gamepad-style button placed by the user and bound to one phone key. Keys are
+     * stored by name: "select", "0" to "9", "star", "pound", "soft1", "soft2", "menu",
+     * "clear", "up", "down", "left", "right" or {@link #PAD_KEY_SWITCH}.
+     */
+    static final class PadButton {
+        String key;
+        /** Centre, as a fraction of the view width and height. */
+        float x;
+        float y;
+        float scale = 1f;
+
+        PadButton(String key, float x, float y, float scale) {
+            this.key = key;
+            this.x = x;
+            this.y = y;
+            this.scale = scale;
+        }
+
+        PadButton copy() {
+            return new PadButton(key, x, y, scale);
+        }
+    }
+
+    static List<PadButton> copyPads(List<PadButton> pads) {
+        List<PadButton> out = new ArrayList<>();
+        for (PadButton p : pads) {
+            out.add(p.copy());
+        }
+        return out;
+    }
+
     static final class Scheme {
         final String id;
         String name;
@@ -60,6 +96,12 @@ final class ControlSchemes {
         final boolean builtIn;
         final Transform[] portrait = newTransforms();
         final Transform[] landscape = newTransforms();
+        /**
+     * Gamepad buttons, used by console-based schemes; when there are any, the game starts
+     * with them instead of the keypad.
+     */
+        final List<PadButton> portraitPads = new ArrayList<>();
+        final List<PadButton> landscapePads = new ArrayList<>();
 
         Scheme(String id, String name, String base, boolean builtIn) {
             this.id = id;
@@ -70,6 +112,10 @@ final class ControlSchemes {
 
         Transform[] forOrientation(boolean landscapeView) {
             return landscapeView ? landscape : portrait;
+        }
+
+        List<PadButton> padsFor(boolean landscapeView) {
+            return landscapeView ? landscapePads : portraitPads;
         }
     }
 
@@ -139,6 +185,29 @@ final class ControlSchemes {
         editor.commit();
     }
 
+    /** Per-game switch: the game is played with the phone sideways (see JamSurfaceView). */
+    static final String KEY_LANDSCAPE_SUFFIX = "_landscapeControls";
+
+    /**
+     * True when the landscape-controls switch is on for this game: the screen is drawn
+     * sideways and the D-pad turns with it. Reads only the settings, so it also works while
+     * an activity is still attaching its context.
+     */
+    static boolean landscapeControls(Context context, String gameId) {
+        try {
+            return gameId != null && !gameId.isEmpty()
+                    && prefs(context).getBoolean(gameId + KEY_LANDSCAPE_SUFFIX, false);
+        } catch (RuntimeException ignored) {
+            return false;
+        }
+    }
+
+    static void setLandscapeControls(Context context, String gameId, boolean on) {
+        if (gameId != null && !gameId.isEmpty()) {
+            prefs(context).edit().putBoolean(gameId + KEY_LANDSCAPE_SUFFIX, on).commit();
+        }
+    }
+
     static Scheme active(Context context, String gameId) {
         String id = gameChoice(context, gameId);
         Scheme scheme = find(context, id != null ? id : defaultId(context));
@@ -169,6 +238,8 @@ final class ControlSchemes {
             scheme.portrait[i] = source.portrait[i].copy();
             scheme.landscape[i] = source.landscape[i].copy();
         }
+        scheme.portraitPads.addAll(copyPads(source.portraitPads));
+        scheme.landscapePads.addAll(copyPads(source.landscapePads));
         custom.add(scheme);
         writeCustom(context, custom);
         return scheme;
@@ -232,6 +303,10 @@ final class ControlSchemes {
             for (int i = 0; i < array.length(); i++) {
                 JSONObject o = array.getJSONObject(i);
                 String base = o.optString("base", BASE_CLASSIC);
+                if ("wide".equals(base)) {
+                    // Former landscape scheme: landscape is now a per-game switch.
+                    base = BASE_CONSOLE;
+                }
                 if (!BASE_CONSOLE.equals(base) && !BASE_SKIN.equals(base)) {
                     base = BASE_CLASSIC;
                 }
@@ -239,12 +314,41 @@ final class ControlSchemes {
                         base, false);
                 readTransforms(o.optJSONArray("portrait"), scheme.portrait);
                 readTransforms(o.optJSONArray("landscape"), scheme.landscape);
+                readPads(o.optJSONArray("portraitPads"), scheme.portraitPads);
+                readPads(o.optJSONArray("landscapePads"), scheme.landscapePads);
                 list.add(scheme);
             }
         } catch (JSONException ignored) {
             // A damaged list is dropped rather than breaking the game screen.
         }
         return list;
+    }
+
+    private static void readPads(JSONArray array, List<PadButton> out) {
+        if (array == null) {
+            return;
+        }
+        for (int i = 0; i < array.length(); i++) {
+            JSONObject p = array.optJSONObject(i);
+            if (p == null || p.optString("key", "").isEmpty()) {
+                continue;
+            }
+            out.add(new PadButton(p.optString("key"), (float) p.optDouble("x", 0.5),
+                    (float) p.optDouble("y", 0.5), (float) p.optDouble("scale", 1)));
+        }
+    }
+
+    private static JSONArray writePads(List<PadButton> pads) throws JSONException {
+        JSONArray array = new JSONArray();
+        for (PadButton p : pads) {
+            JSONObject o = new JSONObject();
+            o.put("key", p.key);
+            o.put("x", p.x);
+            o.put("y", p.y);
+            o.put("scale", p.scale);
+            array.put(o);
+        }
+        return array;
     }
 
     private static void readTransforms(JSONArray array, Transform[] out) {
@@ -273,6 +377,8 @@ final class ControlSchemes {
                 o.put("base", s.base);
                 o.put("portrait", writeTransforms(s.portrait));
                 o.put("landscape", writeTransforms(s.landscape));
+                o.put("portraitPads", writePads(s.portraitPads));
+                o.put("landscapePads", writePads(s.landscapePads));
                 array.put(o);
             }
         } catch (JSONException e) {

@@ -47,6 +47,14 @@ public class JamSurfaceView extends View {
     private static final int CTRL_DOWN_RIGHT = 104;
     /** A D-pad finger resting on the centre: holds no key but stays a D-pad finger. */
     private static final int CTRL_DPAD_NEUTRAL = 100;
+    /** Gamepad buttons of the scheme are controls CTRL_PAD_BASE + index. */
+    private static final int CTRL_PAD_BASE = 300;
+    /** What a gamepad switch button stands for: no key, it swaps buttons and keypad. */
+    private static final int CTRL_PAD_SWITCH = 299;
+    /** In the editor, gamepad button i is handled like a set numbered PAD_GROUP_BASE + i. */
+    private static final int PAD_GROUP_BASE = 1000;
+    /** Gamepad button size at scale 1, as a fraction of the view's short side. */
+    private static final float PAD_BASE_SIZE = 0.16f;
     private static final int[] NO_CONTROLS = new int[0];
 
     private static boolean isDirectionControl(Integer control) {
@@ -73,10 +81,13 @@ public class JamSurfaceView extends View {
     private static final int EDIT_TOOL_MOVE = 0;
     private static final int EDIT_TOOL_RESIZE = 1;
     private static final int EDIT_TOOL_HIDE = 2;
-    private static final int EDIT_TOOL_RESET = 3;
-    private static final int EDIT_TOOL_OK = 4;
-    private static final int EDIT_TOOL_CANCEL = 5;
-    private static final int EDIT_TOOL_COUNT = 6;
+    private static final int EDIT_TOOL_ADD = 3;
+    private static final int EDIT_TOOL_VIEW = 4;
+    private static final int EDIT_TOOL_ROTATE = 5;
+    private static final int EDIT_TOOL_RESET = 6;
+    private static final int EDIT_TOOL_OK = 7;
+    private static final int EDIT_TOOL_CANCEL = 8;
+    private static final int EDIT_TOOL_COUNT = 9;
     private static final int EDIT_FOCUS_TOOLBAR = 0;
     private static final int EDIT_FOCUS_GROUP = 1;
     private static final int EDIT_FOCUS_ADJUST = 2;
@@ -84,6 +95,9 @@ public class JamSurfaceView extends View {
             R.drawable.ic_button_edit_move,
             R.drawable.ic_button_edit_resize,
             R.drawable.ic_button_edit_hide,
+            R.drawable.ic_button_edit_add,
+            R.drawable.ic_button_edit_view,
+            R.drawable.ic_button_edit_rotate,
             R.drawable.ic_button_edit_reset,
             R.drawable.ic_button_edit_ok,
             R.drawable.ic_button_edit_cancel,
@@ -312,8 +326,30 @@ public class JamSurfaceView extends View {
     private ControlSchemes.Scheme activeScheme;
     private AppStyle.Palette editPalette;
     private final RectF[] editToolbarRects = {
-            new RectF(), new RectF(), new RectF(), new RectF(), new RectF(), new RectF(),
+            new RectF(), new RectF(), new RectF(), new RectF(), new RectF(), new RectF(), new RectF(),
+            new RectF(), new RectF(),
     };
+    /** In the editor: true shows the gamepad buttons, false the keypad (each placed alone). */
+    private boolean editPadView;
+    /**
+     * In the editor, the orientation being previewed (null: the game's own). Each
+     * orientation keeps its own layout, so the edits of the one not shown wait here.
+     */
+    private Boolean editPreviewLandscape;
+    private ButtonLayout[] editOtherLayouts;
+    private List<ControlSchemes.PadButton> editOtherPads;
+    /** Gamepad buttons of the active scheme for this orientation, and the editor's copy. */
+    private final List<ControlSchemes.PadButton> savedPads = new ArrayList<>();
+    private final List<ControlSchemes.PadButton> editPads = new ArrayList<>();
+    /** True while the gamepad buttons show; false while the full keypad does. */
+    private boolean padMode = true;
+    /**
+     * While the gamepad buttons show, the D-pad has no centre key: Select is a separate
+     * button, so steering never presses it by accident.
+     */
+    private boolean dpadCentreOff;
+    private float editDragStartPadX;
+    private float editDragStartPadY;
     private final RectF editToolbarPanel = new RectF();
     private final RectF editResizePanel = new RectF();
     private final RectF editResizeTrack = new RectF();
@@ -677,11 +713,15 @@ try {
         for (int i = 0; i < GROUP_COUNT; i++) {
             editButtonLayouts[i].copyFrom(savedButtonLayouts[i]);
         }
+        editPads.clear();
+        editPads.addAll(ControlSchemes.copyPads(savedPads));
         keypadVisibleBeforeButtonEdit = keypadVisible;
         keypadVisible = true;
         dpadVisible = true;
         lastDpadActivityMs = android.os.SystemClock.elapsedRealtime();
         buttonEditMode = true;
+        editPadView = hasPlayPads(editPads);
+        rebuildPadKeys();
         editTool = EDIT_TOOL_MOVE;
         editSelectedGroup = -1;
         editFocusedTool = EDIT_TOOL_MOVE;
@@ -704,6 +744,21 @@ try {
             saveButtonLayouts();
         }
         buttonEditMode = false;
+        boolean previewed = editPreviewLandscape != null;
+        editPreviewLandscape = null;
+        editOtherLayouts = null;
+        editOtherPads = null;
+        if (previewed) {
+            // Back to the game's own orientation; the layouts reload for it.
+            cachedLandscape = null;
+            buttonLayoutsLoaded = false;
+            rotationAngle = computeRotationAngle();
+            rotated = rotationAngle == 90 || rotationAngle == -90;
+            ensureButtonLayoutsLoaded();
+        }
+        rebuildPadKeys();
+        padMode = true;
+        computeZones();
         keypadVisible = keypadVisibleBeforeButtonEdit;
         editSelectedGroup = -1;
         editFocusArea = EDIT_FOCUS_TOOLBAR;
@@ -897,6 +952,16 @@ try {
             return;
         }
         float step = Math.max(2f, editGridStep() * 0.5f);
+        if (editSelectedGroup >= PAD_GROUP_BASE) {
+            ControlSchemes.PadButton p = padForGroup(editSelectedGroup);
+            if (p != null) {
+                p.x = clamp(p.x + dx * step / viewWidth, 0f, 1f);
+                p.y = clamp(p.y + dy * step / viewHeight, 0f, 1f);
+                computeZones();
+                postInvalidate();
+            }
+            return;
+        }
         ButtonLayout layout = editButtonLayouts[editSelectedGroup];
         if (dx != 0) {
             layout.dx += dx * step / viewWidth;
@@ -910,6 +975,15 @@ try {
 
     private void adjustEditScale(int direction) {
         if (editSelectedGroup < 0) {
+            return;
+        }
+        if (editSelectedGroup >= PAD_GROUP_BASE) {
+            ControlSchemes.PadButton p = padForGroup(editSelectedGroup);
+            if (p != null) {
+                p.scale = clamp(p.scale + direction * 0.05f, BUTTON_SCALE_MIN, BUTTON_SCALE_MAX);
+                computeZones();
+                postInvalidate();
+            }
             return;
         }
         ButtonLayout layout = editButtonLayouts[editSelectedGroup];
@@ -1213,6 +1287,12 @@ try {
             layout.scale = clamp(t.scale, BUTTON_SCALE_MIN, BUTTON_SCALE_MAX);
             layout.hidden = i != GROUP_SCREEN && t.hidden;
         }
+        savedPads.clear();
+        if (ControlSchemes.BASE_CONSOLE.equals(activeScheme.base)) {
+            savedPads.addAll(ControlSchemes.copyPads(activeScheme.padsFor("land".equals(orientation))));
+        }
+        padMode = true;
+        rebuildPadKeys();
         buttonLayoutGameId = gameId;
         buttonLayoutOrientation = orientation;
         buttonLayoutsLoaded = true;
@@ -1221,6 +1301,9 @@ try {
     /** Makes the next layout pass re-read the scheme (after a new choice or edit). */
     public void invalidateControlScheme() {
         buttonLayoutsLoaded = false;
+        // Landscape controls decide the orientation, so recheck it.
+        cachedLandscape = null;
+        cachedOrientation = null;
         computeZones();
         postInvalidate();
     }
@@ -1266,6 +1349,24 @@ try {
             target[i].dy = layout.dy;
             target[i].scale = layout.scale;
             target[i].hidden = layout.hidden;
+        }
+        List<ControlSchemes.PadButton> pads = scheme.padsFor(landscape);
+        pads.clear();
+        pads.addAll(ControlSchemes.copyPads(editPads));
+        savedPads.clear();
+        savedPads.addAll(ControlSchemes.copyPads(editPads));
+        if (editOtherLayouts != null) {
+            // The orientation edited earlier in this session of the editor.
+            ControlSchemes.Transform[] other = scheme.forOrientation(!landscape);
+            for (int i = 0; i < GROUP_COUNT; i++) {
+                other[i].dx = editOtherLayouts[i].dx;
+                other[i].dy = editOtherLayouts[i].dy;
+                other[i].scale = editOtherLayouts[i].scale;
+                other[i].hidden = editOtherLayouts[i].hidden;
+            }
+            List<ControlSchemes.PadButton> otherPads = scheme.padsFor(!landscape);
+            otherPads.clear();
+            otherPads.addAll(ControlSchemes.copyPads(editOtherPads));
         }
         ControlSchemes.save(context, scheme);
         activeScheme = scheme;
@@ -1442,8 +1543,7 @@ try {
         float trackHeight = Math.max(3f, icon * 0.075f);
         editResizeTrack.set(editResizePanel.left + trackInset, trackY,
                 editResizePanel.right - trackInset, trackY + trackHeight);
-        ButtonLayout layout = activeButtonLayout(editSelectedGroup);
-        float scale = layout == null ? 1f : clamp(layout.scale, BUTTON_SCALE_MIN, BUTTON_SCALE_MAX);
+        float scale = selectedEditScale();
         float knobRadius = Math.max(5f, icon * 0.12f);
         float knobX = editResizeTrack.left
                 + (scale - BUTTON_SCALE_MIN) / (BUTTON_SCALE_MAX - BUTTON_SCALE_MIN)
@@ -1452,12 +1552,292 @@ try {
                 knobX + knobRadius, editResizeTrack.centerY() + knobRadius);
     }
 
+    // ---- gamepad buttons ----
+
+    private List<ControlSchemes.PadButton> currentPads() {
+        return buttonEditMode ? editPads : savedPads;
+    }
+
+    private ControlSchemes.PadButton padForGroup(int group) {
+        List<ControlSchemes.PadButton> pads = currentPads();
+        int index = group - PAD_GROUP_BASE;
+        return index >= 0 && index < pads.size() ? pads.get(index) : null;
+    }
+
+    private float selectedEditScale() {
+        ControlSchemes.PadButton p = padForGroup(editSelectedGroup);
+        if (p != null) {
+            return clamp(p.scale, BUTTON_SCALE_MIN, BUTTON_SCALE_MAX);
+        }
+        ButtonLayout layout = activeButtonLayout(editSelectedGroup);
+        return layout == null ? 1f : clamp(layout.scale, BUTTON_SCALE_MIN, BUTTON_SCALE_MAX);
+    }
+
+    /** True when the scheme has gamepad buttons other than the switch. */
+    private static boolean hasPlayPads(List<ControlSchemes.PadButton> pads) {
+        for (ControlSchemes.PadButton p : pads) {
+            if (!ControlSchemes.PAD_KEY_SWITCH.equals(p.key)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Recreates the keys of the gamepad buttons from the current list. */
+    private void rebuildPadKeys() {
+        keys.removeIf(def -> def.id >= CTRL_PAD_BASE);
+        keysById.keySet().removeIf(id -> id >= CTRL_PAD_BASE);
+        activeControls.removeIf(id -> id >= CTRL_PAD_BASE);
+        List<ControlSchemes.PadButton> pads = currentPads();
+        for (int i = 0; i < pads.size(); i++) {
+            addKey(CTRL_PAD_BASE + i, padLabel(pads.get(i).key), -1, false);
+        }
+    }
+
+    /**
+     * Places the gamepad buttons. While they show, the number keys and the soft-key row step
+     * aside (the D-pad stays); the switch button is always there to bring the keypad back.
+     */
+    private void placePadButtons() {
+        float viewWidth = logicalViewWidth();
+        float viewHeight = logicalViewHeight();
+        List<ControlSchemes.PadButton> pads = currentPads();
+        dpadCentreOff = false;
+        if (viewWidth <= 0f || viewHeight <= 0f || (pads.isEmpty() && !buttonEditMode)) {
+            return;
+        }
+        boolean showPads = buttonEditMode ? editPadView : padMode;
+        dpadCentreOff = buttonEditMode ? editPadView : padMode && hasPlayPads(pads);
+        float baseSize = Math.min(viewWidth, viewHeight) * PAD_BASE_SIZE;
+        for (int i = 0; i < pads.size(); i++) {
+            KeyDef def = keysById.get(CTRL_PAD_BASE + i);
+            if (def == null) {
+                continue;
+            }
+            ControlSchemes.PadButton p = pads.get(i);
+            if (!showPads && !ControlSchemes.PAD_KEY_SWITCH.equals(p.key)) {
+                def.rect.setEmpty();
+                continue;
+            }
+            float size = baseSize * clamp(p.scale, BUTTON_SCALE_MIN, BUTTON_SCALE_MAX);
+            float half = size / 2f;
+            float cx = clamp(p.x * viewWidth, half, Math.max(half, viewWidth - half));
+            float cy = clamp(p.y * viewHeight, half, Math.max(half, viewHeight - half));
+            def.rect.set(cx - half, cy - half, cx + half, cy + half);
+        }
+        if (buttonEditMode ? editPadView : padMode && hasPlayPads(pads)) {
+            for (KeyDef def : keys) {
+                int group = groupForControl(def.id);
+                if (group == GROUP_DIAL || group == GROUP_SOFT) {
+                    def.rect.setEmpty();
+                }
+            }
+            groupBounds[GROUP_DIAL].setEmpty();
+            groupBounds[GROUP_SOFT].setEmpty();
+        }
+    }
+
+    /** Gamepad buttons belong to console-based schemes. */
+    private boolean padsAllowed() {
+        return activeScheme != null && ControlSchemes.BASE_CONSOLE.equals(activeScheme.base);
+    }
+
+    /** Switches the editor between placing the gamepad buttons and placing the keypad. */
+    private void setEditPadView(boolean padView) {
+        editPadView = padView;
+        editSelectedGroup = -1;
+        editPressGroup = -1;
+        editSliderDragging = false;
+        computeZones();
+        postInvalidate();
+    }
+
+    private void togglePadMode() {
+        padMode = !padMode;
+        computeZones();
+        postInvalidate();
+    }
+
+    /** The control a gamepad button stands for; other controls pass through. */
+    private int resolvePadControl(int control) {
+        if (control < CTRL_PAD_BASE) {
+            return control;
+        }
+        List<ControlSchemes.PadButton> pads = currentPads();
+        int index = control - CTRL_PAD_BASE;
+        return index < pads.size() ? padKeyControl(pads.get(index).key) : CTRL_NONE;
+    }
+
+    /** Keys a gamepad button can send, in the order the editor offers them. */
+    private static final String[] PAD_KEYS = {
+            "select", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "star", "pound",
+            "soft1", "soft2", "menu", "clear", "up", "down", "left", "right",
+            ControlSchemes.PAD_KEY_SWITCH,
+    };
+
+    private static int padKeyControl(String key) {
+        switch (key) {
+            case "select": return CTRL_SELECT;
+            case "soft1": return CTRL_SOFT1;
+            case "soft2": return CTRL_SOFT2;
+            case "menu": return CTRL_MENU;
+            case "clear": return CTRL_CLEAR;
+            case "up": return CTRL_UP;
+            case "down": return CTRL_DOWN;
+            case "left": return CTRL_LEFT;
+            case "right": return CTRL_RIGHT;
+            case "star": return CTRL_DIAL_BASE + 9;
+            case "pound": return CTRL_DIAL_BASE + 11;
+            case "0": return CTRL_DIAL_BASE + 10;
+            case ControlSchemes.PAD_KEY_SWITCH: return CTRL_PAD_SWITCH;
+            default:
+                if (key.length() == 1 && key.charAt(0) >= '1' && key.charAt(0) <= '9') {
+                    return CTRL_DIAL_BASE + (key.charAt(0) - '1');
+                }
+                return CTRL_NONE;
+        }
+    }
+
+    private static String padLabel(String key) {
+        switch (key) {
+            case "select": return "\u25CF";
+            case "soft1": return "SOFT1";
+            case "soft2": return "SOFT2";
+            case "menu": return "MENU";
+            case "clear": return "CLEAR";
+            case "up": return "\u25B2";
+            case "down": return "\u25BC";
+            case "left": return "\u25C0";
+            case "right": return "\u25B6";
+            case "star": return "*";
+            case "pound": return "#";
+            case ControlSchemes.PAD_KEY_SWITCH: return "\u21C4";
+            default: return key;
+        }
+    }
+
+    private void showAddPadDialog() {
+        if (!(getContext() instanceof android.app.Activity)) {
+            return;
+        }
+        String[] labels = new String[PAD_KEYS.length];
+        for (int i = 0; i < PAD_KEYS.length; i++) {
+            String key = PAD_KEYS[i];
+            labels[i] = ControlSchemes.PAD_KEY_SWITCH.equals(key)
+                    ? getContext().getString(R.string.pad_key_switch)
+                    : "select".equals(key)
+                    ? padLabel(key) + "  " + getContext().getString(R.string.pad_key_select)
+                    : padLabel(key);
+        }
+        new SettingsUi((android.app.Activity) getContext()).choose(
+                getContext().getString(R.string.pad_add_title), labels, -1,
+                which -> addEditPad(PAD_KEYS[which]));
+    }
+
+    /** Adds a gamepad button in the middle of the view; the first one also brings a switch. */
+    private void addEditPad(String key) {
+        boolean hasSwitch = false;
+        for (ControlSchemes.PadButton p : editPads) {
+            hasSwitch |= ControlSchemes.PAD_KEY_SWITCH.equals(p.key);
+        }
+        if (!hasSwitch && !ControlSchemes.PAD_KEY_SWITCH.equals(key)) {
+            // The first button brings the switch and, since the D-pad then has no centre,
+            // a separate Select button.
+            editPads.add(new ControlSchemes.PadButton(ControlSchemes.PAD_KEY_SWITCH, 0.5f, 0.1f, 0.6f));
+            if (!"select".equals(key)) {
+                editPads.add(new ControlSchemes.PadButton("select", 0.62f, 0.3f, 0.85f));
+            }
+        }
+        editPads.add(new ControlSchemes.PadButton(key, 0.5f, 0.5f, 1f));
+        editPadView = true;
+        rebuildPadKeys();
+        editTool = EDIT_TOOL_MOVE;
+        editFocusedTool = EDIT_TOOL_MOVE;
+        editSelectedGroup = PAD_GROUP_BASE + editPads.size() - 1;
+        computeZones();
+        postInvalidate();
+    }
+
+    /** Removes a gamepad button; the switch goes too once no other button is left. */
+    private void removeEditPad(int index) {
+        if (index < 0 || index >= editPads.size()) {
+            return;
+        }
+        editPads.remove(index);
+        if (!hasPlayPads(editPads)) {
+            editPads.removeIf(p -> ControlSchemes.PAD_KEY_SWITCH.equals(p.key));
+        }
+        editSelectedGroup = -1;
+        editPressGroup = -1;
+        rebuildPadKeys();
+        computeZones();
+        postInvalidate();
+    }
+
+    /** A gamepad button: a round key with the label of the key it sends. */
+    private void drawPadButton(Canvas canvas, KeyDef def, int alpha) {
+        RectF rect = def.rect;
+        if (rect.width() <= 0f || rect.height() <= 0f) {
+            return;
+        }
+        boolean pressed = activeControls.contains(def.id);
+        boolean isSwitch = resolvePadControl(def.id) == CTRL_PAD_SWITCH;
+        setPaintColorAndAlpha(keyFillPaint, pressed ? 0xCC707070 : 0x99303030, alpha);
+        setPaintColorAndAlpha(keyStrokePaint, 0xCCFFFFFF, alpha);
+        canvas.drawOval(rect, keyFillPaint);
+        canvas.drawOval(rect, keyStrokePaint);
+        String text = isSwitch && !buttonEditMode ? (padMode ? "123" : "\u25CE") : def.label;
+        setPaintColorAndAlpha(keyTextPaint, 0xFFFFFFFF, alpha);
+        keyTextPaint.setTextSize(rect.height() * (text.length() > 2 ? 0.26f : 0.42f));
+        canvas.drawText(text, rect.centerX(),
+                rect.centerY() + keyTextPaint.getTextSize() * 0.34f, keyTextPaint);
+    }
+
+    /**
+     * Shows the editor in the other orientation, so both layouts of the scheme can be set up
+     * without turning the phone. The edits of the orientation left are kept for OK.
+     */
+    private void toggleEditPreviewOrientation() {
+        boolean wasLandscape = "land".equals(buttonLayoutOrientation != null
+                ? buttonLayoutOrientation : currentLayoutOrientation());
+        ButtonLayout[] stashLayouts = new ButtonLayout[GROUP_COUNT];
+        for (int i = 0; i < GROUP_COUNT; i++) {
+            stashLayouts[i] = new ButtonLayout();
+            stashLayouts[i].copyFrom(editButtonLayouts[i]);
+        }
+        List<ControlSchemes.PadButton> stashPads = ControlSchemes.copyPads(editPads);
+        ButtonLayout[] restoreLayouts = editOtherLayouts;
+        List<ControlSchemes.PadButton> restorePads = editOtherPads;
+
+        editPreviewLandscape = !wasLandscape;
+        cachedLandscape = null;
+        rotationAngle = computeRotationAngle();
+        rotated = rotationAngle == 90 || rotationAngle == -90;
+        ensureButtonLayoutsLoaded();
+        for (int i = 0; i < GROUP_COUNT; i++) {
+            editButtonLayouts[i].copyFrom(restoreLayouts != null ? restoreLayouts[i]
+                    : savedButtonLayouts[i]);
+        }
+        editPads.clear();
+        editPads.addAll(restorePads != null ? restorePads : ControlSchemes.copyPads(savedPads));
+        editOtherLayouts = stashLayouts;
+        editOtherPads = stashPads;
+        editPadView = editPadView && hasPlayPads(editPads);
+        editSelectedGroup = -1;
+        editPressGroup = -1;
+        editSliderDragging = false;
+        rebuildPadKeys();
+        computeZones();
+        postInvalidate();
+    }
+
     private void computeZones() {
         if (logicalViewWidth() > 0f && logicalViewHeight() > 0f) {
             ensureButtonLayoutsLoaded();
         }
         computeBaseZones();
         applyButtonLayouts();
+        placePadButtons();
         updateEditGeometry();
         if (gameRect.width() > 0f && gameRect.height() > 0f) {
             // Let the software OpenGLES rasterizer match its internal 3D buffer to the
@@ -1944,6 +2324,8 @@ try {
             String override = prefs.getString(gameId + "_" + DisplayActivity.KEY_ORIENTATION, DisplayActivity.INHERIT);
             if (!override.equals(DisplayActivity.INHERIT)) {
                 orientation = override;
+            } else if (ControlSchemes.landscapeControls(context, gameId)) {
+                orientation = DisplayActivity.ORIENTATION_LANDSCAPE;
             } else {
                 orientation = prefs.getString(DisplayActivity.KEY_ORIENTATION, DisplayActivity.ORIENTATION_PORTRAIT);
             }
@@ -1954,6 +2336,10 @@ try {
     }
 
     private int computeRotationAngle() {
+        if (buttonEditMode && editPreviewLandscape != null) {
+            return rotationFor(editPreviewLandscape ? DisplayActivity.ORIENTATION_LANDSCAPE
+                    : DisplayActivity.ORIENTATION_PORTRAIT, getHeight() >= getWidth());
+        }
         String gameId = EntryActivity.gameId;
         String orientation;
         if (gameId != null && !gameId.isEmpty()) {
@@ -1962,6 +2348,9 @@ try {
                 String override = prefs.getString(gameId + "_" + DisplayActivity.KEY_ORIENTATION, DisplayActivity.INHERIT);
                 if (!override.equals(DisplayActivity.INHERIT)) {
                     cachedOrientation = override;
+                } else if (ControlSchemes.landscapeControls(getContext(), gameId)) {
+                    // Landscape controls: drawn sideways when the window itself stays upright.
+                    cachedOrientation = DisplayActivity.ORIENTATION_LANDSCAPE;
                 } else {
                     cachedOrientation = prefs.getString(DisplayActivity.KEY_ORIENTATION, DisplayActivity.ORIENTATION_PORTRAIT);
                 }
@@ -2314,6 +2703,10 @@ try {
         boolean dpadShown = false;
         int dpadAlpha = 255;
         for (KeyDef def : keys) {
+            if (def.id >= CTRL_PAD_BASE) {
+                drawPadButton(canvas, def, buttonEditMode ? 255 : buttonAlpha);
+                continue;
+            }
             int group = groupForControl(def.id);
             boolean hidden = group >= 0 && activeButtonLayout(group) != null
                     && activeButtonLayout(group).hidden;
@@ -2326,6 +2719,9 @@ try {
                 continue;
             }
             int alpha = buttonEditMode ? (hidden ? 92 : 255) : buttonAlpha;
+            if (def.id == CTRL_SELECT && dpadCentreOff && !keitai) {
+                continue;
+            }
             if (keitai && isDpadControl(def.id)) {
                 // The Keitai D-pad is one round key, drawn once below.
                 dpadShown = true;
@@ -2396,7 +2792,8 @@ try {
             // A little see-through in landscape, where it may overlap the game.
             alpha = alpha * 204 / 255;
         }
-        keitaiKeys.drawDpad(canvas, cx, cy, radius, up, down, left, right, select, glass, alpha);
+        keitaiKeys.drawDpad(canvas, cx, cy, radius, up, down, left, right, select, !dpadCentreOff,
+                glass, alpha);
     }
 
     /**
@@ -2574,6 +2971,22 @@ try {
                 canvas.drawRoundRect(focus, radius * 1.4f, radius * 1.4f, editFocusPaint);
             }
         }
+        for (int i = 0; i < editPads.size(); i++) {
+            KeyDef def = keysById.get(CTRL_PAD_BASE + i);
+            if (def == null || def.rect.isEmpty()) {
+                continue;
+            }
+            RectF r = new RectF(def.rect);
+            r.inset(-margin, -margin);
+            boolean selected = editSelectedGroup == PAD_GROUP_BASE + i
+                    && (editTool == EDIT_TOOL_MOVE || editTool == EDIT_TOOL_RESIZE);
+            if (selected) {
+                canvas.drawOval(r, editSelectionFillPaint);
+            }
+            editHighlightPaint.setStrokeWidth(selected ? Math.max(6f, margin * 2.2f)
+                    : Math.max(4f, margin * 1.45f));
+            canvas.drawOval(r, editHighlightPaint);
+        }
         RectF screenBounds = groupBounds[GROUP_SCREEN];
         if (!screenBounds.isEmpty()) {
             float labelSize = Math.max(10f, Math.min(viewWidth, viewHeight) * 0.035f);
@@ -2636,6 +3049,8 @@ try {
             if (icon != null) {
                 float inset = r.width() * 0.19f;
                 icon.setTint(selected || focused ? 0xFF1A1A1A : pal.text);
+                boolean unavailable = (i == EDIT_TOOL_ADD || i == EDIT_TOOL_VIEW) && !padsAllowed();
+                icon.setAlpha(unavailable ? 90 : 255);
                 icon.setBounds(Math.round(r.left + inset), Math.round(r.top + inset),
                         Math.round(r.right - inset), Math.round(r.bottom - inset));
                 icon.draw(canvas);
@@ -2658,6 +3073,10 @@ try {
             case EDIT_TOOL_MOVE: return getContext().getString(R.string.edit_buttons_move);
             case EDIT_TOOL_RESIZE: return getContext().getString(R.string.edit_buttons_resize);
             case EDIT_TOOL_HIDE: return getContext().getString(R.string.edit_buttons_hide);
+            case EDIT_TOOL_ADD: return getContext().getString(R.string.edit_buttons_add);
+            case EDIT_TOOL_VIEW: return getContext().getString(editPadView
+                    ? R.string.edit_buttons_view_pad : R.string.edit_buttons_view_keypad);
+            case EDIT_TOOL_ROTATE: return getContext().getString(R.string.edit_buttons_rotate);
             case EDIT_TOOL_RESET: return getContext().getString(R.string.edit_buttons_reset);
             case EDIT_TOOL_OK: return getContext().getString(R.string.edit_buttons_ok);
             case EDIT_TOOL_CANCEL: return getContext().getString(R.string.edit_buttons_cancel);
@@ -2666,8 +3085,7 @@ try {
     }
 
     private void drawEditResizeSlider(Canvas canvas) {
-        ButtonLayout layout = activeButtonLayout(editSelectedGroup);
-        if (layout == null) {
+        if (activeButtonLayout(editSelectedGroup) == null && padForGroup(editSelectedGroup) == null) {
             return;
         }
         float radius = Math.max(5f, editIconSize * 0.12f);
@@ -2681,7 +3099,7 @@ try {
         float labelSize = Math.max(7f, editIconSize * 0.20f);
         editLabelPaint.setTextSize(labelSize);
         String label = getContext().getString(R.string.edit_buttons_scale,
-                Math.round(clamp(layout.scale, BUTTON_SCALE_MIN, BUTTON_SCALE_MAX) * 100f));
+                Math.round(selectedEditScale() * 100f));
         float baseline = editResizePanel.top + Math.max(3f, editIconSize * 0.08f) + labelSize;
         canvas.drawText(label, editResizePanel.centerX(), baseline, editLabelPaint);
         float trackRadius = editResizeTrack.height() / 2f;
@@ -2807,6 +3225,12 @@ try {
     }
 
     private int hitTest(float x, float y) {
+        // Gamepad buttons are placed freely, so they win over keys they overlap.
+        for (KeyDef def : keys) {
+            if (def.id >= CTRL_PAD_BASE && def.rect.contains(x, y)) {
+                return def.id;
+            }
+        }
         boolean dpadHidden = false;
         ButtonLayout dpadLayout = activeButtonLayout(GROUP_DPAD);
         if (dpadLayout != null && dpadLayout.hidden) {
@@ -2815,7 +3239,7 @@ try {
         if (!dpadHidden && (!dpadVisible && isLandscapeOrientation())) {
             // skip dpad keys
         } else if (!dpadHidden) {
-            if (selectKey.rect.contains(x, y)) return CTRL_SELECT;
+            if (!dpadCentreOff && selectKey.rect.contains(x, y)) return CTRL_SELECT;
             int dpad = dpadHitTest(x, y);
             if (dpad != CTRL_NONE) return dpad;
         }
@@ -2826,6 +3250,9 @@ try {
                 continue;
             }
             if (!dpadVisible && isLandscapeOrientation() && (def.id == CTRL_UP || def.id == CTRL_DOWN || def.id == CTRL_LEFT || def.id == CTRL_RIGHT || def.id == CTRL_SELECT)) {
+                continue;
+            }
+            if (def.id == CTRL_SELECT && dpadCentreOff) {
                 continue;
             }
             if (def.rect.contains(x, y)) return def.id;
@@ -2847,7 +3274,26 @@ try {
         return new int[]{cx, cy};
     }
 
+    /**
+     * With landscape controls on, the phone is held sideways, as in the yoko (horizontal) open
+     * style: the real keypad turns a quarter to the left with it, so its UP key points left.
+     * Landscape games are written for that, so the on-screen D-pad sends the turned keys.
+     */
+    private boolean rotatesDpad() {
+        return ControlSchemes.landscapeControls(getContext(), EntryActivity.gameId)
+                && isLandscapeOrientation();
+    }
+
     private int controlToKeyCode(int control) {
+        if (rotatesDpad()) {
+            switch (control) {
+                case CTRL_LEFT: return Display.KEY_UP;
+                case CTRL_RIGHT: return Display.KEY_DOWN;
+                case CTRL_UP: return Display.KEY_RIGHT;
+                case CTRL_DOWN: return Display.KEY_LEFT;
+                default: break;
+            }
+        }
         switch (control) {
             case CTRL_UP: return Display.KEY_UP;
             case CTRL_DOWN: return Display.KEY_DOWN;
@@ -3034,6 +3480,27 @@ try {
             return true;
         }
         ButtonHaptics.tick(getContext());
+        if (group >= PAD_GROUP_BASE) {
+            if (editTool == EDIT_TOOL_HIDE) {
+                // A gamepad button is removed rather than hidden.
+                removeEditPad(group - PAD_GROUP_BASE);
+                return true;
+            }
+            if (editTool == EDIT_TOOL_MOVE || editTool == EDIT_TOOL_RESIZE) {
+                ControlSchemes.PadButton p = editPads.get(group - PAD_GROUP_BASE);
+                editPressGroup = group;
+                editPressWasSelected = editSelectedGroup == group;
+                editSelectedGroup = group;
+                editPressStartX = x;
+                editPressStartY = y;
+                editDragStartPadX = p.x;
+                editDragStartPadY = p.y;
+                editPressMoved = false;
+                editSliderDragging = false;
+                postInvalidate();
+            }
+            return true;
+        }
         editFocusedGroup = group;
         if (editTool == EDIT_TOOL_HIDE) {
             editFocusArea = EDIT_FOCUS_GROUP;
@@ -3091,6 +3558,14 @@ try {
 
     private int hitEditGroup(float x, float y) {
         float pad = Math.max(4f, editIconSize * 0.10f);
+        for (int i = editPads.size() - 1; i >= 0; i--) {
+            KeyDef def = keysById.get(CTRL_PAD_BASE + i);
+            if (def != null && !def.rect.isEmpty() && x >= def.rect.left - pad
+                    && x <= def.rect.right + pad && y >= def.rect.top - pad
+                    && y <= def.rect.bottom + pad) {
+                return PAD_GROUP_BASE + i;
+            }
+        }
         for (int group = 0; group < GROUP_COUNT; group++) {
             ButtonLayout layout = editButtonLayouts[group];
             if (layout.hidden && editTool != EDIT_TOOL_HIDE) {
@@ -3115,6 +3590,25 @@ try {
             postInvalidate();
             return;
         }
+        if (tool == EDIT_TOOL_ADD || tool == EDIT_TOOL_VIEW) {
+            editFocusedTool = tool;
+            editFocusArea = EDIT_FOCUS_TOOLBAR;
+            if (!padsAllowed()) {
+                android.widget.Toast.makeText(getContext(), R.string.pad_console_only,
+                        android.widget.Toast.LENGTH_LONG).show();
+            } else if (tool == EDIT_TOOL_ADD) {
+                showAddPadDialog();
+            } else {
+                setEditPadView(!editPadView);
+            }
+            return;
+        }
+        if (tool == EDIT_TOOL_ROTATE) {
+            editFocusedTool = tool;
+            editFocusArea = EDIT_FOCUS_TOOLBAR;
+            toggleEditPreviewOrientation();
+            return;
+        }
         if (tool == EDIT_TOOL_OK) {
             finishButtonEditFromOverlay(true);
             return;
@@ -3133,7 +3627,7 @@ try {
         }
         if (tool == EDIT_TOOL_MOVE || tool == EDIT_TOOL_RESIZE || tool == EDIT_TOOL_HIDE) {
             editFocusArea = EDIT_FOCUS_GROUP;
-            if (tool != EDIT_TOOL_HIDE && editSelectedGroup >= 0) {
+            if (tool != EDIT_TOOL_HIDE && editSelectedGroup >= 0 && editSelectedGroup < GROUP_COUNT) {
                 editFocusedGroup = editSelectedGroup;
             } else if (editFocusedGroup < 0 || editFocusedGroup >= GROUP_COUNT
                     || groupBounds[editFocusedGroup].isEmpty()) {
@@ -3169,6 +3663,19 @@ try {
         float viewWidth = logicalViewWidth();
         float viewHeight = logicalViewHeight();
         if (viewWidth <= 0f || viewHeight <= 0f) {
+            return;
+        }
+        if (editPressGroup >= PAD_GROUP_BASE) {
+            ControlSchemes.PadButton p = padForGroup(editPressGroup);
+            if (p != null) {
+                float step = editGridStep();
+                float px = Math.round((editDragStartPadX * viewWidth + dxPx) / step) * step;
+                float py = Math.round((editDragStartPadY * viewHeight + dyPx) / step) * step;
+                p.x = clamp(px / viewWidth, 0f, 1f);
+                p.y = clamp(py / viewHeight, 0f, 1f);
+                computeZones();
+                postInvalidate();
+            }
             return;
         }
         ButtonLayout layout = editButtonLayouts[editPressGroup];
@@ -3233,6 +3740,15 @@ try {
         }
         float fraction = (x - editResizeTrack.left) / editResizeTrack.width();
         fraction = clamp(fraction, 0f, 1f);
+        if (editSelectedGroup >= PAD_GROUP_BASE) {
+            ControlSchemes.PadButton p = padForGroup(editSelectedGroup);
+            if (p != null) {
+                p.scale = BUTTON_SCALE_MIN + fraction * (BUTTON_SCALE_MAX - BUTTON_SCALE_MIN);
+                computeZones();
+                postInvalidate();
+            }
+            return;
+        }
         ButtonLayout layout = editButtonLayouts[editSelectedGroup];
         layout.scale = BUTTON_SCALE_MIN + fraction * (BUTTON_SCALE_MAX - BUTTON_SCALE_MIN);
         limitScreenScale(editSelectedGroup, layout);
@@ -3283,8 +3799,13 @@ try {
         postInvalidate();
     }
 
-    private void pressBaseControl(int control) {
-        activeControls.add(control);
+    private void pressBaseControl(int padOrControl) {
+        activeControls.add(padOrControl);
+        int control = resolvePadControl(padOrControl);
+        if (control == CTRL_PAD_SWITCH) {
+            togglePadMode();
+            return;
+        }
         if (input == null) {
             return;
         }
@@ -3299,9 +3820,10 @@ try {
         }
     }
 
-    private void releaseBaseControl(int control) {
-        activeControls.remove(control);
-        if (input == null) {
+    private void releaseBaseControl(int padOrControl) {
+        activeControls.remove(padOrControl);
+        int control = resolvePadControl(padOrControl);
+        if (input == null || control == CTRL_PAD_SWITCH) {
             return;
         }
         int keyCode = controlToKeyCode(control);
@@ -3343,8 +3865,9 @@ try {
     }
 
     private void releasePointers() {
-        for (int control : new ArrayList<>(activeControls)) {
-            if (input != null) {
+        for (int padOrControl : new ArrayList<>(activeControls)) {
+            int control = resolvePadControl(padOrControl);
+            if (input != null && control != CTRL_PAD_SWITCH) {
                 int keyCode = controlToKeyCode(control);
                     if (keyCode >= 0) {
                         if (control == CTRL_SOFT1 || control == CTRL_SOFT2) {
@@ -3474,6 +3997,9 @@ try {
     }
 
     private boolean isLandscapeOrientation() {
+        if (buttonEditMode && editPreviewLandscape != null) {
+            return editPreviewLandscape;
+        }
         Boolean cached = cachedLandscape;
         if (cached != null) {
             return cached;
@@ -3483,6 +4009,11 @@ try {
         String orientation;
         if (gameId != null && !gameId.isEmpty()) {
             String override = prefs.getString(gameId + "_" + DisplayActivity.KEY_ORIENTATION, DisplayActivity.INHERIT);
+            if (override.equals(DisplayActivity.INHERIT) && ControlSchemes.landscapeControls(getContext(), gameId)) {
+                // Landscape controls turn the phone sideways (see HomeActivity.applyDisplayOrientation).
+                cachedLandscape = true;
+                return true;
+            }
             orientation = override.equals(DisplayActivity.INHERIT) ? prefs.getString(DisplayActivity.KEY_ORIENTATION, DisplayActivity.ORIENTATION_PORTRAIT) : override;
         } else {
             orientation = prefs.getString(DisplayActivity.KEY_ORIENTATION, DisplayActivity.ORIENTATION_PORTRAIT);

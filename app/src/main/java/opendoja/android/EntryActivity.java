@@ -312,6 +312,7 @@ private static volatile Thread gameThread;
         new SettingsUi(this).choose(getString(R.string.control_scheme), labels, selected, which -> {
             ControlSchemes.setForGame(this, gameId, which == 0 ? null : list.get(which - 1).id);
             surfaceView.invalidateControlScheme();
+            HomeActivity.applyDisplayOrientation(this, gameId);
         });
     }
 
@@ -332,6 +333,12 @@ private static volatile Thread gameThread;
             surfaceView.setKeypadVisible(!hide);
             persistHideKeypad(hide);
         });
+        ui.sheetSwitch(sheet, getString(R.string.landscape_controls),
+                ControlSchemes.landscapeControls(this, gameId), on -> {
+                    ControlSchemes.setLandscapeControls(this, gameId, on);
+                    surfaceView.invalidateControlScheme();
+                    HomeActivity.applyDisplayOrientation(this, gameId);
+                });
         ui.sheetRow(sheet, getString(R.string.edit_buttons), null, SettingsUi.TEXT, () -> {
             if (gameMenu != null) gameMenu.dismiss();
             startButtonEditing();
