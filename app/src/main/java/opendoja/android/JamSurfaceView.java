@@ -332,6 +332,20 @@ public class JamSurfaceView extends View {
             new RectF(), new RectF(), new RectF(), new RectF(), new RectF(), new RectF(), new RectF(),
             new RectF(), new RectF(), new RectF(),
     };
+    /**
+     * Where the user dragged the editor's tool bar, per orientation (0 portrait, 1 landscape),
+     * as an offset from its place at the top centre. Kept while the app runs.
+     */
+    private static final float[] toolbarOffsetX = new float[2];
+    private static final float[] toolbarOffsetY = new float[2];
+    /** A press on the tool bar: the tool under it, and whether it became a drag of the bar. */
+    private int editToolbarPressTool = -1;
+    private boolean editToolbarPressed;
+    private boolean editToolbarDragging;
+    private float editToolbarPressX;
+    private float editToolbarPressY;
+    private float editToolbarStartOffsetX;
+    private float editToolbarStartOffsetY;
     /** Opacity being edited, in percent, and whether it still follows the Settings value. */
     private int editOpacity = 100;
     private boolean editOpacityFollows = true;
@@ -1554,6 +1568,17 @@ try {
         float pad = Math.max(3f, icon * 0.08f);
         editToolbarPanel.set(startX - pad, top - pad,
                 startX + total + pad, top + icon + labelSize * 1.55f + pad);
+        int side = viewWidth >= viewHeight ? 1 : 0;
+        float shiftX = clamp(toolbarOffsetX[side], -editToolbarPanel.left,
+                viewWidth - editToolbarPanel.right);
+        float shiftY = clamp(toolbarOffsetY[side], -editToolbarPanel.top,
+                Math.max(0f, viewHeight - editToolbarPanel.bottom));
+        toolbarOffsetX[side] = shiftX;
+        toolbarOffsetY[side] = shiftY;
+        editToolbarPanel.offset(shiftX, shiftY);
+        for (int i = 0; i < EDIT_TOOL_COUNT; i++) {
+            editToolbarRects[i].offset(shiftX, shiftY);
+        }
 
         float sliderTop = editToolbarPanel.bottom + Math.max(3f, icon * 0.12f);
         float sliderWidth = Math.min(viewWidth * 0.62f, icon * 4.8f);
@@ -1563,6 +1588,10 @@ try {
         float half = sliderWidth / 2f;
         sliderCenter = clamp(sliderCenter, half + 4f, viewWidth - half - 4f);
         float sliderHeight = labelSize * 1.55f + Math.max(10f, icon * 0.22f) + pad * 2f;
+        if (sliderTop + sliderHeight > viewHeight) {
+            // The bar was moved to the bottom: the slider goes above it.
+            sliderTop = editToolbarPanel.top - Math.max(3f, icon * 0.12f) - sliderHeight;
+        }
         editResizePanel.set(sliderCenter - half, sliderTop,
                 sliderCenter + half, sliderTop + sliderHeight);
         float trackInset = Math.max(8f, pad * 1.6f);
@@ -3003,7 +3032,8 @@ try {
                         : Math.max(4f, margin * 1.45f));
                 canvas.drawRoundRect(r, radius, radius, editHighlightPaint);
             }
-            if (editFocusArea != EDIT_FOCUS_TOOLBAR && editFocusedGroup == group) {
+            if (editFocusArea != EDIT_FOCUS_TOOLBAR && editFocusedGroup == group
+                    && editTool != EDIT_TOOL_OPACITY) {
                 RectF focus = new RectF(groupBounds[group]);
                 float focusInset = margin * (selected ? 3.2f : 2.6f);
                 focus.inset(-focusInset, -focusInset);
@@ -3042,7 +3072,12 @@ try {
                 canvas.drawLine(0f, viewHeight / 2f, viewWidth, viewHeight / 2f, editHighlightPaint);
             }
         }
+        // See-through while not in use, so the bar hides less of the layout below it.
+        int toolbarLayer = canvas.saveLayerAlpha(editToolbarPanel.left - 2f,
+                editToolbarPanel.top - 2f, editToolbarPanel.right + 2f,
+                editToolbarPanel.bottom + 2f, editToolbarPressed ? 255 : 175);
         drawEditToolbar(canvas);
+        canvas.restoreToCount(toolbarLayer);
         if (editSliderVisible()) {
             drawEditResizeSlider(canvas);
         }
@@ -3457,7 +3492,9 @@ try {
                 }
                 float x = touchX(event, index);
                 float y = touchY(event, index);
-                if (editSliderDragging) {
+                if (editToolbarPressed) {
+                    dragEditToolbar(x, y);
+                } else if (editSliderDragging) {
                     updateEditResizeFromX(x);
                 } else if (editTool == EDIT_TOOL_MOVE && editPressGroup >= 0) {
                     updateEditDrag(x, y);
@@ -3483,6 +3520,8 @@ try {
             }
             case MotionEvent.ACTION_CANCEL:
                 editPointerId = -1;
+                editToolbarPressed = false;
+                editToolbarDragging = false;
                 editPressGroup = -1;
                 editPressMoved = false;
                 editSliderDragging = false;
@@ -3503,12 +3542,17 @@ try {
     }
 
     private boolean editTouchDown(float x, float y) {
-        int tool = hitEditToolbar(x, y);
-        if (tool >= 0) {
-            ButtonHaptics.tick(getContext());
-            editFocusedTool = tool;
-            editFocusArea = EDIT_FOCUS_TOOLBAR;
-            handleEditToolbar(tool);
+        if (editToolbarPanel.contains(x, y)) {
+            // A tap picks the tool when the finger lifts; dragging moves the whole bar.
+            editToolbarPressTool = hitEditToolbar(x, y);
+            editToolbarPressed = true;
+            editToolbarDragging = false;
+            editToolbarPressX = x;
+            editToolbarPressY = y;
+            int side = logicalViewWidth() >= logicalViewHeight() ? 1 : 0;
+            editToolbarStartOffsetX = toolbarOffsetX[side];
+            editToolbarStartOffsetY = toolbarOffsetY[side];
+            postInvalidate();
             return true;
         }
         if (editSliderVisible() && editResizePanel.contains(x, y)) {
@@ -3580,7 +3624,38 @@ try {
         return true;
     }
 
+    private void dragEditToolbar(float x, float y) {
+        float dx = x - editToolbarPressX;
+        float dy = y - editToolbarPressY;
+        if (!editToolbarDragging) {
+            float slop = Math.max(8f, getResources().getDisplayMetrics().density * 8f);
+            if (Math.hypot(dx, dy) < slop) {
+                return;
+            }
+            editToolbarDragging = true;
+        }
+        int side = logicalViewWidth() >= logicalViewHeight() ? 1 : 0;
+        toolbarOffsetX[side] = editToolbarStartOffsetX + dx;
+        toolbarOffsetY[side] = editToolbarStartOffsetY + dy;
+        updateEditGeometry();
+        postInvalidate();
+    }
+
     private void editTouchUp(float x, float y) {
+        if (editToolbarPressed) {
+            editToolbarPressed = false;
+            int tool = editToolbarPressTool;
+            editToolbarPressTool = -1;
+            if (!editToolbarDragging && tool >= 0 && editToolbarRects[tool].contains(x, y)) {
+                ButtonHaptics.tick(getContext());
+                editFocusedTool = tool;
+                editFocusArea = EDIT_FOCUS_TOOLBAR;
+                handleEditToolbar(tool);
+            }
+            editToolbarDragging = false;
+            postInvalidate();
+            return;
+        }
         if (editSliderDragging) {
             editSliderDragging = false;
             editPressGroup = -1;

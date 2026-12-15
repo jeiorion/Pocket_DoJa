@@ -1,6 +1,6 @@
 <resources>
-    <string name="app_name">Pocket DoJa</string>
-    <string name="title_pocket_doja">Pocket DoJa</string>
+    <string name="app_name">Pocket DoJa TARO</string>
+    <string name="title_pocket_doja">Pocket DoJa TARO</string>
     <string name="no_installed_games">沒有已安裝的遊戲\n請使用右上角選單匯入 .JAM</string>
     <string name="search">搜尋</string>
     <string name="about_body">Pocket DoJa 是一個基於 OpenDoJa 的 Android 模擬器專案，致力於探索與保存經典 NTT DoCoMo i-mode Java 遊戲的體驗。</string>

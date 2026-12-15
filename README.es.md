@@ -1,6 +1,6 @@
 [English](README.md) | **Español**
 
-# Pocket DoJa — fork no oficial de jeiorion
+# Pocket DoJa TARO — fork no oficial de jeiorion
 
 > **Esta no es la Pocket DoJa oficial.** Es un fork independiente y no oficial de
 > [Pocket DoJa](https://github.com/shibesan-dev/Pocket_DoJa), el emulador de i-appli para Android
@@ -166,7 +166,8 @@ suyo.
   "Fully-Working i-Appli": https://keitaiarchive.org/
 
 Los temas, el arte y la marca originales de Pocket DoJa pertenecen a su desarrollador. "Pocket
-DoJa" es el nombre del proyecto original; este fork lo conserva solo para indicar en qué se basa.
+DoJa" es el nombre del proyecto original; este fork, Pocket DoJa TARO, lo conserva en su nombre
+solo para indicar en qué se basa.
 
 ## Descargo de responsabilidad
 

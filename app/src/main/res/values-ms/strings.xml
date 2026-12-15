@@ -1,6 +1,6 @@
 <resources>
-    <string name="app_name">Pocket DoJa</string>
-    <string name="title_pocket_doja">Pocket DoJa</string>
+    <string name="app_name">Pocket DoJa TARO</string>
+    <string name="title_pocket_doja">Pocket DoJa TARO</string>
     <string name="no_installed_games">Tiada permainan dipasang\nGuna menu kanan atas untuk import .JAM</string>
     <string name="search">Cari</string>
     <string name="about_body">Pocket DoJa ialah projek emulator berasaskan Android yang berdasarkan OpenDoJa, khusus untuk meneroka dan memelihara pengalaman permainan Java i-mode NTT DoCoMo klasik.</string>
