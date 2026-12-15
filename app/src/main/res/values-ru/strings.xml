@@ -268,6 +268,8 @@
     <string name="button_opacity_value">Непрозрачность кнопок: %1$d%%</string>
     <string name="edit_buttons_move">Переместить</string>
     <string name="edit_buttons_resize">Размер</string>
+    <string name="edit_buttons_opacity">Непрозрачность</string>
+    <string name="edit_buttons_opacity_value">Непрозрачность %1$d%%</string>
     <string name="edit_buttons_hide">Скрыть</string>
     <string name="edit_buttons_add">Добавить</string>
     <string name="edit_buttons_view_pad">Геймпад</string>

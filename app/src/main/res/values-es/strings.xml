@@ -267,7 +267,9 @@ Mantén pulsado un juego y elige Añadir a favoritos.</string>
     <string name="dpad_auto_hide">Ocultar el D-pad en horizontal si no se usa</string>
     <string name="button_opacity_value">Opacidad de los botones: %1$d%%</string>
     <string name="edit_buttons_move">Mover</string>
-    <string name="edit_buttons_resize">Redimensionar</string>
+    <string name="edit_buttons_resize">Tamaño</string>
+    <string name="edit_buttons_opacity">Opacidad</string>
+    <string name="edit_buttons_opacity_value">Opacidad %1$d%%</string>
     <string name="edit_buttons_hide">Ocultar</string>
     <string name="edit_buttons_add">Añadir</string>
     <string name="edit_buttons_view_pad">Mando</string>

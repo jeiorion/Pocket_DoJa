@@ -268,6 +268,8 @@ Przytrzymaj grę i wybierz Dodaj do ulubionych.</string>
     <string name="button_opacity_value">Krycie przycisków: %1$d%%</string>
     <string name="edit_buttons_move">Przenieś</string>
     <string name="edit_buttons_resize">Zmień rozmiar</string>
+    <string name="edit_buttons_opacity">Krycie</string>
+    <string name="edit_buttons_opacity_value">Krycie %1$d%%</string>
     <string name="edit_buttons_hide">Ukryj</string>
     <string name="edit_buttons_add">Dodaj</string>
     <string name="edit_buttons_view_pad">Pad</string>

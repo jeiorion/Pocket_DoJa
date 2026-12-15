@@ -278,6 +278,8 @@ Long-press a game and choose Add to favorites.</string>
     <string name="button_opacity_value">Button opacity: %1$d%%</string>
     <string name="edit_buttons_move">Move</string>
     <string name="edit_buttons_resize">Resize</string>
+    <string name="edit_buttons_opacity">Opacity</string>
+    <string name="edit_buttons_opacity_value">Opacity %1$d%%</string>
     <string name="edit_buttons_hide">Hide</string>
     <string name="edit_buttons_add">Add</string>
     <string name="edit_buttons_view_pad">Gamepad</string>

@@ -103,6 +103,9 @@ final class ControlSchemes {
         final List<PadButton> portraitPads = new ArrayList<>();
         final List<PadButton> landscapePads = new ArrayList<>();
 
+        /** Button opacity in percent for this scheme; -1 follows the setting in Settings. */
+        int opacity = -1;
+
         Scheme(String id, String name, String base, boolean builtIn) {
             this.id = id;
             this.name = name;
@@ -238,6 +241,7 @@ final class ControlSchemes {
             scheme.portrait[i] = source.portrait[i].copy();
             scheme.landscape[i] = source.landscape[i].copy();
         }
+        scheme.opacity = source.opacity;
         scheme.portraitPads.addAll(copyPads(source.portraitPads));
         scheme.landscapePads.addAll(copyPads(source.landscapePads));
         custom.add(scheme);
@@ -314,6 +318,7 @@ final class ControlSchemes {
                         base, false);
                 readTransforms(o.optJSONArray("portrait"), scheme.portrait);
                 readTransforms(o.optJSONArray("landscape"), scheme.landscape);
+                scheme.opacity = o.optInt("opacity", -1);
                 readPads(o.optJSONArray("portraitPads"), scheme.portraitPads);
                 readPads(o.optJSONArray("landscapePads"), scheme.landscapePads);
                 list.add(scheme);
@@ -377,6 +382,7 @@ final class ControlSchemes {
                 o.put("base", s.base);
                 o.put("portrait", writeTransforms(s.portrait));
                 o.put("landscape", writeTransforms(s.landscape));
+                o.put("opacity", s.opacity);
                 o.put("portraitPads", writePads(s.portraitPads));
                 o.put("landscapePads", writePads(s.landscapePads));
                 array.put(o);

@@ -268,6 +268,8 @@ Pindutin nang matagal ang isang laro at piliin ang Idagdag sa mga paborito.</str
     <string name="button_opacity_value">Opacity ng button: %1$d%%</string>
     <string name="edit_buttons_move">Ilipat</string>
     <string name="edit_buttons_resize">I-resize</string>
+    <string name="edit_buttons_opacity">Opacity</string>
+    <string name="edit_buttons_opacity_value">Opacity %1$d%%</string>
     <string name="edit_buttons_hide">Itago</string>
     <string name="edit_buttons_add">Idagdag</string>
     <string name="edit_buttons_view_pad">Gamepad</string>

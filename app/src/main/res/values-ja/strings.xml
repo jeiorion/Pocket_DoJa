@@ -268,6 +268,8 @@
     <string name="button_opacity_value">ボタンの不透明度: %1$d%%</string>
     <string name="edit_buttons_move">移動</string>
     <string name="edit_buttons_resize">サイズ変更</string>
+    <string name="edit_buttons_opacity">不透明度</string>
+    <string name="edit_buttons_opacity_value">不透明度 %1$d%%</string>
     <string name="edit_buttons_hide">非表示</string>
     <string name="edit_buttons_add">追加</string>
     <string name="edit_buttons_view_pad">パッド</string>

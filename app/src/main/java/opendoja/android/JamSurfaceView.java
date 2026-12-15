@@ -80,20 +80,23 @@ public class JamSurfaceView extends View {
 
     private static final int EDIT_TOOL_MOVE = 0;
     private static final int EDIT_TOOL_RESIZE = 1;
-    private static final int EDIT_TOOL_HIDE = 2;
-    private static final int EDIT_TOOL_ADD = 3;
-    private static final int EDIT_TOOL_VIEW = 4;
-    private static final int EDIT_TOOL_ROTATE = 5;
-    private static final int EDIT_TOOL_RESET = 6;
-    private static final int EDIT_TOOL_OK = 7;
-    private static final int EDIT_TOOL_CANCEL = 8;
-    private static final int EDIT_TOOL_COUNT = 9;
+    private static final int EDIT_TOOL_OPACITY = 2;
+    private static final int EDIT_TOOL_HIDE = 3;
+    private static final int EDIT_TOOL_ADD = 4;
+    private static final int EDIT_TOOL_VIEW = 5;
+    private static final int EDIT_TOOL_ROTATE = 6;
+    private static final int EDIT_TOOL_RESET = 7;
+    private static final int EDIT_TOOL_OK = 8;
+    private static final int EDIT_TOOL_CANCEL = 9;
+    private static final int EDIT_TOOL_COUNT = 10;
+    private static final int OPACITY_MIN = 15;
     private static final int EDIT_FOCUS_TOOLBAR = 0;
     private static final int EDIT_FOCUS_GROUP = 1;
     private static final int EDIT_FOCUS_ADJUST = 2;
     private static final int[] EDIT_TOOL_ICONS = {
             R.drawable.ic_button_edit_move,
             R.drawable.ic_button_edit_resize,
+            R.drawable.ic_button_edit_opacity,
             R.drawable.ic_button_edit_hide,
             R.drawable.ic_button_edit_add,
             R.drawable.ic_button_edit_view,
@@ -327,8 +330,11 @@ public class JamSurfaceView extends View {
     private AppStyle.Palette editPalette;
     private final RectF[] editToolbarRects = {
             new RectF(), new RectF(), new RectF(), new RectF(), new RectF(), new RectF(), new RectF(),
-            new RectF(), new RectF(),
+            new RectF(), new RectF(), new RectF(),
     };
+    /** Opacity being edited, in percent, and whether it still follows the Settings value. */
+    private int editOpacity = 100;
+    private boolean editOpacityFollows = true;
     /** In the editor: true shows the gamepad buttons, false the keypad (each placed alone). */
     private boolean editPadView;
     /**
@@ -720,6 +726,9 @@ try {
         dpadVisible = true;
         lastDpadActivityMs = android.os.SystemClock.elapsedRealtime();
         buttonEditMode = true;
+        editOpacityFollows = activeScheme == null || activeScheme.opacity < 0;
+        editOpacity = editOpacityFollows ? Math.round(buttonAlpha / 2.55f)
+                : Math.round(clamp(activeScheme.opacity, OPACITY_MIN, 100));
         editPadView = hasPlayPads(editPads);
         rebuildPadKeys();
         editTool = EDIT_TOOL_MOVE;
@@ -843,6 +852,18 @@ try {
                 : keyCode == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : 0;
         int dy = keyCode == KeyEvent.KEYCODE_DPAD_UP ? -1
                 : keyCode == KeyEvent.KEYCODE_DPAD_DOWN ? 1 : 0;
+        if (editFocusArea == EDIT_FOCUS_ADJUST && editTool == EDIT_TOOL_OPACITY) {
+            if (dx != 0) {
+                editOpacity = Math.round(clamp(editOpacity + dx * 5, OPACITY_MIN, 100));
+                editOpacityFollows = false;
+                updateEditGeometry();
+            } else if (dy < 0) {
+                editFocusArea = EDIT_FOCUS_TOOLBAR;
+                editFocusedTool = editTool;
+            }
+            postInvalidate();
+            return;
+        }
         if (editFocusArea == EDIT_FOCUS_TOOLBAR) {
             if (dx != 0) {
                 editFocusedTool = Math.max(0, Math.min(EDIT_TOOL_COUNT - 1,
@@ -1350,6 +1371,7 @@ try {
             target[i].scale = layout.scale;
             target[i].hidden = layout.hidden;
         }
+        scheme.opacity = editOpacityFollows ? -1 : editOpacity;
         List<ControlSchemes.PadButton> pads = scheme.padsFor(landscape);
         pads.clear();
         pads.addAll(ControlSchemes.copyPads(editPads));
@@ -1381,6 +1403,8 @@ try {
         for (int i = 0; i < GROUP_COUNT; i++) {
             editButtonLayouts[i].reset();
         }
+        editOpacityFollows = true;
+        editOpacity = Math.round(buttonAlpha / 2.55f);
         editSelectedGroup = -1;
         editPressGroup = -1;
         editTool = EDIT_TOOL_MOVE;
@@ -1509,8 +1533,10 @@ try {
             return;
         }
         float min = Math.min(viewWidth, viewHeight);
-        float icon = Math.max(26f, Math.min(62f, min * 0.105f));
-        float gap = Math.max(3f, icon * 0.14f);
+        float density = getResources().getDisplayMetrics().density;
+        // Sized in dp, so the tools stay easy to hit and read on dense screens.
+        float icon = clamp(min * 0.12f, 40f * density, 52f * density);
+        float gap = Math.max(3f, icon * 0.12f);
         float total = icon * EDIT_TOOL_COUNT + gap * (EDIT_TOOL_COUNT - 1);
         float available = Math.max(120f, viewWidth - 8f);
         if (total > available) {
@@ -1524,14 +1550,15 @@ try {
             float left = startX + i * (icon + gap);
             editToolbarRects[i].set(left, top, left + icon, top + icon);
         }
-        float labelSize = Math.max(7f, icon * 0.20f);
+        float labelSize = Math.max(8.5f * density, icon * 0.21f);
         float pad = Math.max(3f, icon * 0.08f);
         editToolbarPanel.set(startX - pad, top - pad,
                 startX + total + pad, top + icon + labelSize * 1.55f + pad);
 
         float sliderTop = editToolbarPanel.bottom + Math.max(3f, icon * 0.12f);
         float sliderWidth = Math.min(viewWidth * 0.62f, icon * 4.8f);
-        RectF resizeRect = editToolbarRects[EDIT_TOOL_RESIZE];
+        RectF resizeRect = editToolbarRects[editTool == EDIT_TOOL_OPACITY
+                ? EDIT_TOOL_OPACITY : EDIT_TOOL_RESIZE];
         float sliderCenter = resizeRect.centerX();
         float half = sliderWidth / 2f;
         sliderCenter = clamp(sliderCenter, half + 4f, viewWidth - half - 4f);
@@ -1543,11 +1570,11 @@ try {
         float trackHeight = Math.max(3f, icon * 0.075f);
         editResizeTrack.set(editResizePanel.left + trackInset, trackY,
                 editResizePanel.right - trackInset, trackY + trackHeight);
-        float scale = selectedEditScale();
+        float fraction = editTool == EDIT_TOOL_OPACITY
+                ? (editOpacity - OPACITY_MIN) / (float) (100 - OPACITY_MIN)
+                : (selectedEditScale() - BUTTON_SCALE_MIN) / (BUTTON_SCALE_MAX - BUTTON_SCALE_MIN);
         float knobRadius = Math.max(5f, icon * 0.12f);
-        float knobX = editResizeTrack.left
-                + (scale - BUTTON_SCALE_MIN) / (BUTTON_SCALE_MAX - BUTTON_SCALE_MIN)
-                * editResizeTrack.width();
+        float knobX = editResizeTrack.left + fraction * editResizeTrack.width();
         editResizeKnob.set(knobX - knobRadius, editResizeTrack.centerY() - knobRadius,
                 knobX + knobRadius, editResizeTrack.centerY() + knobRadius);
     }
@@ -2704,7 +2731,7 @@ try {
         int dpadAlpha = 255;
         for (KeyDef def : keys) {
             if (def.id >= CTRL_PAD_BASE) {
-                drawPadButton(canvas, def, buttonEditMode ? 255 : buttonAlpha);
+                drawPadButton(canvas, def, buttonEditMode ? editPreviewAlpha() : playButtonAlpha());
                 continue;
             }
             int group = groupForControl(def.id);
@@ -2718,7 +2745,7 @@ try {
                     || def.id == CTRL_RIGHT || def.id == CTRL_SELECT)) {
                 continue;
             }
-            int alpha = buttonEditMode ? (hidden ? 92 : 255) : buttonAlpha;
+            int alpha = buttonEditMode ? (hidden ? 92 : editPreviewAlpha()) : playButtonAlpha();
             if (def.id == CTRL_SELECT && dpadCentreOff && !keitai) {
                 continue;
             }
@@ -2800,6 +2827,19 @@ try {
      * Reads the touch-control settings: D-pad diagonals, whether the landscape
      * D-pad hides after 10 s without use, and the opacity of the on-screen buttons.
      */
+    /** The opacity of the on-screen buttons: the scheme's own, or the one in Settings. */
+    private int playButtonAlpha() {
+        if (activeScheme != null && activeScheme.opacity >= 0) {
+            return Math.round(clamp(activeScheme.opacity, OPACITY_MIN, 100) * 2.55f);
+        }
+        return buttonAlpha;
+    }
+
+    /** The editor shows the buttons solid, except while the opacity is being chosen. */
+    private int editPreviewAlpha() {
+        return editTool == EDIT_TOOL_OPACITY ? Math.round(editOpacity * 2.55f) : 255;
+    }
+
     public void reloadTouchPreferences() {
         android.content.SharedPreferences prefs = getContext().getSharedPreferences(
                 DisplayActivity.PREFS_NAME, android.content.Context.MODE_PRIVATE);
@@ -3003,7 +3043,7 @@ try {
             }
         }
         drawEditToolbar(canvas);
-        if (editTool == EDIT_TOOL_RESIZE && editSelectedGroup >= 0) {
+        if (editSliderVisible()) {
             drawEditResizeSlider(canvas);
         }
     }
@@ -3072,6 +3112,7 @@ try {
         switch (tool) {
             case EDIT_TOOL_MOVE: return getContext().getString(R.string.edit_buttons_move);
             case EDIT_TOOL_RESIZE: return getContext().getString(R.string.edit_buttons_resize);
+            case EDIT_TOOL_OPACITY: return getContext().getString(R.string.edit_buttons_opacity);
             case EDIT_TOOL_HIDE: return getContext().getString(R.string.edit_buttons_hide);
             case EDIT_TOOL_ADD: return getContext().getString(R.string.edit_buttons_add);
             case EDIT_TOOL_VIEW: return getContext().getString(editPadView
@@ -3084,13 +3125,20 @@ try {
         }
     }
 
+    /** The slider shows for Opacity, and for Size once something is selected. */
+    private boolean editSliderVisible() {
+        return editTool == EDIT_TOOL_OPACITY
+                || (editTool == EDIT_TOOL_RESIZE && editSelectedGroup >= 0);
+    }
+
     private void drawEditResizeSlider(Canvas canvas) {
-        if (activeButtonLayout(editSelectedGroup) == null && padForGroup(editSelectedGroup) == null) {
+        if (editTool != EDIT_TOOL_OPACITY && activeButtonLayout(editSelectedGroup) == null
+                && padForGroup(editSelectedGroup) == null) {
             return;
         }
         float radius = Math.max(5f, editIconSize * 0.12f);
         canvas.drawRoundRect(editResizePanel, radius, radius, editToolbarBgPaint);
-        if (editFocusArea == EDIT_FOCUS_ADJUST && editTool == EDIT_TOOL_RESIZE) {
+        if (editFocusArea == EDIT_FOCUS_ADJUST && editSliderVisible()) {
             RectF focus = new RectF(editResizePanel);
             focus.inset(-Math.max(3f, editIconSize * 0.08f), -Math.max(3f, editIconSize * 0.08f));
             editFocusPaint.setStrokeWidth(Math.max(3f, editIconSize * 0.10f));
@@ -3098,7 +3146,9 @@ try {
         }
         float labelSize = Math.max(7f, editIconSize * 0.20f);
         editLabelPaint.setTextSize(labelSize);
-        String label = getContext().getString(R.string.edit_buttons_scale,
+        String label = editTool == EDIT_TOOL_OPACITY
+                ? getContext().getString(R.string.edit_buttons_opacity_value, editOpacity)
+                : getContext().getString(R.string.edit_buttons_scale,
                 Math.round(selectedEditScale() * 100f));
         float baseline = editResizePanel.top + Math.max(3f, editIconSize * 0.08f) + labelSize;
         canvas.drawText(label, editResizePanel.centerX(), baseline, editLabelPaint);
@@ -3461,11 +3511,12 @@ try {
             handleEditToolbar(tool);
             return true;
         }
-        if (editTool == EDIT_TOOL_RESIZE && editSelectedGroup >= 0
-                && editResizePanel.contains(x, y)) {
+        if (editSliderVisible() && editResizePanel.contains(x, y)) {
             ButtonHaptics.tick(getContext());
             editFocusArea = EDIT_FOCUS_ADJUST;
-            editFocusedGroup = editSelectedGroup;
+            if (editSelectedGroup >= 0 && editSelectedGroup < GROUP_COUNT) {
+                editFocusedGroup = editSelectedGroup;
+            }
             editSliderDragging = true;
             updateEditResizeFromX(x);
             return true;
@@ -3633,6 +3684,9 @@ try {
                     || groupBounds[editFocusedGroup].isEmpty()) {
                 editFocusedGroup = firstEditableGroup();
             }
+        } else if (tool == EDIT_TOOL_OPACITY) {
+            editFocusArea = EDIT_FOCUS_ADJUST;
+            updateEditGeometry();
         } else {
             editFocusArea = EDIT_FOCUS_TOOLBAR;
         }
@@ -3711,12 +3765,14 @@ try {
         } else {
             newDy = clamp(newDy, minDy, maxDy);
         }
+        boolean wasSnappedX = editScreenSnappedX;
+        boolean wasSnappedY = editScreenSnappedY;
         editScreenSnappedX = false;
         editScreenSnappedY = false;
         if (editPressGroup == GROUP_SCREEN) {
             // Pull the screen onto the centre lines when it comes close, so a
             // centred layout is easy to get back to.
-            float snap = editGridStep() * 1.5f;
+            float snap = screenSnapDistance();
             float centeredDx = (viewWidth - (scaledRight - scaledLeft)) / 2f - scaledLeft;
             float centeredDy = (viewHeight - (scaledBottom - scaledTop)) / 2f - scaledTop;
             if (Math.abs(newDx - centeredDx) <= snap) {
@@ -3727,6 +3783,9 @@ try {
                 newDy = centeredDy;
                 editScreenSnappedY = true;
             }
+            if ((editScreenSnappedX && !wasSnappedX) || (editScreenSnappedY && !wasSnappedY)) {
+                ButtonHaptics.tick(getContext());
+            }
         }
         layout.dx = newDx / viewWidth;
         layout.dy = newDy / viewHeight;
@@ -3735,11 +3794,21 @@ try {
     }
 
     private void updateEditResizeFromX(float x) {
-        if (editSelectedGroup < 0 || editResizeTrack.width() <= 0f) {
+        if (editResizeTrack.width() <= 0f) {
             return;
         }
         float fraction = (x - editResizeTrack.left) / editResizeTrack.width();
         fraction = clamp(fraction, 0f, 1f);
+        if (editTool == EDIT_TOOL_OPACITY) {
+            editOpacity = Math.round(OPACITY_MIN + fraction * (100 - OPACITY_MIN));
+            editOpacityFollows = false;
+            updateEditGeometry();
+            postInvalidate();
+            return;
+        }
+        if (editSelectedGroup < 0) {
+            return;
+        }
         if (editSelectedGroup >= PAD_GROUP_BASE) {
             ControlSchemes.PadButton p = padForGroup(editSelectedGroup);
             if (p != null) {
@@ -3752,8 +3821,51 @@ try {
         ButtonLayout layout = editButtonLayouts[editSelectedGroup];
         layout.scale = BUTTON_SCALE_MIN + fraction * (BUTTON_SCALE_MAX - BUTTON_SCALE_MIN);
         limitScreenScale(editSelectedGroup, layout);
+        snapScreenToCentre(editSelectedGroup, layout);
         computeZones();
         postInvalidate();
+    }
+
+    /** How close to the centre lines the screen has to come to be pulled onto them. */
+    private float screenSnapDistance() {
+        return editGridStep() * 3f;
+    }
+
+    /**
+     * While the screen is resized, keeps it on the centre lines when its middle is near them,
+     * so a centred screen stays centred at every size.
+     */
+    private void snapScreenToCentre(int group, ButtonLayout layout) {
+        if (group != GROUP_SCREEN) {
+            return;
+        }
+        RectF base = groupBaseBounds[GROUP_SCREEN];
+        float viewWidth = logicalViewWidth();
+        float viewHeight = logicalViewHeight();
+        if (base.isEmpty() || viewWidth <= 0f || viewHeight <= 0f) {
+            return;
+        }
+        float scale = effectiveScale(group, layout, base, viewWidth, viewHeight);
+        float halfW = base.width() * scale / 2f;
+        float halfH = base.height() * scale / 2f;
+        float centreX = base.centerX() + layout.dx * viewWidth;
+        float centreY = base.centerY() + layout.dy * viewHeight;
+        float snap = screenSnapDistance();
+        boolean wasX = editScreenSnappedX;
+        boolean wasY = editScreenSnappedY;
+        editScreenSnappedX = Math.abs(centreX - viewWidth / 2f) <= snap
+                && halfW * 2f <= viewWidth;
+        editScreenSnappedY = Math.abs(centreY - viewHeight / 2f) <= snap
+                && halfH * 2f <= viewHeight;
+        if (editScreenSnappedX) {
+            layout.dx = (viewWidth / 2f - base.centerX()) / viewWidth;
+        }
+        if (editScreenSnappedY) {
+            layout.dy = (viewHeight / 2f - base.centerY()) / viewHeight;
+        }
+        if ((editScreenSnappedX && !wasX) || (editScreenSnappedY && !wasY)) {
+            ButtonHaptics.tick(getContext());
+        }
     }
 
     /** Keeps a stored screen scale at the size that still fits, so the slider tells the truth. */
