@@ -11,11 +11,18 @@ import java.util.Map;
  * Defines the gesture-recognition function for roll gestures.
  */
 public final class RollReader extends GestureReader {
-    private static final long SAME_VALUE_THRESHOLD_NANOS = 100_000_000L;
+    /**
+     * Camera image pixels per degree the phone moves. A camera of the period showed about
+     * 50 to 60 degrees across 240 to 320 pixels.
+     */
+    static final float PIXELS_PER_DEGREE = 5f;
+    /** A camera of the period delivered about 15 images a second. */
+    private static final long FRAME_NANOS = 66_000_000L;
     private static final Map<Integer, RollReader> READERS = new HashMap<>();
 
     private final RollData rollData = new RollData();
-    private long lastSampleTimeNanos;
+    private long lastFrameNanos;
+    private double[] lastTotal = new double[2];
 
     private RollReader(int cameraId) {
         super(cameraId);
@@ -28,6 +35,10 @@ public final class RollReader extends GestureReader {
      * After that, a reference to the same object is always returned for the
      * same camera ID.
      *
+     * <p>The handsets measured the movement of the camera image. Here the movement comes
+     * from the phone's motion sensors: turning or tilting the phone to the right moves x
+     * up, and tilting its top edge away from the player moves y up.</p>
+     *
      * @param id the camera ID
      * @return the roll-reader object
      * @throws UnsupportedOperationException if the specified camera supports
@@ -36,11 +47,7 @@ public final class RollReader extends GestureReader {
      * @throws DeviceException if the camera device cannot be secured
      */
     public static RollReader getRollReader(int id) {
-        DoJaCameraSupport.validateCameraId(id);
-        if (!DoJaCameraSupport.isGestureSupported(id)) {
-            throw new UnsupportedOperationException(
-                    "Gesture recognition is not supported for camera " + id);
-        }
+        DoJaCameraSupport.validateGestureCameraId(id);
         synchronized (READERS) {
             return READERS.computeIfAbsent(id, RollReader::new);
         }
@@ -53,15 +60,16 @@ public final class RollReader extends GestureReader {
      *         state
      * @throws GestureException if the reference image cannot be reset
      */
-    public void recenter() {
+    public synchronized void recenter() {
         requireStarted();
-        lastSampleTimeNanos = 0L;
-        rollData.update(RollData.QUALITY_RELIABLE, 0.0f, 0.0f, 0.0f, 0.0f);
+        restart();
     }
 
     /**
      * Gets the {@link RollData} object that holds the latest roll-recognition
-     * result.
+     * result: the movement since the previous new image.
+     * Within one camera frame the previous result is returned again, marked
+     * {@link RollData#QUALITY_SAME_VALUE}.
      * The same object is always returned after its contents are updated.
      *
      * @return the roll-data object
@@ -69,26 +77,45 @@ public final class RollReader extends GestureReader {
      *         state
      * @throws GestureException if the recognition result cannot be acquired
      */
-    public RollData getRollData() {
+    public synchronized RollData getRollData() {
         requireStarted();
         long now = System.nanoTime();
-        int quality = lastSampleTimeNanos != 0L
-                && now - lastSampleTimeNanos < SAME_VALUE_THRESHOLD_NANOS
-                ? RollData.QUALITY_SAME_VALUE
-                : RollData.QUALITY_RELIABLE;
-        lastSampleTimeNanos = now;
-        rollData.update(quality, 0.0f, 0.0f, 0.0f, 0.0f);
+        if (lastFrameNanos != 0L && now - lastFrameNanos < FRAME_NANOS) {
+            rollData.update(RollData.QUALITY_SAME_VALUE,
+                    rollData.getImmediateMotion()[0], rollData.getImmediateMotion()[1],
+                    rollData.getAccumulatedMotion()[0], rollData.getAccumulatedMotion()[1]);
+            return rollData;
+        }
+        lastFrameNanos = now;
+        double[] total = motionTotal();
+        float dx = (float) ((total[0] - lastTotal[0]) * PIXELS_PER_DEGREE);
+        float dy = (float) ((total[1] - lastTotal[1]) * PIXELS_PER_DEGREE);
+        lastTotal = total;
+        rollData.update(RollData.QUALITY_RELIABLE, dx, dy, dx, dy);
         return rollData;
     }
 
     @Override
-    void onStart() {
-        lastSampleTimeNanos = 0L;
-        rollData.update(RollData.QUALITY_RELIABLE, 0.0f, 0.0f, 0.0f, 0.0f);
+    synchronized void onStart() {
+        restart();
     }
 
     @Override
-    void onStop() {
-        lastSampleTimeNanos = 0L;
+    synchronized void onStop() {
+        lastFrameNanos = 0L;
+    }
+
+    private void restart() {
+        lastFrameNanos = 0L;
+        lastTotal = motionTotal();
+        rollData.update(RollData.QUALITY_RELIABLE, 0.0f, 0.0f, 0.0f, 0.0f);
+    }
+
+    private static double[] motionTotal() {
+        try {
+            return opendoja.host.device.DoJaMotionSupport.motionTotal();
+        } catch (Throwable noAndroid) {
+            return new double[2];
+        }
     }
 }

@@ -131,6 +131,7 @@ private static volatile Thread gameThread;
         OpenDoJaLog.configure(OpenDoJaLog.Level.OFF);
         try {
             opendoja.host.device.DoJaVibrationSupport.initialize(getApplicationContext());
+            opendoja.host.device.DoJaMotionSupport.initialize(getApplicationContext());
         } catch (Throwable ignored) {
         }
         DoJaRuntime.setGlobalShutdownCallback(runtime -> {
@@ -559,6 +560,7 @@ private static volatile Thread gameThread;
         opendoja.host.OpenDoJaLog.info(EntryActivity.class, "exitGame called");
         try {
             opendoja.host.device.DoJaVibrationSupport.cancel();
+            opendoja.host.device.DoJaMotionSupport.release();
         } catch (Throwable ignored) {
         }
         HomeActivity.gameRunning = false;
@@ -714,6 +716,7 @@ private static volatile Thread gameThread;
         opendoja.host.OpenDoJaLog.info(EntryActivity.class, "stopGame called, thread=" + Thread.currentThread().getName() + " session=" + sessionId);
         try {
             opendoja.host.device.DoJaVibrationSupport.cancel();
+            opendoja.host.device.DoJaMotionSupport.release();
         } catch (Throwable ignored) {
         }
         if (gameStopped) {
@@ -945,6 +948,14 @@ private static volatile Thread gameThread;
         crashGuardInstalled = true;
         previousCrashHandler = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
+            if (isGameExitSignal(throwable)) {
+                // A title called terminate() (or drew after it) from a thread of its own: the
+                // runtime has already shut down and told the activity, and this Error only
+                // unwinds that thread. It is a normal exit, not a crash.
+                opendoja.host.OpenDoJaLog.info(EntryActivity.class,
+                        "game thread ended after exit: " + thread.getName());
+                return;
+            }
             if (doomedThreads.contains(thread) || (exiting && looksLikeGameThread(thread))) {
                 opendoja.host.OpenDoJaLog.warn(EntryActivity.class, "ignored game-thread crash after exit: " + thread,
                         throwable);
@@ -954,6 +965,19 @@ private static volatile Thread gameThread;
                 previousCrashHandler.uncaughtException(thread, throwable);
             }
         });
+    }
+
+    /** True when the error is, or wraps, the runtime's "game terminated" signal. */
+    static boolean isGameExitSignal(Throwable throwable) {
+        for (Throwable t = throwable; t != null; t = t.getCause()) {
+            if (t instanceof opendoja.host.GameTerminatedException) {
+                return true;
+            }
+            if (t.getCause() == t) {
+                break;
+            }
+        }
+        return false;
     }
 
     private static boolean looksLikeGameThread(Thread thread) {
@@ -1124,6 +1148,7 @@ private static volatile Thread gameThread;
         opendoja.host.OpenDoJaLog.info(EntryActivity.class, "suspendGame: hibernating session=" + sessionId);
         try {
             opendoja.host.device.DoJaVibrationSupport.pause();
+            opendoja.host.device.DoJaMotionSupport.pause();
         } catch (Throwable ignored) {
         }
         if (gameMenu != null && gameMenu.isShowing()) {
@@ -1151,6 +1176,7 @@ private static volatile Thread gameThread;
         opendoja.host.OpenDoJaLog.info(EntryActivity.class, "resumeGame: resuming session=" + sessionId);
         try {
             opendoja.host.device.DoJaVibrationSupport.resume();
+            opendoja.host.device.DoJaMotionSupport.resume();
         } catch (Throwable ignored) {
         }
         // Restart frozen audio and re-enable frame delivery first, then wake

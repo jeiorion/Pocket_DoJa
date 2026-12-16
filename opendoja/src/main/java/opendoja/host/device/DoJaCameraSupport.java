@@ -70,7 +70,21 @@ public final class DoJaCameraSupport {
      * @return {@code true} if gesture recognition is supported
      */
     public static boolean isGestureSupported(int id) {
-        return id == 0;
+        // Gestures come from the phone's motion sensors, so they work for the main and the
+        // sub camera alike, also where only one camera is emulated for pictures.
+        return id == 0 || id == 1;
+    }
+
+    /**
+     * Validates a camera identifier for gesture recognition: the main (0) or sub (1) camera.
+     *
+     * @param id the camera ID
+     * @throws IllegalArgumentException if the ID names no camera
+     */
+    public static void validateGestureCameraId(int id) {
+        if (!isGestureSupported(id)) {
+            throw new IllegalArgumentException("camera id out of range: " + id);
+        }
     }
 
     /**
@@ -199,10 +213,7 @@ public final class DoJaCameraSupport {
      *         running
      */
     public static void startGesture(GestureReader reader, int cameraId) {
-        validateCameraId(cameraId);
-        if (!isGestureSupported(cameraId)) {
-            throw new java.lang.UnsupportedOperationException("Gesture recognition is not supported for camera " + cameraId);
-        }
+        validateGestureCameraId(cameraId);
         synchronized (LOCK) {
             if (activeGesture != null) {
                 if (activeGesture.reader == reader) {

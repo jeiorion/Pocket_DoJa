@@ -47,7 +47,17 @@ final class _LocationSupport {
     }
 
     static boolean accelerationSupported() {
-        return opendoja.host.OpenDoJaLaunchArgs.getBoolean(opendoja.host.OpenDoJaLaunchArgs.ACCELERATION_SUPPORTED);
+        return phoneAccelerometer()
+                || opendoja.host.OpenDoJaLaunchArgs.getBoolean(opendoja.host.OpenDoJaLaunchArgs.ACCELERATION_SUPPORTED);
+    }
+
+    /** True when the phone has an accelerometer to read (never on the desktop host). */
+    static boolean phoneAccelerometer() {
+        try {
+            return opendoja.host.device.DoJaMotionSupport.hasAccelerometer();
+        } catch (Throwable noAndroid) {
+            return false;
+        }
     }
 
     static int[] availableLocationMethods() {
@@ -172,6 +182,13 @@ final class _LocationSupport {
     }
 
     static int[] accelerationSample() {
+        if (phoneAccelerometer()) {
+            try {
+                return opendoja.host.device.DoJaMotionSupport.accelerationSample();
+            } catch (Throwable noAndroid) {
+                // fall back to the configured reading
+            }
+        }
         return parseSixTuple(opendoja.host.OpenDoJaLaunchArgs.get(opendoja.host.OpenDoJaLaunchArgs.ACCELERATION_CURRENT));
     }
 

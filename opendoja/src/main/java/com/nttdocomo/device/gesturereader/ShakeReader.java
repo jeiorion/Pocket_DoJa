@@ -32,11 +32,7 @@ public final class ShakeReader extends GestureReader {
      * @throws DeviceException if the camera device cannot be secured
      */
     public static ShakeReader getShakeReader(int id) {
-        DoJaCameraSupport.validateCameraId(id);
-        if (!DoJaCameraSupport.isGestureSupported(id)) {
-            throw new UnsupportedOperationException(
-                    "Gesture recognition is not supported for camera " + id);
-        }
+        DoJaCameraSupport.validateGestureCameraId(id);
         synchronized (READERS) {
             return READERS.computeIfAbsent(id, ShakeReader::new);
         }
