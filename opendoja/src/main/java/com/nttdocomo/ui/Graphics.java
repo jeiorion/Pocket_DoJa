@@ -307,6 +307,18 @@ public class Graphics implements com.nttdocomo.ui.graphics3d.Graphics3D, com.ntt
     }
 
     @Override
+    public void glCopyTexImage2D(int target, int level, int internalformat, int x, int y,
+                                 int width, int height, int border) {
+        oglRenderer.glCopyTexImage2D(target, level, internalformat, x, y, width, height, border);
+    }
+
+    @Override
+    public void glCopyTexSubImage2D(int target, int level, int xoffset, int yoffset, int x, int y,
+                                    int width, int height) {
+        oglRenderer.glCopyTexSubImage2D(target, level, xoffset, yoffset, x, y, width, height);
+    }
+
+    @Override
     public void beginDrawing() {
         oglRenderer.beginDrawing();
     }
@@ -1018,11 +1030,17 @@ public class Graphics implements com.nttdocomo.ui.graphics3d.Graphics3D, com.ntt
                 originY + y - font.getAscent(),
                 Math.max(1, font.stringWidth(text)),
                 Math.max(1, font.getHeight()));
-        if (drawWithOptRenderMode(bounds, graphics -> font.drawString(graphics, text, originX + x, originY + y, color))) {
+        int textColor = toOpaqueRgb(color);
+        if (drawWithOptRenderMode(bounds, graphics -> font.drawString(graphics, text, originX + x, originY + y, textColor))) {
             return;
         }
         prepareSoftwareSurfaceMutation();
-        font.drawString(delegate, text, originX + x, originY + y, color);
+        Color savedColor = delegate.getColor();
+        try {
+            font.drawString(delegate, text, originX + x, originY + y, textColor);
+        } finally {
+            delegate.setColor(savedColor);
+        }
         flushSurfacePresentation();
     }
 
@@ -1127,9 +1145,12 @@ public class Graphics implements com.nttdocomo.ui.graphics3d.Graphics3D, com.ntt
             _BitmapFont.resetTextLineState();
         }
         if (surface.hasRepaintHook() && lockDepth == 1) {
-            setOrigin(0, 0);
+            // STAR keeps camera and image orientation across frame locks.
+            if (ApplicationProfile.current() != ApplicationProfile.STAR) {
+                setOrigin(0, 0);
+                setFlipMode(FLIP_NONE);
+            }
             clearClip();
-            setFlipMode(FLIP_NONE);
             resetCanvasFrameState();
         }
     }
@@ -1398,14 +1419,22 @@ public class Graphics implements com.nttdocomo.ui.graphics3d.Graphics3D, com.ntt
      */
     public void setRGBPixels(int x, int y, int width, int height, int[] pixels, int offset) {
         int length = checkedRgbPixelLength(pixels, offset, width, height);
+        int drawX = originX + x, drawY = originY + y;
+        Rectangle visible = new Rectangle(drawX, drawY, width, height)
+                .intersection(new Rectangle(0, 0, surface.width(), surface.height()));
+        Rectangle clip = delegate.getClipBounds();
+        if (clip != null) visible = visible.intersection(clip);
+        if (visible.isEmpty()) return;
+        int sourceOffset = (visible.y - drawY) * width + visible.x - drawX;
         prepareSoftwareSurfaceMutation();
         if (hasNonOpaqueRgbPixels(pixels, offset, length)) {
-            surface.image().setRGB(originX + x, originY + y, width, height,
-                    opaqueRgbPixels(pixels, offset, length), 0, width);
+            surface.image().setRGB(visible.x, visible.y, visible.width, visible.height,
+                    opaqueRgbPixels(pixels, offset, length), sourceOffset, width);
         } else {
-            surface.image().setRGB(originX + x, originY + y, width, height, pixels, offset, width);
+            surface.image().setRGB(visible.x, visible.y, visible.width, visible.height,
+                    pixels, offset + sourceOffset, width);
         }
-        flushSurfacePresentation();
+        flushSurfacePresentation(visible);
     }
 
     private static int checkedRgbPixelLength(int[] pixels, int offset, int width, int height) {
@@ -1489,7 +1518,7 @@ public class Graphics implements com.nttdocomo.ui.graphics3d.Graphics3D, com.ntt
 
     protected final void drawAffineImageValidated(Image image, AffineTransform localTransform, int sx, int sy, int width, int height) {
         ensureImageNotDisposed(image);
-        BufferedImage source = image.renderForDisplay();
+        BufferedImage source = snapshotAliasedImage(image.renderForDisplay());
         if (source == null) {
             return;
         }
@@ -1638,13 +1667,32 @@ public class Graphics implements com.nttdocomo.ui.graphics3d.Graphics3D, com.ntt
         return new Rectangle(left, top, Math.max(1, right - left), Math.max(1, bottom - top));
     }
 
+    private BufferedImage snapshotAliasedImage(BufferedImage source) {
+        if (source != null && source == surface.image()) {
+            // Drawing the surface onto itself: copy it first so overlapping
+            // source and destination rows are not overwritten mid-blit.
+            BufferedImage snapshot = new BufferedImage(source.getWidth(), source.getHeight(),
+                    BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g2 = snapshot.createGraphics();
+            try {
+                g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC, 1.0f));
+                g2.drawImage(source, 0, 0, null);
+            } finally {
+                g2.dispose();
+            }
+            return snapshot;
+        }
+        return source;
+    }
+
     private void drawSubImage(Image image, int dx, int dy, int sx, int sy, int sw, int sh, int dw, int dh) {
         ensureImageNotDisposed(image);
-        BufferedImage source = image == null ? null : image.renderForDisplay();
+        BufferedImage source = snapshotAliasedImage(image == null ? null : image.renderForDisplay());
         if (source == null || sw <= 0 || sh <= 0 || dw == 0 || dh == 0) {
             return;
         }
         frameDrewImage = true;
+        observeCanvasFrameBlit(source, dx, dy, sx, sy, sw, sh, dw, dh);
         int srcX1 = sx;
         int srcY1 = sy;
         int srcX2 = sx + sw;
@@ -1710,6 +1758,25 @@ public class Graphics implements com.nttdocomo.ui.graphics3d.Graphics3D, com.ntt
             return;
         }
         flushSurfacePresentation(visibleBounds);
+    }
+
+    private void observeCanvasFrameBlit(BufferedImage source, int dx, int dy,
+                                        int sx, int sy, int sw, int sh, int dw, int dh) {
+        if (!surface.hasRepaintHook() || ApplicationProfile.current() != ApplicationProfile.STAR
+                || originX + dx != 0 || originY + dy != 0 || sx != 0 || sy != 0
+                || sw != source.getWidth() || sh != source.getHeight()) return;
+        Rectangle clip = delegate.getClipBounds();
+        if (clip != null && (clip.x > 0 || clip.y > 0 || clip.x + clip.width < surface.width()
+                || clip.y + clip.height < surface.height())) return;
+        // A whole landscape back buffer rotated into a portrait handset surface is
+        // an application orientation signal. Sprite flips and offscreen draws are not.
+        if (surface.width() < surface.height() && dw == surface.height() && dh == surface.width()
+                && source.getWidth() == dw && source.getHeight() == dh) {
+            if (flipMode == FLIP_ROTATE_LEFT) surface.setPresentationRotation(OpenDoJaLaunchArgs.DISPLAY_ROTATION_RIGHT);
+            else if (flipMode == FLIP_ROTATE_RIGHT) surface.setPresentationRotation(OpenDoJaLaunchArgs.DISPLAY_ROTATION_LEFT);
+        } else if (flipMode == FLIP_NONE && dw == surface.width() && dh == surface.height()) {
+            surface.setPresentationRotation(OpenDoJaLaunchArgs.DISPLAY_ROTATION_NONE);
+        }
     }
 
     private boolean shouldImmediatelyPresentOutsideLockImage(Image image, Rectangle visibleBounds) {

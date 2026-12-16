@@ -5,6 +5,14 @@ package com.docomostar.ui;
  * titles call them as com.docomostar.ui.Image.createImage(...).
  */
 public abstract class Image extends com.nttdocomo.ui.Image {
+    /**
+     * Host integration: the DoJa image behind a Star image. In this runtime a
+     * Star image is a DoJa image, so this is the same object.
+     */
+    public static com.nttdocomo.ui.Image unwrap(Image image) {
+        return java.util.Objects.requireNonNull(image);
+    }
+
     public static Image createImage(int width, int height) {
         return (Image) com.nttdocomo.ui.Image.createImage(width, height);
     }

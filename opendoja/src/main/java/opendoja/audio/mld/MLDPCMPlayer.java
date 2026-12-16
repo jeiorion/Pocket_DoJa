@@ -2,6 +2,7 @@ package opendoja.audio.mld;
 
 import com.nttdocomo.ui.MediaManager;
 import opendoja.audio.mld.fuetrek.FueTrekSamplerProvider;
+import opendoja.audio.mld.fuetrek.FueTrekOutputMixer;
 import opendoja.audio.mld.ma3.MA3SamplerProvider;
 
 import opendoja.compat.sound.sampled.AudioFormat;
@@ -9,6 +10,7 @@ import opendoja.compat.sound.sampled.AudioSystem;
 import opendoja.compat.sound.sampled.SourceDataLine;
 import opendoja.host.OpenDoJaLog;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -413,6 +415,9 @@ private static final class SharedEngine {
                     for (PlaybackHandle handle : snapshot) {
                         handle.fail(exception, notifications);
                     }
+                } finally {
+                    // Discard each block even when the host has no audio line.
+                    Arrays.fill(mixBuffer, 0, mixedFrames * 2, 0.0f);
                 }
             }
 
@@ -503,6 +508,9 @@ private static final class SharedEngine {
         }
 
         private int encodePcm(int frames) {
+            if (SYNTH_PROFILE.synth == MLDSynth.FUETREK) {
+                return FueTrekOutputMixer.encodeExported(mixBuffer, 0, frames, pcmBuffer, 0);
+            }
             int output = 0;
             for (int i = 0; i < frames * 2; i++) {
                 float sample = Math.max(-1.0f, Math.min(1.0f, mixBuffer[i]));
@@ -511,7 +519,6 @@ private static final class SharedEngine {
                 int value = (int) (sample * 32767.0f + (sample >= 0.0f ? 0.5f : -0.5f));
                 pcmBuffer[output++] = (byte) (value & 0xFF);
                 pcmBuffer[output++] = (byte) ((value >>> 8) & 0xFF);
-                mixBuffer[i] = 0.0f;
             }
             return output;
         }
@@ -755,7 +762,7 @@ private static final class SharedEngine {
 
         int renderInto(float[] buffer, int frames, List<Runnable> notifications) {
             PlaybackSession session;
-            float gain;
+            int volume;
             long playbackToken;
             boolean stopProcessed = false;
             int result = 0;
@@ -796,11 +803,19 @@ private static final class SharedEngine {
                     return 0;
                 }
                 session = activeSession;
-                gain = volumeLevel / 100.0f;
+                volume = volumeLevel;
                 playbackToken = activePlaybackToken;
             }
 
             while (true) {
+                float gain;
+                if (SYNTH_PROFILE.synth == MLDSynth.FUETREK) {
+                    // Reapply after a loop/reset, which rebuilds sampler state.
+                    session.player.playbackEngine.setHostVolumeLevel(volume);
+                    gain = 1.0f;
+                } else {
+                    gain = volume / 100.0f;
+                }
                 int rendered = session.player.render(buffer, 0, frames, gain, gain, true, false);
                 currentTimeMillis = (int) Math.round(session.player.getTime() * 1000.0);
 

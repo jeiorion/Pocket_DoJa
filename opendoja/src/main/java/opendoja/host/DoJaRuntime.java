@@ -420,6 +420,11 @@ public final class DoJaRuntime {
         return current;
     }
 
+    /** Whether the running title is a DoJa or a STAR application. */
+    public ApplicationProfile applicationProfile() {
+        return config.applicationProfile();
+    }
+
     public static DoJaRuntime lastRuntime() {
         return lastRuntime;
     }

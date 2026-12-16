@@ -1,6 +1,6 @@
 package com.docomostar.media;
 
-public interface MediaSound extends com.nttdocomo.ui.MediaSound {
+public interface MediaSound extends com.nttdocomo.ui.MediaSound, MediaResource {
     /**
      * Star-typed bridge for the reusable-resource form of {@code use}.
      *

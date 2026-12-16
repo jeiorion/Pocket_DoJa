@@ -23,4 +23,11 @@ public class MediaException extends RuntimeException {
     public int getStatus() {
         return status;
     }
+
+    /** Host integration: a Star media failure carrying the DoJa UI status and cause. */
+    public static MediaException from(com.nttdocomo.ui.UIException failure) {
+        MediaException translated = new MediaException(failure.getStatus(), failure.getMessage());
+        translated.initCause(failure);
+        return translated;
+    }
 }

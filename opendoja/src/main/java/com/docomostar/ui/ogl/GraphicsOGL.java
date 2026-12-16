@@ -6,6 +6,14 @@ package com.docomostar.ui.ogl;
  * overloads below hand the work to the existing renderer.
  */
 public interface GraphicsOGL extends com.nttdocomo.ui.ogl.GraphicsOGL {
+    /**
+     * Host integration: the DoJa OpenGL view behind this Star view. Star views
+     * are DoJa views in this runtime, so this is the same object.
+     */
+    default com.nttdocomo.ui.ogl.GraphicsOGL hostGraphicsOGL() {
+        return this;
+    }
+
     default void glBufferData(int target, DirectBuffer data, int usage) {
         glBufferData(target, (com.nttdocomo.ui.ogl.DirectBuffer) data, usage);
     }

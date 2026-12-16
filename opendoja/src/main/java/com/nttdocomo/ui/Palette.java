@@ -77,6 +77,10 @@ public class Palette {
         version++;
     }
 
+    final long revision() {
+        return version;
+    }
+
     int getVersion() {
         return version;
     }

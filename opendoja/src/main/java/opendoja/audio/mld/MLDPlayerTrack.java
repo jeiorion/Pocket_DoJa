@@ -40,10 +40,17 @@ package opendoja.audio.mld;
  */
 public class MLDPlayerTrack
 {
+    public int getIndex() { return this.index; }
+
     /**
      * Starting cuepoint
      */
     int cuepoint;
+
+    /**
+     * Track has encountered its own cue-start event.
+     */
+    boolean cueStarted;
 
     /**
      * Track has no more events
@@ -59,16 +66,6 @@ public class MLDPlayerTrack
      * Runtime lane-to-channel assignment for the 4 local track lanes.
      */
     final int[] channelMap = new int[4];
-
-    /**
-     * Retrieve the zero-based index of this track within the sequence.
-     *
-     * @return The track index.
-     */
-    public int getIndex()
-    {
-        return this.index;
-    }
 
     /**
      * Event list

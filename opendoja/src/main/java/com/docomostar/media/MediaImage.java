@@ -1,6 +1,6 @@
 package com.docomostar.media;
 
-public interface MediaImage extends com.nttdocomo.ui.MediaImage {
+public interface MediaImage extends com.nttdocomo.ui.MediaImage, MediaResource {
     @Override
     com.docomostar.ui.Image getImage();
 

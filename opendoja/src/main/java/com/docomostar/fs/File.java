@@ -18,6 +18,11 @@ public class File {
 
     private final com.nttdocomo.fs.File delegate;
 
+    /** Host integration: the DoJa file this Star file delegates to. */
+    public com.nttdocomo.fs.File hostFile() {
+        return delegate;
+    }
+
     public File(com.nttdocomo.fs.File delegate) {
         this.delegate = delegate;
     }

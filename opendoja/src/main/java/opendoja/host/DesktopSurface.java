@@ -73,6 +73,10 @@ public final class DesktopSurface {
     private static final int OGL_MIN_RENDER_SIZE = 32;
     /** Below this visible size a downscaled target is not worth the softness. */
     private static final float OGL_DOWNSCALE_THRESHOLD = 0.85f;
+    private volatile String presentationRotation = OpenDoJaLaunchArgs.DISPLAY_ROTATION_NONE;
+
+    public String presentationRotation() { return presentationRotation; }
+    public void setPresentationRotation(String rotation) { presentationRotation = rotation; }
     public DesktopSurface(int width, int height) {
         this.image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
     }
@@ -122,6 +126,7 @@ public final class DesktopSurface {
         this.oglUpscaleTableHeight = 0;
         this.oglUpscaleTableRenderWidth = 0;
         this.oglUpscaleTableRenderHeight = 0;
+        this.presentationRotation = OpenDoJaLaunchArgs.DISPLAY_ROTATION_NONE;
     }
 
     public BufferedImage image() {
@@ -512,6 +517,16 @@ public final class DesktopSurface {
     public synchronized void endDepthFrame() {
         depthFrameActive = false;
         oglDepthFrameActive = false;
+    }
+
+    public synchronized void clearDepthBuffer(Rectangle region, float value) {
+        Rectangle bounds = new Rectangle(0, 0, width(), height());
+        Rectangle clipped = region == null ? bounds : region.intersection(bounds);
+        if (clipped.isEmpty()) return;
+        float[] depth = depthBufferForFrame();
+        for (int y = clipped.y; y < clipped.y + clipped.height; y++) {
+            Arrays.fill(depth, y * width() + clipped.x, y * width() + clipped.x + clipped.width, value);
+        }
     }
 
     public synchronized void markOpenGlesActivity() {

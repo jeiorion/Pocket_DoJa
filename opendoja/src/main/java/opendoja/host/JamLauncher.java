@@ -88,6 +88,7 @@ public final class JamLauncher {
         String sourceUrl = resolvePackageUrl(jamPath, properties.getProperty("PackageURL"));
         LaunchConfig.Builder builder = LaunchConfig.builder(applicationClass)
                 .title(properties.getProperty("AppName", applicationClass.getSimpleName()))
+                .jamPath(jamPath)
                 .sourceUrl(sourceUrl)
                 .scratchpadSizes(scratchpadSizes)
                 .launchType((launchType == null ? LaunchConfig.LaunchTypeOption.NORMAL : launchType).launchType)

@@ -87,6 +87,10 @@ public final class MediaManager {
      * @param image the DoJa image, or {@code null}
      * @return the Star image, or {@code null}
      */
+    public static MediaImage wrapImage(com.nttdocomo.ui.MediaImage image) {
+        return adaptImage(image);
+    }
+
     public static MediaImage adaptImage(com.nttdocomo.ui.MediaImage image) {
         if (image == null) {
             return null;
