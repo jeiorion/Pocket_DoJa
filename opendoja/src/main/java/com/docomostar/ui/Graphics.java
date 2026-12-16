@@ -7,7 +7,19 @@ package com.docomostar.ui;
 public abstract class Graphics extends com.nttdocomo.ui.Graphics
         implements com.docomostar.opt.ui.j3d.Graphics3D, com.docomostar.ui.ogl.GraphicsOGL,
         com.docomostar.opt.ui.ogl.GraphicsOGL2,
-        com.docomostar.ui.graphics3d.Graphics3D {
+        com.docomostar.ui.graphics3d.Graphics3D, com.docomostar.opt.ui.eruption.GraphicsEruption {
+    /** Opens an Eruption drawing block on this graphics context. */
+    @Override
+    public void beginEruption() {
+        opendoja.host.ogl.EruptionGraphicsContext.begin(this);
+    }
+
+    /** Closes the Eruption drawing block opened by {@link #beginEruption()}. */
+    @Override
+    public void endEruption() {
+        opendoja.host.ogl.EruptionGraphicsContext.end(this);
+    }
+
     protected Graphics() {
         super();
     }

@@ -185,6 +185,87 @@ public final void glClear(int mask) {
 public final void beginDrawing() {
     host.markOpenGlesActivity();
     ogl.beginDrawing();
+    syncStarFragments();
+}
+
+/**
+ * Blend and alpha-test settings of a STAR application. A STAR title may get a new Graphics
+ * object every frame (and draws to images through others), yet sets these once - Katamari
+ * enables blending and the alpha test only in its GL init. Each renderer copies the shared
+ * settings before drawing and publishes its own changes, so sprites keep their transparency.
+ */
+private static final class StarFragments {
+    boolean blend;
+    int blendSrc;
+    int blendDst;
+    boolean alphaTest;
+    int alphaFunc;
+    float alphaRef;
+    long revision;
+}
+
+private static final Map<Object, StarFragments> STAR_FRAGMENTS = new WeakHashMap<>();
+private long starFragmentRevision = -1L;
+
+private StarFragments starFragments() {
+    opendoja.host.DoJaRuntime runtime = opendoja.host.DoJaRuntime.current();
+    if (runtime == null || runtime.applicationProfile() != opendoja.host.ApplicationProfile.STAR) {
+        return null;
+    }
+    synchronized (STAR_FRAGMENTS) {
+        StarFragments fragments = STAR_FRAGMENTS.get(runtime);
+        if (fragments == null) {
+            fragments = new StarFragments();
+            copyFragmentsTo(fragments);
+            STAR_FRAGMENTS.put(runtime, fragments);
+            starFragmentRevision = fragments.revision;
+        }
+        return fragments;
+    }
+}
+
+private void copyFragmentsTo(StarFragments fragments) {
+    fragments.blend = ogl.blendCapEnabled;
+    fragments.blendSrc = ogl.blendSrcFactor;
+    fragments.blendDst = ogl.blendDstFactor;
+    fragments.alphaTest = ogl.alphaTestEnabled;
+    fragments.alphaFunc = ogl.alphaFunc;
+    fragments.alphaRef = ogl.alphaRef;
+}
+
+private void syncStarFragments() {
+    StarFragments fragments = starFragments();
+    if (fragments == null) {
+        return;
+    }
+    synchronized (STAR_FRAGMENTS) {
+        if (fragments.revision == starFragmentRevision) {
+            return;
+        }
+        ogl.blendCapEnabled = fragments.blend;
+        ogl.blendSrcFactor = fragments.blendSrc;
+        ogl.blendDstFactor = fragments.blendDst;
+        ogl.alphaTestEnabled = fragments.alphaTest;
+        ogl.alphaFunc = fragments.alphaFunc;
+        ogl.alphaRef = fragments.alphaRef;
+        starFragmentRevision = fragments.revision;
+    }
+}
+
+private void publishStarFragments() {
+    StarFragments fragments = starFragments();
+    if (fragments == null) {
+        return;
+    }
+    synchronized (STAR_FRAGMENTS) {
+        copyFragmentsTo(fragments);
+        fragments.revision++;
+        starFragmentRevision = fragments.revision;
+    }
+}
+
+private static boolean isFragmentCap(int cap) {
+    return cap == GraphicsOGL.GL_BLEND || cap == GraphicsOGL.GL_ALPHA_TEST;
 }
 
 public final void endDrawing() {
@@ -194,14 +275,26 @@ public final void endDrawing() {
 }
 
 public final void glEnable(int cap) {
+    if (isFragmentCap(cap)) {
+        syncStarFragments();
+    }
     ogl.enableCap(cap);
+    if (isFragmentCap(cap)) {
+        publishStarFragments();
+    }
     if (cap == GraphicsOGL.GL_COLOR_MATERIAL) {
         syncColorMaterial(unpackColor(ogl.color));
     }
 }
 
 public final void glDisable(int cap) {
+    if (isFragmentCap(cap)) {
+        syncStarFragments();
+    }
     ogl.disableCap(cap);
+    if (isFragmentCap(cap)) {
+        publishStarFragments();
+    }
 }
 
 public final void glEnableClientState(int array) {
@@ -331,8 +424,10 @@ public final void glTranslatef(float x, float y, float z) {
 }
 
 public final void glAlphaFunc(int func, float ref) {
+    syncStarFragments();
     ogl.alphaFunc = func;
     ogl.alphaRef = Math.max(0f, Math.min(1f, ref));
+    publishStarFragments();
 }
 
 public final void glDepthMask(boolean flag) {
@@ -348,8 +443,10 @@ public final void glBlendFunc(int sfactor, int dfactor) {
         ogl.lastError = GraphicsOGL.GL_INVALID_ENUM;
         return;
     }
+    syncStarFragments();
     ogl.blendSrcFactor = sfactor;
     ogl.blendDstFactor = dfactor;
+    publishStarFragments();
 }
 
 public final void glColor4f(float red, float green, float blue, float alpha) {
@@ -824,6 +921,85 @@ public final void glTexImage2D(int target, int level, int internalformat, int wi
     }
     if (!texture.loadUncompressed(width, height, format, type, pixels)) {
         ogl.lastError = GraphicsOGL.GL_INVALID_VALUE;
+    }
+}
+
+public final void glCopyTexImage2D(int target, int level, int internalformat, int x, int y,
+                                   int width, int height, int border) {
+    if (target != GraphicsOGL.GL_TEXTURE_2D) {
+        ogl.lastError = GraphicsOGL.GL_INVALID_ENUM;
+        return;
+    }
+    if (level != 0 || border != 0 || width <= 0 || height <= 0) {
+        ogl.lastError = GraphicsOGL.GL_INVALID_VALUE;
+        return;
+    }
+    OglTexture texture = ogl.targetTexture(target);
+    if (texture == null) {
+        ogl.lastError = GraphicsOGL.GL_INVALID_OPERATION;
+        return;
+    }
+    int[] copied = new int[width * height];
+    copyFramebufferInto(copied, width, 0, 0, x, y, width, height, internalformat);
+    texture.width = width;
+    texture.height = height;
+    texture.baseFormat = internalformat;
+    texture.pixels = copied;
+    texture.uploadRevision++;
+}
+
+public final void glCopyTexSubImage2D(int target, int level, int xoffset, int yoffset, int x, int y,
+                                      int width, int height) {
+    if (target != GraphicsOGL.GL_TEXTURE_2D) {
+        ogl.lastError = GraphicsOGL.GL_INVALID_ENUM;
+        return;
+    }
+    OglTexture texture = ogl.targetTexture(target);
+    if (texture == null || texture.pixels.length < texture.width * texture.height) {
+        ogl.lastError = GraphicsOGL.GL_INVALID_OPERATION;
+        return;
+    }
+    if (level != 0 || xoffset < 0 || yoffset < 0 || width < 0 || height < 0
+            || xoffset + width > texture.width || yoffset + height > texture.height) {
+        ogl.lastError = GraphicsOGL.GL_INVALID_VALUE;
+        return;
+    }
+    if (width == 0 || height == 0) {
+        return;
+    }
+    copyFramebufferInto(texture.pixels, texture.width, xoffset, yoffset, x, y, width, height, texture.baseFormat);
+    texture.uploadRevision++;
+}
+
+/**
+ * Copies a framebuffer rectangle (GL window coordinates, origin bottom-left) into texture
+ * texels; texel row 0 is the rectangle's bottom row, as in OpenGL ES. Pixels outside the
+ * surface are left unchanged.
+ */
+private void copyFramebufferInto(int[] texels, int texelStride, int xoffset, int yoffset,
+                                 int x, int y, int width, int height, int format) {
+    hardware.flushForReadback();
+    host.surface().flushOglFrameToBitmap();
+    opendoja.compat.awt.image.BufferedImage image = host.surface().image();
+    int surfaceWidth = image.getWidth();
+    int surfaceHeight = image.getHeight();
+    int left = Math.max(0, x);
+    int right = Math.min(surfaceWidth, x + width);
+    if (left >= right) {
+        return;
+    }
+    int[] row = new int[right - left];
+    boolean opaque = format == GraphicsOGL.GL_RGB || format == GraphicsOGL.GL_LUMINANCE;
+    for (int r = 0; r < height; r++) {
+        int sourceY = surfaceHeight - 1 - (y + r);
+        if (sourceY < 0 || sourceY >= surfaceHeight) {
+            continue;
+        }
+        image.getRGB(left, sourceY, row.length, 1, row, 0, row.length);
+        int base = (yoffset + r) * texelStride + xoffset + (left - x);
+        for (int c = 0; c < row.length; c++) {
+            texels[base + c] = opaque ? row[c] | 0xFF000000 : row[c];
+        }
     }
 }
 
@@ -1330,6 +1506,7 @@ private void drawOgl(int mode, int first, int count, OglIndexSource indexSource)
     // The vertex path checks lastError to detect bad array reads. An error left over from an
     // earlier call is sticky until the game calls glGetError, which many games never do, so set
     // it aside while drawing. GL keeps the first error, so a pending one wins afterwards.
+    syncStarFragments();
     int pendingError = ogl.lastError;
     ogl.lastError = GraphicsOGL.GL_NO_ERROR;
     try {

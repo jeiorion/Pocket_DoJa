@@ -118,4 +118,163 @@ public class StarCompatTest {
         assertEquals(2, new com.docomostar.device.BluetoothException(2).getStatus());
         assertTrue(new com.docomostar.ui.UIException() instanceof com.nttdocomo.ui.UIException);
     }
+
+    @Test
+    public void starTouchDeviceReadsTheSamePointer() {
+        // fpuzzle polls the Star TouchDevice for the touch position.
+        com.nttdocomo.opt.ui.PointingDevice.setPosition(12, 34);
+        com.docomostar.opt.ui.TouchDevice.setEnabled(true);
+        assertTrue(com.docomostar.opt.ui.TouchDevice.isEnabled());
+        assertEquals(com.nttdocomo.opt.ui.TouchDevice.getX(), com.docomostar.opt.ui.TouchDevice.getX());
+        assertEquals(com.nttdocomo.opt.ui.TouchDevice.getY(), com.docomostar.opt.ui.TouchDevice.getY());
+        if (com.docomostar.opt.ui.TouchDevice.isAvailable()) {
+            assertEquals(12, com.docomostar.opt.ui.TouchDevice.getX());
+            assertEquals(34, com.docomostar.opt.ui.TouchDevice.getY());
+        }
+        com.docomostar.opt.ui.TouchDevice.setEnabled(false);
+        assertEquals(-1, com.docomostar.opt.ui.TouchDevice.getX());
+    }
+
+    @Test
+    public void starPointingDeviceSharesTheDojaState() {
+        com.docomostar.opt.ui.PointingDevice.setEnabled(true);
+        assertTrue(com.nttdocomo.opt.ui.PointingDevice.isEnabled());
+        com.docomostar.opt.ui.PointingDevice.setMode(com.docomostar.opt.ui.PointingDevice.MODE_MOUSE);
+        assertEquals(com.nttdocomo.opt.ui.PointingDevice.MODE_MOUSE,
+                com.nttdocomo.opt.ui.PointingDevice.getMode());
+        com.docomostar.opt.ui.PointingDevice.setEnabled(false);
+    }
+
+    @Test
+    public void starAccelerationSensorGivesReadings() {
+        // Ridge Racers (touch) reads roll and pitch through the Star sensor.
+        com.docomostar.device.location.AccelerationSensor sensor =
+                com.docomostar.device.location.AccelerationSensor.getAccelerationSensor();
+        com.docomostar.device.location.AccelerationData data = sensor.getCurrentData();
+        assertEquals(1, data.size());
+        assertEquals(1, data.getRoll().length);
+        assertEquals(1, data.getPitch().length);
+        try {
+            sensor.start(0);
+            fail("a zero interval is invalid");
+        } catch (IllegalArgumentException expected) {
+        }
+        sensor.start(100);
+        try {
+            sensor.start(100);
+            fail("a second start is an illegal state");
+        } catch (com.docomostar.device.DeviceException expected) {
+        } finally {
+            sensor.stop();
+        }
+    }
+
+    @Test
+    public void gyroSensorIsUnsupportedWithoutAPhone() {
+        try {
+            com.docomostar.device.location.GyroSensor.getGyroSensor();
+            fail("the test JVM has no gyroscope");
+        } catch (com.docomostar.lang.UnsupportedOperationException expected) {
+        }
+    }
+
+    @Test
+    public void silentSynthesizerAcceptsMessages() {
+        com.docomostar.ui.Synthesizer synth = com.docomostar.ui.Synthesizer.getSynthesizer(0);
+        synth.play();
+        synth.sendMessage(new byte[]{(byte) 0x90, 60, 100}, 0, 3);
+        synth.stop();
+        assertTrue(com.docomostar.ui.Synthesizer.getAvailableMessageNum() > 0);
+        try {
+            synth.sendMessage(new byte[2], 1, 2);
+            fail("the range runs past the array");
+        } catch (ArrayIndexOutOfBoundsException expected) {
+        }
+    }
+
+    @Test
+    public void starConnectionFailuresKeepTheirStatus() {
+        com.nttdocomo.io.ConnectionException doja =
+                new com.nttdocomo.io.ConnectionException(com.nttdocomo.io.ConnectionException.TIMEOUT, "slow");
+        com.docomostar.io.ConnectionException star = com.docomostar.io.ConnectionException.from(doja);
+        assertEquals(com.docomostar.io.ConnectionException.TIMEOUT, star.getStatus());
+        assertEquals("slow", star.getMessage());
+        assertTrue(star.getCause() == doja);
+        // A Star failure is passed through, and DoJa catch blocks still see it.
+        assertTrue(com.docomostar.io.ConnectionException.from(star) == star);
+        assertTrue(star instanceof com.nttdocomo.io.ConnectionException);
+    }
+
+    @Test
+    public void starGraphicsOpensEruptionBlocks() {
+        // Sonic Golf DX 3D casts its canvas graphics to GraphicsEruption.
+        assertTrue(com.docomostar.opt.ui.eruption.GraphicsEruption.class
+                .isAssignableFrom(com.docomostar.ui.Graphics.class));
+    }
+
+    @Test
+    public void gyroDataTypesAreTheThreeAxes() throws Exception {
+        java.lang.reflect.Constructor<com.docomostar.device.location.GyroSensor> constructor =
+                com.docomostar.device.location.GyroSensor.class.getDeclaredConstructor();
+        constructor.setAccessible(true);
+        com.docomostar.device.location.GyroSensor sensor = constructor.newInstance();
+        int[] types = sensor.getAvailableData();
+        assertEquals(3, types.length);
+        assertEquals(Short.MIN_VALUE, sensor.getMinDataValue(types[0]));
+        try {
+            sensor.getMaxDataValue(4);
+            fail("4 is not an axis");
+        } catch (IllegalArgumentException expected) {
+        }
+    }
+
+    @Test
+    public void tiltFollowsTheHandsetConventions() {
+        float g = 9.81f;
+        float s45 = (float) (g * Math.sqrt(0.5));
+        // Held at 45 degrees, top edge raised: pitch 45, roll 0.
+        assertEquals(45, opendoja.host.device.DoJaMotionSupport.tiltDegrees(s45, 0f, s45));
+        assertEquals(0, opendoja.host.device.DoJaMotionSupport.tiltDegrees(-0f, s45, s45));
+        // Lying flat with the right side down: gravity reads toward the left (x negative),
+        // and roll is positive, which turns Katamari's prince right.
+        assertEquals(30, opendoja.host.device.DoJaMotionSupport.tiltDegrees(
+                (float) (g * Math.sin(Math.toRadians(30))), 0f, (float) (g * Math.cos(Math.toRadians(30)))));
+        // Screen facing down keeps counting toward 180.
+        assertEquals(150, opendoja.host.device.DoJaMotionSupport.tiltDegrees(
+                (float) (g * Math.sin(Math.toRadians(30))), 0f, -(float) (g * Math.cos(Math.toRadians(30)))));
+    }
+
+    @Test
+    public void screenOrientationIsInDegrees() {
+        assertEquals(0, opendoja.host.device.DoJaMotionSupport.screenOrientation(0f, 9.8f, 0f, 90));
+        assertEquals(180, opendoja.host.device.DoJaMotionSupport.screenOrientation(0f, -9.8f, 0f, 0));
+        assertEquals(90, opendoja.host.device.DoJaMotionSupport.screenOrientation(9.8f, 0f, 0f, 0));
+        assertEquals(270, opendoja.host.device.DoJaMotionSupport.screenOrientation(-9.8f, 0f, 0f, 0));
+        // Lying flat keeps the last orientation.
+        assertEquals(270, opendoja.host.device.DoJaMotionSupport.screenOrientation(0.2f, 0.1f, 9.8f, 270));
+    }
+
+    @Test
+    public void rollReaderAcceptsBothCamerasAndReportsReliableFrames() throws Exception {
+        com.nttdocomo.device.gesturereader.RollReader sub =
+                com.nttdocomo.device.gesturereader.RollReader.getRollReader(1);
+        sub.start();
+        try {
+            com.nttdocomo.device.gesturereader.RollData first = sub.getRollData();
+            assertEquals(com.nttdocomo.device.gesturereader.RollData.QUALITY_RELIABLE, first.getQuality());
+            // A second reading within one camera frame repeats the last result.
+            assertEquals(com.nttdocomo.device.gesturereader.RollData.QUALITY_SAME_VALUE,
+                    sub.getRollData().getQuality());
+            Thread.sleep(80);
+            assertEquals(com.nttdocomo.device.gesturereader.RollData.QUALITY_RELIABLE,
+                    sub.getRollData().getQuality());
+        } finally {
+            sub.stop();
+        }
+        try {
+            com.nttdocomo.device.gesturereader.RollReader.getRollReader(2);
+            fail("there is no third camera");
+        } catch (IllegalArgumentException expected) {
+        }
+    }
 }

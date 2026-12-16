@@ -108,6 +108,11 @@ tried locally on one phone, as described above.
 **Game compatibility**
 - More i-appli Star games start: about 40 missing Star classes and methods were added (timers, 3D math, file access, mail, picture folder, exceptions), and Bluetooth reports itself as unavailable instead of stopping the game. Taisen Puzzle Bobble, Dokodemo Chocobo 2, Famista Wireless and Power Smash were tried and reach their title or first screen.
 - Two 3D fixes: point sprites get room for all their values (Puzzle Bobble's launcher), and inverting a matrix that has no inverse no longer stops the game (Katamari Damacy Mobile now loads its levels).
+- Brings in the newer openDoJa engine work (up to openDoJa 0.2.6): the reworked MLD/FueTrek sound engine (music such as Katamari's sounds closer to the handsets), the Eruption 3D engine (Sonic Golf DX 3D now plays), and many more i-appli Star classes. Parts that only make sense on a computer, or that would move existing saves, were left out.
+- Motion sensors: games read the phone's accelerometer and gyroscope. Games that steered by moving the camera image (the 直感 "Chokkan" series, Touch DE Bowling, Ridge Racers, Kororinpa and others) follow the phone's own movement instead. Katamari Damacy Mobile was played through with tilt; the camera-steered games have not been tried yet.
+- i-appli Star games draw sprites with their transparency again (no black boxes in Katamari's menus), and can copy the screen into a texture for effects such as blur.
+- i-appli Star touch screens: games that ask for the touch panel or pointing device get the screen taps.
+- A game that closes itself returns to the library instead of leaving a black screen.
 
 ## Reporting problems with this fork
 
