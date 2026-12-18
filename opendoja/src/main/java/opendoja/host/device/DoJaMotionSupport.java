@@ -49,6 +49,8 @@ public final class DoJaMotionSupport {
     private static double smoothPitch;
     private static boolean haveTilt;
     private static long lastGyroNanos;
+    /** How hard the phone is being shaken, in m/s^2 away from gravity; fades over time. */
+    private static volatile double shake;
 
     private static final SensorEventListener LISTENER = new SensorEventListener() {
         @Override
@@ -212,8 +214,19 @@ public final class DoJaMotionSupport {
         return d;
     }
 
+    /**
+     * How hard the phone is being shaken, from 0 (still) to 511 (two g or more away from
+     * gravity), as the handsets' shake reader reported it. Starts the sensors on the first call.
+     */
+    public static int shakeLevel() {
+        ensureListening();
+        return (int) Math.min(511, Math.round(shake / (2 * SensorManager.GRAVITY_EARTH) * 511));
+    }
+
     static void storeAcceleration(float ax, float ay, float az) {
         storeTilt(ax, ay, az);
+        double away = Math.abs(Math.sqrt(ax * ax + ay * ay + az * az) - SensorManager.GRAVITY_EARTH);
+        shake = Math.max(away, shake * 0.85);
         int x = clamp(Math.round(ax * MILLI_G_PER_MS2), -4000, 4000);
         int y = clamp(Math.round(ay * MILLI_G_PER_MS2), -4000, 4000);
         int z = clamp(Math.round(az * MILLI_G_PER_MS2), -4000, 4000);

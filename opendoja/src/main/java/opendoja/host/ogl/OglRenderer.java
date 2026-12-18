@@ -350,21 +350,34 @@ public final void glPopMatrix() {
 }
 
 public final void glOrthof(float left, float right, float bottom, float top, float zNear, float zFar) {
+    // Inverted extents are valid and common: Eruption's 2D layer passes bottom > top so that
+    // y grows downward. Only a zero extent is degenerate, so keep the sign.
+    float width = nonZeroExtent(right - left);
+    float height = nonZeroExtent(top - bottom);
+    float depth = nonZeroExtent(zFar - zNear);
     float[] matrix = OglState.identityMatrix();
-    matrix[0] = 2f / Math.max(0.0001f, right - left);
-    matrix[5] = 2f / Math.max(0.0001f, top - bottom);
-    matrix[10] = -2f / Math.max(0.0001f, zFar - zNear);
-    matrix[12] = -((right + left) / Math.max(0.0001f, right - left));
-    matrix[13] = -((top + bottom) / Math.max(0.0001f, top - bottom));
-    matrix[14] = -((zFar + zNear) / Math.max(0.0001f, zFar - zNear));
+    matrix[0] = 2f / width;
+    matrix[5] = 2f / height;
+    matrix[10] = -2f / depth;
+    matrix[12] = -((right + left) / width);
+    matrix[13] = -((top + bottom) / height);
+    matrix[14] = -((zFar + zNear) / depth);
     loadMatrix(ogl.matrixMode, matrix);
+}
+
+/** An extent for a projection divisor: its own sign kept, only zero pushed away from zero. */
+private static float nonZeroExtent(float extent) {
+    if (Math.abs(extent) >= 0.0001f) {
+        return extent;
+    }
+    return extent < 0f ? -0.0001f : 0.0001f;
 }
 
 public final void glFrustumf(float left, float right, float bottom, float top, float zNear, float zFar) {
     float near = Math.max(0.0001f, zNear);
     float far = Math.max(near + 0.0001f, zFar);
-    float width = Math.max(0.0001f, right - left);
-    float height = Math.max(0.0001f, top - bottom);
+    float width = nonZeroExtent(right - left);
+    float height = nonZeroExtent(top - bottom);
     float depth = Math.max(0.0001f, far - near);
     float[] matrix = new float[16];
     matrix[0] = (2f * near) / width;
@@ -1178,6 +1191,11 @@ public final void glDrawElements(int mode, int count, DirectBuffer indices) {
 
 public final void glFlush() {
     hardware.flush();
+}
+
+/** Copies what the hardware backend drew back into the shared software surface. */
+public final void flushHardwareToSurface() {
+    hardware.flushForReadback();
 }
 
 public final int glGetError() {

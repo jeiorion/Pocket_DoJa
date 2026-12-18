@@ -19,7 +19,9 @@ public final class _Graphics3DInternalAccess {
     }
 
     public static LightState lightState(Light light) {
-        return new LightState(light.mode(), light.intensity(), light.color());
+        com.nttdocomo.ui.util3d.Vector3D vector = light.vector();
+        return new LightState(light.mode(), light.intensity(), light.color(),
+                vector.getX(), vector.getY(), vector.getZ());
     }
 
     public static FogState fogState(Fog fog) {
@@ -29,7 +31,8 @@ public final class _Graphics3DInternalAccess {
     public record DrawableRenderState(int blendMode, float transparency) {
     }
 
-    public record LightState(int mode, float intensity, int color) {
+    /** A light as the game set it; the vector is the direction the light travels. */
+    public record LightState(int mode, float intensity, int color, float vectorX, float vectorY, float vectorZ) {
     }
 
     public record FogState(int mode, float linearNear, float linearFar, float density, int color) {

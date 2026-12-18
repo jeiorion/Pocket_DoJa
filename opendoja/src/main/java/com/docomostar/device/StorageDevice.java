@@ -38,6 +38,11 @@ public class StorageDevice {
      *
      * @return {@code true} if the medium is accessible
      */
+    /** The name of the device as shown to the user. */
+    public String getPrintName() {
+        return delegate.getPrintName();
+    }
+
     public boolean isAccessible() {
         return delegate.isAccessible();
     }

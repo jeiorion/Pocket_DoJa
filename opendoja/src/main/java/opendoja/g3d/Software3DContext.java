@@ -37,6 +37,9 @@ public final class Software3DContext {
     private float uiPerspectiveWidth = 240f;
     private float uiPerspectiveHeight = 240f;
     private float uiAmbient = 1f;
+    private final java.util.Map<Object, UiLight> uiLights = new java.util.LinkedHashMap<>();
+    /** True while renderModel draws a graphics3d figure, which the graphics3d lights shade. */
+    private boolean shadeWithUiLights;
     private FogState uiFog;
 
     private Rectangle optClip;
@@ -106,14 +109,105 @@ public final class Software3DContext {
         this.uiTransform = matrix == null ? identity() : matrix.clone();
     }
 
-    public void addUiLight(int mode, float intensity, int color) {
-        if (mode == 128) {
-            this.uiAmbient = java.lang.Math.max(0f, intensity);
+    /**
+     * Adds a DoJa 5 / Star graphics3d light. Adding the same light object again replaces it,
+     * as games such as Pawapuro add their lights again every frame without resetting them.
+     * The direction is in camera space (x right, y down, z into the screen) and points where
+     * the light travels. It is kept as the game gives it, not normalized: Pawapuro passes
+     * vectors such as (-20, 20, 20), and its players only look as bright as on the phone when
+     * any face turned toward the light is fully lit, as an unnormalized vector does.
+     */
+    public void addUiLight(Object key, int mode, float intensity, int color, float directionX, float directionY, float directionZ) {
+        if (mode != 128 && mode != 129) {
+            return;
         }
+        float length = (float) java.lang.Math.sqrt(directionX * directionX + directionY * directionY + directionZ * directionZ);
+        if (mode == 129 && length <= 0.000001f) {
+            return;
+        }
+        uiLights.put(key, mode == 128
+                ? new UiLight(true, java.lang.Math.max(0f, intensity), 0f, 0f, 0f)
+                : new UiLight(false, java.lang.Math.max(0f, intensity), directionX, directionY, directionZ));
+        updateUiAmbient();
     }
 
     public void resetUiLights() {
-        this.uiAmbient = 1f;
+        uiLights.clear();
+        updateUiAmbient();
+    }
+
+    /** Without lights a figure is drawn at full brightness; with lights, only what they add. */
+    private void updateUiAmbient() {
+        if (uiLights.isEmpty()) {
+            uiAmbient = 1f;
+            return;
+        }
+        float ambient = 0f;
+        for (UiLight light : uiLights.values()) {
+            if (light.ambient()) {
+                ambient += light.intensity();
+            }
+        }
+        uiAmbient = java.lang.Math.min(1f, ambient);
+    }
+
+    /**
+     * Brightness of a figure polygon under the graphics3d lights: the ambient light plus, for
+     * each directional light, its intensity times the dot product of the light vector and the
+     * face normal.
+     * The face normal comes from the polygon's camera-space corners and is turned toward the
+     * viewer, so it is the side that is seen.
+     */
+    private float uiPolygonLight(float[] points, float ambient) {
+        boolean anyDirectional = false;
+        for (UiLight light : uiLights.values()) {
+            if (!light.ambient()) {
+                anyDirectional = true;
+                break;
+            }
+        }
+        if (!anyDirectional || points.length < 9) {
+            return ambient;
+        }
+        float ax = points[3] - points[0], ay = points[4] - points[1], az = points[5] - points[2];
+        float bx = points[6] - points[0], by = points[7] - points[1], bz = points[8] - points[2];
+        float nx = ay * bz - az * by;
+        float ny = az * bx - ax * bz;
+        float nz = ax * by - ay * bx;
+        float length = (float) java.lang.Math.sqrt(nx * nx + ny * ny + nz * nz);
+        if (length <= 0.000001f) {
+            return ambient;
+        }
+        nx /= length;
+        ny /= length;
+        nz /= length;
+        int corners = points.length / 3;
+        float cx = 0f, cy = 0f, cz = 0f;
+        for (int i = 0; i < corners; i++) {
+            cx += points[i * 3];
+            cy += points[i * 3 + 1];
+            cz += points[i * 3 + 2];
+        }
+        // The viewer is at the camera-space origin: turn the normal toward it.
+        if (nx * cx + ny * cy + nz * cz > 0f) {
+            nx = -nx;
+            ny = -ny;
+            nz = -nz;
+        }
+        float intensity = ambient;
+        for (UiLight light : uiLights.values()) {
+            if (light.ambient()) {
+                continue;
+            }
+            float dot = -(nx * light.x() + ny * light.y() + nz * light.z());
+            if (dot > 0f) {
+                intensity += dot * light.intensity();
+            }
+        }
+        return java.lang.Math.max(0f, java.lang.Math.min(1f, intensity));
+    }
+
+    private record UiLight(boolean ambient, float intensity, float x, float y, float z) {
     }
 
     public void setUiFog(Integer mode, float linearNear, float linearFar, float density, int color) {
@@ -230,11 +324,16 @@ public final class Software3DContext {
             return;
         }
         Projection projection = uiPerspective ? createUiProjection(surfaceWidth, surfaceHeight) : null;
-        renderModel(g, target, originX, originY, surfaceWidth, surfaceHeight, figure,
-                objectTransform == null ? uiTransform : multiply(uiTransform, objectTransform),
-                projection, uiClip, surfaceWidth / 2f, surfaceHeight / 2f, uiOrthoWidth, uiOrthoHeight,
-                true, false, blendMode, transparency, uiAmbient, UI_FIGURE_VERTEX_SCALE, uiFog, null, null,
-                FigureVisibility.SCENE_DEPTH_TESTED, BlendSemantics.UI_GRAPHICS3D);
+        shadeWithUiLights = true;
+        try {
+            renderModel(g, target, originX, originY, surfaceWidth, surfaceHeight, figure,
+                    objectTransform == null ? uiTransform : multiply(uiTransform, objectTransform),
+                    projection, uiClip, surfaceWidth / 2f, surfaceHeight / 2f, uiOrthoWidth, uiOrthoHeight,
+                    true, false, blendMode, transparency, uiAmbient, UI_FIGURE_VERTEX_SCALE, uiFog, null, null,
+                    FigureVisibility.SCENE_DEPTH_TESTED, BlendSemantics.UI_GRAPHICS3D);
+        } finally {
+            shadeWithUiLights = false;
+        }
     }
 
     public void renderUiPrimitive(Graphics2D g, BufferedImage target, int originX, int originY, int surfaceWidth, int surfaceHeight,
@@ -452,9 +551,10 @@ public final class Software3DContext {
             boolean polygonDepthWrite = resolveFigureDepthWrite(visibility.depthWrite(), effectiveBlendOp, blendSemantics);
             SoftwareTexture polygonTexture = textureCoords == null ? null : figure.texture(polygon.textureIndex());
             ToonShaderParams toonShader = resolveToonShader(polygonTexture, defaultToonShader);
+            float polygonLight = shadeWithUiLights ? uiPolygonLight(transformed, lightScale) : lightScale;
             int color = polygonTexture != null
-                    ? scaleColor(0xFFFFFFFF, transparency, lightScale)
-                    : scaleColor(polygon.color(), transparency, lightScale);
+                    ? scaleColor(0xFFFFFFFF, transparency, polygonLight)
+                    : scaleColor(polygon.color(), transparency, polygonLight);
             if (projection != null && indices.length == 4) {
                 // MBAC figure quads are defined over a fixed internal diagonal. Preserve that
                 // two-triangle topology through clipping instead of clipping raw a,b,c,d order

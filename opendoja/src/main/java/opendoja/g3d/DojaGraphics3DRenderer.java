@@ -72,11 +72,31 @@ public final class DojaGraphics3DRenderer {
     }
 
     public void addLight(Light light) {
+        addLight(light, null);
+    }
+
+    /**
+     * Adds a light. Its direction is turned into camera space with {@code transform}, the
+     * transform the game passes along with the light (usually its camera transform).
+     */
+    public void addLight(Light light, Transform transform) {
         if (light == null) {
             return;
         }
         _Graphics3DInternalAccess.LightState lightState = _Graphics3DInternalAccess.lightState(light);
-        context.addUiLight(lightState.mode(), lightState.intensity(), lightState.color());
+        float x = lightState.vectorX();
+        float y = lightState.vectorY();
+        float z = lightState.vectorZ();
+        if (transform != null) {
+            float[] m = _TransformInternalAccess.raw(transform);
+            float tx = m[0] * x + m[1] * y + m[2] * z;
+            float ty = m[4] * x + m[5] * y + m[6] * z;
+            float tz = m[8] * x + m[9] * y + m[10] * z;
+            x = tx;
+            y = ty;
+            z = tz;
+        }
+        context.addUiLight(light, lightState.mode(), lightState.intensity(), lightState.color(), x, y, z);
     }
 
     public void resetLights() {

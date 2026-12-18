@@ -20,6 +20,31 @@ public abstract class Graphics extends com.nttdocomo.ui.Graphics
         opendoja.host.ogl.EruptionGraphicsContext.end(this);
     }
 
+    /** Draws Star sprites through the DoJa sprite set they view. */
+    public void drawSpriteSet(SpriteSet sprites) {
+        drawSpriteSet(sprites.host());
+    }
+
+    /** Draws {@code count} Star sprites from {@code offset}. */
+    public void drawSpriteSet(SpriteSet sprites, int offset, int count) {
+        drawSpriteSet(sprites.host(), offset, count);
+    }
+
+    /** Draws a Star image map through the DoJa map it views. */
+    public void drawImageMap(ImageMap map, int x, int y) {
+        drawImageMap(map == null ? null : map.host(), x, y);
+    }
+
+    /** Draws a Star {@code XString}. */
+    public void drawString(com.docomostar.lang.XString text, int x, int y) {
+        drawString(com.docomostar.lang._XStringSupport.unwrap(text), x, y);
+    }
+
+    /** Draws part of a Star {@code XString}. */
+    public void drawString(com.docomostar.lang.XString text, int x, int y, int offset, int length) {
+        drawString(com.docomostar.lang._XStringSupport.unwrap(text), x, y, offset, length);
+    }
+
     protected Graphics() {
         super();
     }

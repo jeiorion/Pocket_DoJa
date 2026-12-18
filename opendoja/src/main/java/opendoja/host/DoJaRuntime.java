@@ -2157,7 +2157,8 @@ public final class DoJaRuntime {
         if (resolved.isKnown()) {
             return resolved.toString();
         }
-        return "";
+        // Games read this at start-up and expect a value; Ni no Kuni calls toLowerCase() on it.
+        return applicationProfile() == ApplicationProfile.STAR ? "Star-1.0" : "DoJa-1.0";
     }
 
     private String launchDeviceIdentity() {

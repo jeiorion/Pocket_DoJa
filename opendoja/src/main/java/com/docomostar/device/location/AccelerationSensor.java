@@ -42,6 +42,24 @@ public class AccelerationSensor {
         return instance;
     }
 
+    /** The sensor with the given ID; the phone has one, ID 0. */
+    public static AccelerationSensor getAccelerationSensor(int id) {
+        if (id != 0) {
+            throw new IllegalArgumentException("sensor id out of range: " + id);
+        }
+        return getAccelerationSensor();
+    }
+
+    /** Sets the listener for screen-orientation and double-tap events, or clears it with null. */
+    public void setEventListener(AccelerationEventListener listener) {
+        try {
+            sensor.setEventListener(listener == null ? null
+                    : (source, event, value) -> listener.actionPerformed(this, event, value));
+        } catch (RuntimeException e) {
+            throw _StarSensors.translate(e);
+        }
+    }
+
     public int[] getAvailableData() {
         return sensor.getAvailableData();
     }

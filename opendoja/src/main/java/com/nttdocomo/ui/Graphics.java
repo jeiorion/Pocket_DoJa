@@ -168,7 +168,9 @@ public class Graphics implements com.nttdocomo.ui.graphics3d.Graphics3D, com.ntt
         this.delegate.setColor(new Color(color, true));
         this.delegate.setFont(font.awtFont());
         this.oglRenderer = new AcrodeaOglRenderer(new GraphicsOglHost());
-        clearClip();
+        // Same as clearClip(), which games may override (Yusha no Kuse ni does) and which
+        // must not run on a subclass that is not constructed yet.
+        this.delegate.setClip(0, 0, surface.width(), surface.height());
     }
 
     /** Associates this Graphics with the runtime that owns its canvas. */
@@ -868,6 +870,16 @@ public class Graphics implements com.nttdocomo.ui.graphics3d.Graphics3D, com.ntt
         flushPending3DPasses();
         pendingOptRenderedContent = false;
         oglRenderer.flushHardwarePresentation();
+    }
+
+    /**
+     * Host-only hook, not part of the original DoJa API. Eruption draws through whichever
+     * Graphics opened the block, often not the one the game later unlocks to present; the
+     * hardware backend keeps its pixels on the GPU per Graphics, so copy them into the
+     * shared surface when the block closes.
+     */
+    public void flushHardwareOglToSurface() {
+        oglRenderer.flushHardwareToSurface();
     }
 
     /**
@@ -2353,7 +2365,7 @@ public class Graphics implements com.nttdocomo.ui.graphics3d.Graphics3D, com.ntt
     @Override
     public void addLight(com.nttdocomo.ui.graphics3d.Light light, com.nttdocomo.ui.util3d.Transform transform) {
         try {
-            doja3D.addLight(light);
+            doja3D.addLight(light, transform);
         } catch (RuntimeException e) {
             throw traceFailure("addLight", e);
         }

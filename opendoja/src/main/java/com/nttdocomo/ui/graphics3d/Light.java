@@ -156,4 +156,8 @@ public class Light extends Object3D {
     int color() {
         return color;
     }
+
+    Vector3D vector() {
+        return vector;
+    }
 }

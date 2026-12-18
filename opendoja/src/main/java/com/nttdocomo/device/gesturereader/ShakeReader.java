@@ -48,6 +48,12 @@ public final class ShakeReader extends GestureReader {
      */
     public int getShakeData() {
         requireStarted();
-        return 0;
+        // The handsets measured shaking from the camera image; here it comes from the
+        // phone's accelerometer.
+        try {
+            return opendoja.host.device.DoJaMotionSupport.shakeLevel();
+        } catch (Throwable noAndroid) {
+            return 0;
+        }
     }
 }

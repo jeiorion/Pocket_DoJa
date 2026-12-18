@@ -277,4 +277,31 @@ public class StarCompatTest {
         } catch (IllegalArgumentException expected) {
         }
     }
+
+    @Test
+    public void starApisFromTheCompatibilityScanArePresent() throws Exception {
+        // Versus games (Itadaki Street, Bomberman WIDE) declare these socket methods.
+        com.docomostar.io.SocketConnection.class.getMethod("openRemotePort");
+        com.docomostar.io.SocketConnection.class.getMethod("listen", String.class, int.class);
+        // Ni no Kuni and Yusha no Kuse ni draw with these.
+        assertEquals(com.docomostar.ui.Image.class,
+                com.docomostar.opt.ui.Graphics2.class.getMethod("getImage", int.class, int.class, int.class, int.class)
+                        .getReturnType());
+        com.docomostar.ui.Graphics.class.getMethod("drawString", com.docomostar.lang.XString.class, int.class, int.class);
+        com.docomostar.ui.Graphics.class.getMethod("drawSpriteSet", com.docomostar.ui.SpriteSet.class);
+        com.docomostar.ui.Graphics.class.getMethod("drawImageMap", com.docomostar.ui.ImageMap.class, int.class, int.class);
+        // Pawapuro, Wild Land and Gundam Online.
+        com.docomostar.device.gesturereader.ShakeReader.class.getMethod("getShakeData");
+        com.docomostar.device.location.AccelerationSensor.class.getMethod("getAccelerationSensor", int.class);
+        com.docomostar.device.StorageDevice.class.getMethod("getPrintName");
+    }
+
+    @Test
+    public void earlyOptionalCameraFollowsTheStandardOne() {
+        // Rubik's and the Super 3D wallpaper box use the camera from before DoJa 3.
+        com.nttdocomo.opt.ui.Camera camera = com.nttdocomo.opt.ui.Camera.getCamera(0);
+        assertTrue(camera == com.nttdocomo.opt.ui.Camera.getCamera(0));
+        // An attribute the standard camera does not know is ignored, not fatal.
+        camera.setAttribute(999, 1);
+    }
 }

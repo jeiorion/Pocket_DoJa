@@ -11,7 +11,10 @@ public final class EruptionGraphicsContext {
     public static void end(GraphicsOGL graphics) {
         ArrayDeque<GraphicsOGL> contexts=CONTEXTS.get();
         if(contexts.isEmpty()||contexts.peek()!=graphics) throw new IllegalStateException("Unmatched endEruption");
-        try { graphics.glFlush(); }
+        try {
+            graphics.glFlush();
+            if(graphics instanceof com.nttdocomo.ui.Graphics host) host.flushHardwareOglToSurface();
+        }
         finally { contexts.pop();if(contexts.isEmpty()) CONTEXTS.remove(); }
     }
     public static GraphicsOGL current(GraphicsOGL fallback) {
